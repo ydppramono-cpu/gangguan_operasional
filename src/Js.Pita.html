@@ -72,7 +72,7 @@ window.KAIPita = (function () {
       function setFocus(fx) { focus = fx ? analyzeFocus(fx) : null; if (fx && !focus) return; open = !!focus || open; sel = null; render(); }
       setTimeout(function () {
         var c = card(); if (!c) return;
-        c.addEventListener('chart-click', function (e) { var p = e.detail || {}; setFocus(catPred(p.name, p.seriesName)); });
+        c.addEventListener('chart-focus', function (e) { var p = e.detail || {}; setFocus(catPred(p.name, p.seriesName)); });
         c.addEventListener('chart-legend', function (e) {
           var S = e.detail.selected || {}, CL = window.KAIChart && KAIChart.CLASS_LABEL, off = {}, offL = [];
           if (CL) Object.keys(CL).forEach(function (k) { if (S[CL[k]] === false) { off[k] = 1; offL.push(CL[k].split(',')[0].toLowerCase()); } });

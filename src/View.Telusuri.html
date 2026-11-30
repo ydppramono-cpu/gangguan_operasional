@@ -1,6 +1,7 @@
 <!-- View.Telusuri — daftar kejadian yang bisa dicari, difilter, diurutkan, dan diunduh. Status disimpan di store agar tombol Kembali memulihkannya. -->
 <template x-if="$store.app.route === 'telusuri' && $store.app.R">
   <section class="view" x-data="vTelusuri">
+    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
     <div class="card">
       <div class="card-b toolbar">
         <div class="searchbox">

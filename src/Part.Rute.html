@@ -30,7 +30,7 @@
             <div class="seg" role="group" aria-label="Warna petak">
               <template x-for="m in mapModes" :key="m[0]"><button :aria-pressed="String(mapMode === m[0])" @click="mapMode = m[0]" x-text="m[1]"></button></template>
             </div></div>
-          <div class="card-b"><div class="chart rt-map" x-chart="mapOpt()" @chart-click="onMapClick($event.detail)"></div>
+          <div class="card-b fill"><div class="chart rt-map" x-chart="mapOpt()" @chart-click="onMapClick($event.detail)"></div>
             <p class="note" x-show="mapBad().length" x-text="'Tidak digambar (koordinat stasiun diragukan, jarak lurus jauh melebihi panjang petak): ' + mapBad().map(function (b) { return b.a + '–' + b.b + ' (' + KAI.fmt.d1(b.km) + ' km petak, ' + b.lurus + ' km lurus)'; }).join(', ') + '.'"></p>
             <div class="legend rt-leg"><template x-for="l in mapLegend" :key="l[0]"><span><i :style="'background:' + l[1]"></i><span x-text="l[0]"></span></span></template></div>
           </div>

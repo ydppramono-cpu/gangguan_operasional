@@ -273,10 +273,10 @@ window.KAIReport = (function () {
       var regYoy = KAIA.regionsOf(Ly), bigReg = null;
       R.regions.forEach(function (r) { var yy = regYoy.filter(function (x) { return x.wilayah === r.wilayah; })[0] || { menit: 0, n: 0 }; var d = r.menit - yy.menit; if (!bigReg || Math.abs(d) > Math.abs(bigReg.d)) bigReg = { w: r.wilayah, d: d, a: yy.menit, b: r.menit, na: yy.n, nb: r.n }; });
       var cards = [['Total kelambatan', f.n(K.menit) + ' menit', pctTxt(K.menit, Kp.menit) + ' vs ' + R.prevP.short + ' | ' + pctTxt(K.menit, Ky.menit) + ' vs ' + R.yoyP.short, '0F7A6C'],
-        ['Frekuensi gangguan', f.n(K.n) + ' kali', pctTxt(K.n, Kp.n) + ' vs ' + R.prevP.short + ' | ' + pctTxt(K.n, Ky.n) + ' vs ' + R.yoyP.short, '2563EB'],
+        ['Frekuensi gangguan', f.n(K.n) + ' kejadian', pctTxt(K.n, Kp.n) + ' vs ' + R.prevP.short + ' | ' + pctTxt(K.n, Ky.n) + ' vs ' + R.yoyP.short, '2563EB'],
         ['Kelambatan di perlintasan sebidang', f.n(K.crossMenit) + ' menit', pctTxt(K.crossMenit, Kp.crossMenit) + ' vs ' + R.prevP.short + '; ' + f.n(K.crossN) + ' kejadian', 'D97706'],
         O.expo !== false ? ['Pendapatan terekspos (revenue at risk)', f.rp(K.exposure), pctTxt(K.exposure, Kp.exposure) + ' vs ' + R.prevP.short + '; bukan kerugian aktual', 'C2410C']
-          : ['Kejadian ≥' + cfg.heavy + ' menit', f.n(K.heavy) + ' kali', pctTxt(K.heavy, Kp.heavy) + ' vs ' + R.prevP.short + '; ' + f.n(K.heavyMenit) + ' menit', 'C2410C']];
+          : ['Kejadian ≥' + cfg.heavy + ' menit', f.n(K.heavy) + ' kejadian', pctTxt(K.heavy, Kp.heavy) + ' vs ' + R.prevP.short + '; ' + f.n(K.heavyMenit) + ' menit', 'C2410C']];
       var s1 = execSlide(curN + (better ? ' membaik' : ' memburuk') + ' dari ' + prevN + ': kejadian ' + pct0(K.n, Kp.n) + ', kelambatan ' + pct0(K.menit, Kp.menit), 'Ringkasan Eksekutif',
         'RINGKASAN EKSEKUTIF · ' + R.P.base.toUpperCase(), 'Vs ' + R.yoyP.base + ': kejadian ' + pct0(K.n, Ky.n) + ', kelambatan ' + pct0(K.menit, Ky.menit) + (bigReg && bigReg.d ? '; perubahan terbesar dari ' + regionLong(bigReg.w) + ' (' + f.n(bigReg.na) + '→' + f.n(bigReg.nb) + ' kejadian; ' + f.n(bigReg.a) + '→' + f.n(bigReg.b) + ' menit).' : '.'),
         cards, 'Apa yang paling menonjol di Bulan ' + R.P.base + '?', kaiFindings(), 'Scorecard ' + R.P.base,
@@ -512,7 +512,7 @@ window.KAIReport = (function () {
       /* 1. Ringkasan */
       var s1 = execSlide(w + ': ' + f.n(Hs.n) + ' kejadian, ' + f.n(Hs.menit) + ' menit' + (heavyLoc ? '; ' + heavyLoc.lokasi + ' petak terberat' + (rank > 1 ? ' ke-' + rank : '') : ''), 'Ringkasan Eksekutif ' + w,
         'RINGKASAN EKSEKUTIF · ' + WL.toUpperCase(), 'Periode setara ' + setara + ': kejadian ' + f.n(kp.n) + ' → ' + f.n(kc.n) + ' (' + pct0(kc.n, kp.n) + '), kelambatan ' + f.n(kp.menit) + ' → ' + f.n(kc.menit) + ' menit (' + pct0(kc.menit, kp.menit) + ')',
-        [['Total kejadian', f.n(Hs.n) + ' kali', (first ? f.day(first) : '–') + ' – ' + (last ? f.day(last) : '–'), '0F7A6C', RED],
+        [['Total kejadian', f.n(Hs.n) + ' kejadian', (first ? f.day(first) : '–') + ' – ' + (last ? f.day(last) : '–'), '0F7A6C', RED],
          ['Total kelambatan', f.n(Hs.menit) + ' menit', 'rerata ' + f.n(avgAll) + ' menit/kejadian', '2563EB', RED],
          [j0 ? cap(j0.k) : 'Sarana', f.n(j0 ? j0.menit : 0) + ' menit', f.n(j0 ? j0.n : 0) + ' kejadian = ' + pctS(share(j0 ? j0.menit : 0, Hs.menit)) + ' kelambatan ' + w, 'D97706', RED],
          [heavyLoc ? clip(heavyLoc.lokasi, 30) : 'Lokasi', f.n(heavyLoc ? heavyLoc.menit : 0) + ' menit', heavyLoc ? f.n(heavyLoc.n) + ' kejadian; rerata ' + f.n(heavyLoc.menit / heavyLoc.n) + ' menit/kejadian (' + w + ': ' + f.n(avgAll) + ')' : '–', 'C2410C', RED]],

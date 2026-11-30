@@ -39,8 +39,11 @@ window.KAITable = (function () {
             if (t) t.destroy();
             built = false; pending = null;
             el.classList.toggle('no-pager', !ps);
-            t = new Tabulator(el, {
-              data: spec.data, columns: spec.columns.map(function (c) { return Object.assign({ tooltip: true }, c.hozAlign === 'right' && !c.sorter ? { sorter: 'number', headerHozAlign: 'right' } : {}, !c.formatter ? { formatter: cellFmt } : {}, c); }),
+            // v3.29 (Context7 · Tabulator 6 "Responsive collapse"): di layar sempit kolom paling kanan dilipat ke baris rincian (+),
+            // bukan menggulir menyamping. Kolom beku tidak dipakai bersama lipatan (keduanya tidak bisa digabung).
+            var narrow = (el.clientWidth || window.innerWidth) < 640 && spec.columns.length > 3;
+            t = new Tabulator(el, Object.assign({
+              data: spec.data, columns: spec.columns.map(function (c, i) { return Object.assign({ tooltip: true }, c.hozAlign === 'right' && !c.sorter ? { sorter: 'number', headerHozAlign: 'right' } : {}, !c.formatter ? { formatter: cellFmt } : {}, c, narrow ? { frozen: false } : {}, narrow && i === 0 ? { responsive: 0 } : {}); }),
               layout: 'fitColumns', height: spec.height || false, rowHeight: 40,
               groupBy: spec.groupBy || false, groupHeader: spec.groupHeader, groupStartOpen: spec.groupStartOpen == null ? true : spec.groupStartOpen,
               placeholder: spec.empty || 'Tidak ada data untuk filter ini.', selectableRows: false, index: spec.index || 'id',
@@ -48,7 +51,8 @@ window.KAITable = (function () {
               pagination: !!ps, paginationMode: 'local', paginationSize: ps || 25, paginationSizeSelector: [10, 25, 50, 100],
               paginationButtonCount: 5, paginationCounter: counter, locale: 'id', langs: LANG,
               renderVertical: ps ? 'basic' : 'virtual', renderVerticalBuffer: 300
-            });
+            }, narrow ? { responsiveLayout: 'collapse', responsiveLayoutCollapseStartOpen: false,
+              rowHeader: { formatter: 'responsiveCollapse', width: 32, minWidth: 32, hozAlign: 'center', resizable: false, headerSort: false } } : {}));
             t.on('tableBuilt', function () { built = true; if (pending) { t.replaceData(pending); pending = null; } });
             lastCols = colsKey;
             if (spec.id) registry[spec.id] = t;
@@ -79,7 +83,8 @@ window.KAITable = (function () {
   var FIELD_DRV = { ka: 'ka', lokasi: 'lokasi', sarana: 'sarana', wilayah: 'wilayah', kelasLabel: 'kelas' };
   /** Sel teks: kosong → "Tidak tercatat" (abu-abu miring); hasil turunan → garis bawah titik + tooltip. */
   function cellFmt(c) {
-    var v = c.getValue(), d = c.getData(), f = c.getField();
+    // sel tiruan dari lipatan responsif (Tabulator responsiveCollapse) tidak punya getData/getField
+    var v = c.getValue(), d = c.getData ? c.getData() || {} : {}, f = c.getField ? c.getField() : (c.getColumn && c.getColumn().getField ? c.getColumn().getField() : '');
     if (v == null || v === '' || v === '–') return '<span class="nil" title="' + KAI.NIL + '">–</span>';
     if (f === 'kejadian' && d._full && d._full !== v) return '<span title="' + esc(d._full) + '">' + esc(v) + '</span>';
     return d._d && FIELD_DRV[f] && d._d[FIELD_DRV[f]] ? '<span class="drv" title="' + KAI.DRV_TIP + '">' + esc(v) + '</span>' : esc(v);

@@ -82,13 +82,15 @@
                 <tr x-show="!D.wtt.length"><td colspan="6" class="muted">Tidak ada kegiatan terminal yang melewati SOP.</td></tr></tbody></table></div></div>
         </div>
 
+        <p class="note mt" x-show="(D.H.length && !D.G.length) || (!D.H.length && D.G.length)" x-text="!D.G.length ? (D.cov.gg ? 'Tidak ada gangguan KA batubara pada tanggal ini.' : 'Gangguan KA batubara tidak tercatat untuk tanggal ini.') : (D.cov.hb ? 'Tidak ada hambatan terminal pada tanggal ini.' : 'Hambatan terminal tidak tercatat untuk tanggal ini.')"></p>
         <p class="note mt bb-empty-day" x-show="!D.H.length && !D.G.length" x-text="'Tanggal ini: ' + (D.cov.hb ? 'tidak ada hambatan terminal' : 'hambatan terminal tidak tercatat') + ' dan ' + (D.cov.gg ? 'tidak ada gangguan KA batubara.' : 'gangguan KA batubara tidak tercatat.')"></p>
-        <div class="grid g-2 mt" x-show="D.H.length || D.G.length">
-          <div class="card"><div class="card-h"><div><h3>Hambatan terminal</h3><p x-text="D.cov.hb ? 'Hambatan di terminal pada tanggal ini · urut menit' : 'Data hambatan belum mencakup tanggal ini'"></p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('hambatan')">Semua hambatan</button></div>
+        <!-- v3.29: dua tabel berdampingan hanya bila keduanya berisi; bila salah satu kosong, yang berisi memakai lebar penuh (tanpa ruang kosong) -->
+        <div class="grid mt" :class="D.H.length && D.G.length ? 'g-2' : ''" x-show="D.H.length || D.G.length">
+          <div class="card" x-show="D.H.length"><div class="card-h"><div><h3>Hambatan terminal</h3><p x-text="D.cov.hb ? 'Hambatan di terminal pada tanggal ini · urut menit' : 'Data hambatan belum mencakup tanggal ini'"></p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('hambatan')">Semua hambatan</button></div>
             <div class="card-b tbl-wrap"><table class="tbl sm" data-pg="8"><thead><tr><th>Lokasi</th><th>Hambatan</th><th>PIC</th><th class="num">Menit</th></tr></thead>
               <tbody><template x-for="(h, i) in D.H" :key="i"><tr><td x-text="h.lokasi"></td><td x-text="h.nama_std || h.uraian"></td><td x-text="h.pic || '–'"></td><td class="num" x-text="KAI.fmt.n(h.menit)"></td></tr></template>
                 <tr x-show="!D.H.length"><td colspan="4" class="muted" x-text="D.cov.hb ? 'Tidak ada hambatan pada tanggal ini.' : 'Tidak tercatat: data hambatan belum mencakup tanggal ini.'"></td></tr></tbody></table></div></div>
-          <div class="card"><div class="card-h"><div><h3>Gangguan KA batubara</h3><p>Gangguan yang menimpa KA batubara pada tanggal ini · klik untuk rincian</p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('gangguan')">Semua gangguan</button></div>
+          <div class="card" x-show="D.G.length"><div class="card-h"><div><h3>Gangguan KA batubara</h3><p>Gangguan yang menimpa KA batubara pada tanggal ini · klik untuk rincian</p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('gangguan')">Semua gangguan</button></div>
             <div class="card-b tbl-wrap"><table class="tbl sm" data-pg="8"><thead><tr><th>KA</th><th>Judul</th><th>Lokasi</th><th class="num">Menit</th></tr></thead>
               <tbody><template x-for="r in D.G" :key="r.id"><tr class="click" @click="$store.app.openEvent(r.id)"><td><b x-text="r.ka"></b></td><td class="wrap" x-text="r.judul"></td><td x-text="r.lokasi || 'tidak tercatat'"></td><td class="num" x-text="KAI.fmt.n(r.menit)"></td></tr></template>
                 <tr x-show="!D.G.length"><td colspan="4" class="muted" x-text="D.cov.gg ? 'Tidak ada gangguan KA batubara pada tanggal ini.' : 'Tidak tercatat: data gangguan belum mencakup tanggal ini.'"></td></tr></tbody></table></div></div>

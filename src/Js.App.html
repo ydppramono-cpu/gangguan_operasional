@@ -41,10 +41,24 @@ KAI.WORKSPACES = [
 KAI.SK_KEYS = ['area', 'tab', 'kor', 'sk', 'skA', 'urut', 'aq', 'sop', 'tk', 'q', 'jb', 'jbs'];
 KAI.wsOf = function (route) { return KAI.WORKSPACES.filter(function (w) { return w.pages.some(function (p) { return p.id === route; }); })[0] || null; };
 /** Elemen filter yang berlaku per halaman (filter kontekstual). Halaman yang tidak tercantum: filterbar disembunyikan. */
+/**
+ * Konteks global per halaman (v3.29: satu bilah untuk semua menu). p = periode, w = wilayah, cmp = pembanding, adv = jam & kelas;
+ * note = konteks yang TIDAK berlaku di halaman itu, ditulis di ujung bilah supaya pengguna tahu filter mana yang dipakai.
+ */
 KAI.FILTERS = {
-  ringkasan: { cmp: 1, adv: 1 }, tren: { cmp: 1, adv: 1 }, wilayah: { cmp: 1, adv: 1 }, perlintasan: { cmp: 1, adv: 1 },
-  sarana: { cmp: 1, adv: 1 }, eksposur: { cmp: 1, adv: 1 }, telusuri: { adv: 1 }, profil: { cmp: 1, adv: 1 }
+  ringkasan: { p: 1, w: 1, cmp: 1, adv: 1 }, tren: { p: 1, w: 1, cmp: 1, adv: 1 }, wilayah: { p: 1, w: 1, cmp: 1, adv: 1 }, perlintasan: { p: 1, w: 1, cmp: 1, adv: 1 },
+  sarana: { p: 1, w: 1, cmp: 1, adv: 1 }, eksposur: { p: 1, w: 1, cmp: 1, adv: 1 }, telusuri: { p: 1, w: 1, adv: 1 }, profil: { p: 1, w: 1, cmp: 1, adv: 1 },
+  unduh: { p: 1, w: 1, adv: 1 },
+  pantau: { w: 1, note: 'Periode: 24 jam terakhir data, tidak mengikuti pilihan bulan' },
+  manfaat: { p: 1, note: 'Wilayah tidak berlaku: pendapatan dicatat per KA' },
+  skenario: { w: 1, note: 'Periode tidak berlaku: jadwal GAPEKA terpilih' },
+  'bb-hariini': { note: 'Angkutan batubara Sumatera Selatan · tanggal dipilih di halaman' },
+  'bb-capaian': { note: 'Angkutan batubara Sumatera Selatan · bulan dipilih di halaman' },
+  'bb-siklus': { note: 'Angkutan batubara Sumatera Selatan · periode dipilih di halaman' },
+  'bb-profil': { note: 'Angkutan batubara Sumatera Selatan' }
 };
+/** Apakah filter k ('p', 'w', 'cmp', 'adv') berlaku di halaman aktif. */
+KAI.fOn = function (route, k) { var F = KAI.FILTERS[route]; return !!(F && F[k]); };
 
 (function () {
   /** Filter dari URL (?d0&d1 | ym, w, k, cmp, h). Nilai divalidasi bentuknya; yang tidak sah diabaikan. */
@@ -402,6 +416,22 @@ document.addEventListener('alpine:init', function () {
         setTimeout(function () { window.scrollTo(0, prev.y || 0); }, 30);
       },
       canBack: function () { return this.stack.length > 0 || this.route !== 'ringkasan'; },
+      /** v3.29 jejak lokasi (umum → spesifik): dua langkah terakhir sebelum halaman ini; klik = kembali tepat ke langkah itu. */
+      crumbs: function () {
+        var st = this.stack, out = [];
+        for (var i = Math.max(0, st.length - 2); i < st.length; i++) {
+          var e = st[i], t = e.route === 'profil' && KAI.profileTitle ? KAI.profileTitle(e.params || {}) : routeTitle(e.route);
+          if (e.route === 'telusuri' && e.params && e.params.label) t = 'Telusuri · ' + e.params.label;
+          out.push({ i: i, t: String(t || e.route) });
+        }
+        return out;
+      },
+      backTo: function (i) {
+        var self = this, e = self.stack[i]; if (!e) return;
+        self.stack = self.stack.slice(0, i);
+        KAI.transition(function () { self.route = e.route; self.params = e.params || {}; });
+        setTimeout(function () { window.scrollTo(0, e.y || 0); }, 30);
+      },
       open: function (type, id) { if (type === 'kejadian') return this.go('kejadian', { id: id }); this.go('profil', { type: type, id: id }); },
       openEvent: function (id) { this.go('kejadian', { id: id }); },
       openUnit: function (unit) { this.open('sarana', unit); },

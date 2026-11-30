@@ -2,8 +2,8 @@
 /**
  * Js.Skenario — menu Skenario (rute 'skenario', v3.27; dulu 'batubara'): grafik perjalanan kanvas yang bisa digeser + efek domino,
  * area Jawa / Sumatera, dan tabel KA jalan/batal (vJalanBatal).
- * Koridor Batubara Sumatera Selatan memakai parameter DB Batubara (headway, jalur, siklus, SOP, awak). Koridor lain (Jawa, Sumut, Sumbar)
- * memakai jaringan dari data petak aplikasi (KAIRoute): km & jalur ganda/tunggal; headway = jarak waktu terkecil antar KA searah di GAPEKA
+ * Koridor Batubara Sumatera Selatan memakai parameter DB Batubara (headway, jalur, siklus, SOP, awak). Pilihan lain (v3.29) = setiap lintas
+ * Lembar GAPEKA versi terpilih, judul persis lembar (netOfLintas): stasiun & km dari lembar, jalur ganda/tunggal dari data petak aplikasi; headway = jarak waktu terkecil antar KA searah di GAPEKA
  * (perkiraan); tanpa siklus rangkaian, awak, dan antrean terminal.
  * Mesin: Js.Simulasi (KAISim). Jadwal: GAPEKA aplikasi sesuai switch global. Parameter: apiBatubara (SEED_BB).
  * Interaksi: seret garis KA = geser slot (menit); Shift + seret di titik stasiun = tahan di stasiun itu; klik = pilih KA.
@@ -15,22 +15,35 @@ document.addEventListener('alpine:init', function () {
   var COL = { pen: '#F06A25', isi: '#1E1B5E', kosong: '#7C89A8', lain: '#4B5563', hit: '#C0392B', ghost: '#CBD2DC', edit: '#D9480F' };
   var TYC = { sambung: '#475569', headway: '#2563EB', silang: '#9333EA', siklus: '#0E9F6E', awak: '#B45309', tahan: '#D9480F', antrean: '#0891B2', klb: '#D9480F', tempuh: '#64748B', henti: '#64748B', jadwal: '#64748B' };
   var BBcache = null, NETC = {}, ROUTEB = null;
-  var GEN = { jawa: ['utara', 'selatan', 'priangan', 'semsol', 'merak', 'sukabumi', 'malang', 'timur', 'cilacap'], sumatera: ['sumut', 'sumbar'] };
-  var GEN_ALL = GEN.jawa.concat(GEN.sumatera);
   var refSeen = null;
   function routeB() { if (KAI.data.ref !== refSeen) { refSeen = KAI.data.ref; ROUTEB = null; NETC = {}; } if (!ROUTEB && KAI.data.ref) { try { ROUTEB = KAIRoute.build(KAI.data.ref, KAI.data.all, {}); } catch (e) { ROUTEB = null; } } return ROUTEB; }
-  /** Jaringan simulasi untuk koridor non-Batubara dari data petak aplikasi + GAPEKA (bentuk sama dengan SEED_BB). */
-  function netOf(id, G, ver) {
+  /** Semua petak data aplikasi (track & km) dari seluruh koridor KAIRoute — dipakai jaringan per lintas lembar. */
+  var SEGALL = null, segSeen = null;
+  function segAll() {
+    var B = routeB(); if (!B) return {}; if (segSeen === B && SEGALL) return SEGALL;
+    var m = {}; Object.keys(B.by).forEach(function (id) { (B.by[id].segs || []).forEach(function (s) { m[s.a + '>' + s.b] = s; m[s.b + '>' + s.a] = s; }); });
+    segSeen = B; SEGALL = m; return m;
+  }
+  var ROM = { I: 1, II: 2, III: 3, IV: 4 };
+  /** Wilayah aplikasi ('Daop 3', 'Divre 3') dari kolom wilayah lembar ('Daop 3 Cirebon', 'Divre III Palembang'). */
+  function lembarWil(l) { var m = /^(Daop|Divre)\s+([IVX]+|\d+)/i.exec(l.wilayah || ''); return m ? m[1] + ' ' + (ROM[m[2]] || m[2]) : ''; }
+  function lembarLabel(l) { return 'Lembar ' + l.lembar; }
+  /** Judul pilihan koridor = judul lintas pada Lembar GAPEKA, ditulis persis (v3.29). */
+  function lintasTitle(l) { return lembarLabel(l) + ' · ' + l.judul; }
+  /**
+   * Jaringan simulasi untuk satu lintas Lembar GAPEKA (id 'L:<lembar>|<judul>'): urutan stasiun & km dari lembar itu;
+   * jalur ganda/tunggal dari data petak aplikasi, bila tidak tercatat diturunkan dari KA berlawanan arah yang bersilang;
+   * headway = jarak waktu terkecil GAPEKA dibatasi persentil-10 lintas (perkiraan). Bentuk sama dengan SEED_BB.
+   */
+  function netOfLintas(id, G, ver) {
     var key = id + '|' + ver; if (NETC[key]) return NETC[key];
-    var B = routeB(), C = B && B.by[id]; if (!C || !G) return null;
-    var R = KAI.data.ref, n = KAISim.norm, st = {}, pk = {}, seg = {}, dep = {};
-    // Lintasan grafik tanpa cabang bolak-balik (A–B–A) dan berhenti sebelum stasiun yang terulang (satu sumbu jarak).
-    var path = []; C.path.some(function (c) { if (path.length >= 2 && path[path.length - 2] === c) { path.pop(); return false; } if (path.indexOf(c) >= 0) return true; path.push(c); return false; });
-    var segBy = {}; C.segs.forEach(function (s) { segBy[s.a + '>' + s.b] = s; segBy[s.b + '>' + s.a] = s; });
-    var segs = []; for (var i = 1; i < path.length; i++) { var g = segBy[path[i - 1] + '>' + path[i]]; segs.push(g ? { a: path[i - 1], b: path[i], km: g.km, track: g.track } : { a: path[i - 1], b: path[i], km: null, track: '' }); }
-    path.forEach(function (c) { var x = R.st[c]; st[n(c)] = [x ? x.name : c, null, '', '']; });
+    var Lx = G && G.lintas ? G.lintas.filter(function (l) { return 'L:' + l.id === id; })[0] : null; if (!Lx) return null;
+    var R = KAI.data.ref, n = KAISim.norm, st = {}, pk = {}, seg = {}, dep = {}, SA = segAll();
+    var path = [], km = {}; Lx.st.forEach(function (x) { if (path.indexOf(x[0]) < 0) { path.push(x[0]); km[x[0]] = +x[2]; } });
+    var segs = []; for (var i = 1; i < path.length; i++) { var a = path[i - 1], b = path[i], g = SA[a + '>' + b]; var d = isFinite(km[b] - km[a]) ? Math.abs(km[b] - km[a]) : null; segs.push({ a: a, b: b, km: d || (g && g.km) || null, track: g ? g.track : '' }); }
+    path.forEach(function (c) { var x = R && R.st[c], nm = Lx.st.filter(function (y) { return y[0] === c; })[0]; st[n(c)] = [(x && x.name) || (nm && nm[1]) || c, null, '', '']; });
     segs.forEach(function (s) { seg[n(s.a) + '-' + n(s.b)] = s; seg[n(s.b) + '-' + n(s.a)] = s; });
-    var occ = {};   // interval tempuh terjadwal per arah: dipakai menurunkan jalur ganda (ada KA berlawanan arah di petak pada saat sama)
+    var occ = {};
     G.ka.forEach(function (k) {
       for (var i = 1; i < k.pts.length; i++) {
         var a = n(k.pts[i - 1][0]), b = n(k.pts[i][0]), d = k.pts[i - 1][2] >= 0 ? k.pts[i - 1][2] : k.pts[i - 1][1], t = k.pts[i][1] >= 0 ? k.pts[i][1] : k.pts[i][2]; if (!seg[a + '-' + b] || d < 0) continue;
@@ -40,7 +53,6 @@ document.addEventListener('alpine:init', function () {
     });
     function crossed(x, y) { var A = occ[x] || [], B = occ[y] || []; for (var i = 0; i < A.length; i++) for (var j = 0; j < B.length; j++) { var p = A[i], q = B[j]; if (p[0] < q[1] - 0.5 && q[0] < p[1] - 0.5) return true; } return false; }
     function minGap(L) { if (!L || L.length < 2) return null; L.sort(function (x, y) { return x - y; }); var m = null; for (var i = 1; i < L.length; i++) { var g = L[i] - L[i - 1]; if (g > 0 && (m == null || g < m)) m = g; } return m; }
-    // Jarak waktu terkecil per petak hanya batas atas headway (petak sepi memberi angka besar) → dibatasi persentil-10 koridor.
     var mins = []; segs.forEach(function (s) { var a = n(s.a), b = n(s.b); [minGap(dep[a + '-' + b]), minGap(dep[b + '-' + a])].forEach(function (x) { if (x) mins.push(x); }); });
     mins.sort(function (x, y) { return x - y; }); var p10 = mins.length ? mins[Math.floor(mins.length * 0.1)] : 0;
     segs.forEach(function (s) {
@@ -48,10 +60,16 @@ document.addEventListener('alpine:init', function () {
       var ganda = /GANDA/i.test(s.track || '') ? 2 : /TUNGGAL/i.test(s.track || '') ? 1 : (crossed(a + '-' + b, b + '-' + a) ? 2 : 1);
       pk[a + '-' + b] = [ganda, null, h.length ? Math.min(p10 || Infinity, Math.min.apply(null, h)) : p10, s.km || null, ''];
     });
-    var out = { db: 'data petak aplikasi + ' + KAI.gapeka.label(ver), generic: true, st: st, pk: pk, cor: [{ id: id, n: C.name, st: path.map(n) }], sik: {}, wtt: {}, ka: {}, sam: {}, din: [] };
+    var out = { db: lembarLabel(Lx) + ' ' + KAI.gapeka.label(ver) + ' + data petak aplikasi', generic: true, st: st, pk: pk, cor: [{ id: id, n: lintasTitle(Lx), st: path.map(n) }], sik: {}, wtt: {}, ka: {}, sam: {}, din: [] };
     NETC[key] = out; return out;
   }
-  function genName(id) { var B = routeB(), C = B && B.by[id]; return C ? C.name : id; }
+  /** Judul koridor batubara = judul lintas lembar yang dilaluinya (urut menurut banyak stasiun yang sama). */
+  function bbTitle(c, G) {
+    if (!G || !G.lintas) return c.n;
+    var S = {}; (c.st || []).forEach(function (x) { S[KAISim.norm(x)] = 1; });
+    var hit = G.lintas.map(function (l) { var k = 0; l.st.forEach(function (x) { if (S[KAISim.norm(x[0])]) k++; }); return { l: l, k: k }; }).filter(function (x) { return x.k >= 2; }).sort(function (a, b) { return b.k - a.k; });
+    return hit.length ? hit.slice(0, 2).map(function (x) { return lintasTitle(x.l); }).join(' + ') : c.n;
+  }
   Alpine.data('vSkenario', function () {
     return {
       area: 'jawa', tab: 'sim', G: null, BBb: null, busy: true, err: '', BB: null, P: null, base: null, sc: null, cmp: null, ver: '',
@@ -61,8 +79,8 @@ document.addEventListener('alpine:init', function () {
       sopMode: 'min', tukar: false, turnAll: false, sopReady: false, _sopC: null,
       init: function () {
         var self = this, p = self.$store.app.params || {};
-        if (p.kor && (/^[A-Z]{2,6}-[A-Z]{2,6}$/.test(p.kor) || GEN_ALL.indexOf(p.kor) >= 0)) self.kor = p.kor; else self.kor = '';
-        self.area = p.area === 'sumatera' || p.area === 'jawa' ? p.area : (self.kor && GEN.jawa.indexOf(self.kor) < 0 ? 'sumatera' : 'jawa');
+        if (p.kor && (/^[A-Z]{2,6}-[A-Z]{2,6}$/.test(p.kor) || /^L:[A-Za-z0-9 .|()/-]{3,140}$/.test(p.kor))) self.kor = p.kor; else self.kor = '';   // id lintas divalidasi lagi terhadap G.lintas saat dimuat
+        self.area = p.area === 'sumatera' || p.area === 'jawa' ? p.area : (/^[A-Z]{2,6}-[A-Z]{2,6}$/.test(self.kor) || /^L:Divre/.test(self.kor) ? 'sumatera' : 'jawa');
         if (p.tab === 'jb') self.tab = 'jb';
         if (p.urut === 'p') self.prio = true;
         if (p.aq === '0') self.antre = false;
@@ -78,6 +96,11 @@ document.addEventListener('alpine:init', function () {
         self.$watch('area', function () { var L = self.cors; if (!L.some(function (c) { return c.id === self.kor; })) self.kor = L.length ? L[0].id : ''; self.sync(); });
         self.$watch('tab', function () { self.sync(); if (self.tab === 'sim') self.$nextTick(function () { self.draw(); }); });
         self.$watch('$store.app.refReady', function (v) { if (v && !self.G) self.load(); });
+        // Wilayah di bilah konteks → area ikut (semua Divre = Sumatera, semua Daop = Jawa), lalu koridor pertama yang cocok
+        self.$watch('$store.app.f.wilayah', function (W) {
+          if (W && W.length) { var d = W.every(function (x) { return /^Divre/.test(x); }), j = W.every(function (x) { return /^Daop/.test(x); }); if (d) self.area = 'sumatera'; else if (j) self.area = 'jawa'; }
+          var L = self.cors; if (!L.some(function (c) { return c.id === self.kor; })) self.kor = L.length ? L[0].id : '';
+        });
         self.$watch('prio', function () { self.recalc(); });
         self.$watch('antre', function () { self.recalc(); });
         self.$watch('tukar', function () { self.recalc(); });
@@ -103,7 +126,7 @@ document.addEventListener('alpine:init', function () {
         }).catch(function (e) { self.busy = false; self.err = e.message || String(e); });
       },
       /** Jaringan untuk koridor: DB Batubara (koridor Batubara) atau jaringan data petak aplikasi (koridor lain). */
-      netFor: function (id) { return GEN_ALL.indexOf(id) >= 0 ? netOf(id, this.G, this.ver) : this.BBb; },
+      netFor: function (id) { return /^L:/.test(id || '') ? netOfLintas(id, this.G, this.ver) : this.BBb; },
       applyNet: function (force) {
         var net = this.netFor(this.kor); if (!net || !this.G) { this.err = 'Jaringan koridor ini belum tersedia.'; return; }
         if (net !== this.BB || force) {
@@ -114,11 +137,24 @@ document.addEventListener('alpine:init', function () {
         this.err = ''; this.recalc();
       },
       get isBB() { return !!(this.BB && !this.BB.generic); },
+      /** Pilihan koridor (v3.29): lintas persis dari Lembar GAPEKA versi terpilih, dikelompokkan per lembar; batubara memakai judul lintas yang dilaluinya. */
       get cors() {
-        var bb = this.BBb ? this.BBb.cor.map(function (c) { return { id: c.id, n: c.n + ' (batubara)' }; }) : [];
-        if (!this.$store.app.refReady) return this.area === 'sumatera' ? bb : [];
-        var gen = function (L) { return L.filter(function (id) { var B = routeB(); return B && B.by[id]; }).map(function (id) { return { id: id, n: genName(id) }; }); };
-        return this.area === 'sumatera' ? bb.concat(gen(GEN.sumatera)) : gen(GEN.jawa);
+        var G = this.G, sum = this.area === 'sumatera';
+        var bb = sum && this.BBb ? this.BBb.cor.map(function (c) { return { id: c.id, n: bbTitle(c, G), grp: 'Koridor batubara (parameter DB Batubara)' }; }) : [];
+        if (!G || !G.lintas) return bb;
+        var W = this.$store.app.f.wilayah || [];   // v3.29: pilihan wilayah di bilah konteks menyaring lembar
+        if (W.length && bb.length && W.indexOf('Divre 3') < 0 && W.indexOf('Divre 4') < 0) bb = [];
+        var gen = G.lintas.filter(function (l) { return /^Divre/i.test(l.lembar) === sum && l.st.length >= 2 && (!W.length || W.indexOf(lembarWil(l)) >= 0); })
+          .map(function (l) { return { id: 'L:' + l.id, n: lintasTitle(l), grp: lembarLabel(l) + ' — ' + l.wilayah }; });
+        return bb.concat(gen);
+      },
+      get korTitle() { var k = this.kor, c = this.cors.filter(function (x) { return x.id === k; })[0]; return c ? c.n : (this.C ? this.C.n : ''); },
+      nLintas: function (sum) { var G = this.G; return G && G.lintas ? G.lintas.filter(function (l) { return /^Divre/i.test(l.lembar) === sum && l.st.length >= 2; }).length : '–'; },
+      /** Pilihan dikelompokkan untuk <optgroup>. */
+      get corGroups() {
+        var out = [], by = {};
+        this.cors.forEach(function (c) { if (!by[c.grp]) { by[c.grp] = { g: c.grp, L: [] }; out.push(by[c.grp]); } by[c.grp].L.push(c); });
+        return out;
       },
       get C() { var self = this; return this.BB ? this.BB.cor.filter(function (c) { return c.id === self.kor; })[0] : null; },
       /** Posisi km kumulatif stasiun koridor (dari PRASARANA_PETAK; petak tanpa data = 5 km, ditandai). */

@@ -9,6 +9,7 @@
       </div>
       <span class="tag warn">perkiraan</span>
     </div>
+    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
     <p class="note story">Alur baca: <b>berapa</b> pendapatan terekspos dan tren bulanannya → <b>dari mana</b> (Pareto: jenis gangguan dengan menit terbanyak belum tentu ber-Rp terbesar) → <b>kejadian & kereta api</b> penyumbang terbesar.</p>
     <p class="note warn-note" x-show="!engine">Data pendapatan bulanan belum termuat — nilai sementara di halaman ini kasar dan akan diperbarui otomatis.</p>
 
@@ -40,7 +41,7 @@
     <div class="card mt">
       <div class="card-h"><div><h3>Peringkat subgangguan: menit vs Rupiah</h3><p>Δ peringkat = naik/turun posisi bila diurutkan menurut Rp, bukan menit · klik baris untuk menelusuri kejadian</p></div><div class="spacer"></div>
         <div class="seg sm" role="group" aria-label="Jenis KA"><button :aria-pressed="pj === 'all'" @click="pj = 'all'">Semua</button><button :aria-pressed="pj === 'p'" @click="pj = 'p'">KA penumpang</button><button :aria-pressed="pj === 'b'" @click="pj = 'b'">KA barang</button></div></div>
-      <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th class="num">#Rp</th><th>Subgangguan</th><th class="num">Kej.</th><th class="num">Menit KELKA</th><th class="num">% menit</th><th class="num">#Menit</th><th class="num">Δ peringkat</th><th class="num">Rp terekspos</th><th class="num">% Rp</th><th class="num">Kumulatif</th></tr></thead><tbody>
+      <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th class="num">#Rp</th><th>Subgangguan</th><th class="num">Kejadian</th><th class="num">Menit KELKA</th><th class="num">% menit</th><th class="num">#Menit</th><th class="num">Δ peringkat</th><th class="num">Rp terekspos</th><th class="num">% Rp</th><th class="num">Kumulatif</th></tr></thead><tbody>
         <template x-for="x in paretoRows" :key="x.key"><tr class="click" @click="$store.app.go('telusuri', { ids: x.ids, label: 'Pendapatan terekspos · ' + x.key, period: 'all' })">
           <td class="num" x-text="x.rankRp"></td><td x-text="x.key"></td><td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num" x-text="KAI.fmt.d1(x.mShare * 100)"></td>
           <td class="num" x-text="x.rankMenit"></td><td class="num" :class="x.rankMenit - x.rankRp > 0 ? 'bad-t' : x.rankMenit - x.rankRp < 0 ? 'good-t' : ''" x-text="x.rankMenit === x.rankRp ? '=' : (x.rankMenit - x.rankRp > 0 ? '▲' : '▼') + Math.abs(x.rankMenit - x.rankRp)"></td>
@@ -49,6 +50,7 @@
       </tbody></table></div>
     </div>
 
+    <!-- v3.29 baris rata: tabel kelas & wilayah (panjang) di kiri; perbandingan + per KA bertumpuk di kanan -->
     <div class="grid g-2 mt">
       <div class="card">
         <div class="card-h"><div><h3>Per kelas gangguan & wilayah</h3><p>Klik baris untuk menelusuri kejadiannya</p></div></div>
@@ -62,35 +64,35 @@
           </tbody></table></div>
           <h4 class="h-s mt">Wilayah</h4>
           <div class="tbl-wrap tbl-free"><table class="tbl"><thead><tr><th>Wilayah</th><th class="num">Kejadian</th><th class="num">Menit</th><th class="num">Rp terekspos</th><th class="num">Porsi</th></tr></thead><tbody>
-            <template x-for="x in E.byRegion.slice(0, 12)" :key="x.key"><tr class="click" @click="$store.app.open('wilayah', x.key)"><td x-text="x.key"></td><td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td><td class="num bar-cell"><div class="b" :style="'width:' + x.share * 100 + '%;background:#FDE3D3'"></div><span x-text="KAI.fmt.d1(x.share * 100) + '%'"></span></td></tr></template>
+            <template x-for="x in E.byRegion" :key="x.key"><tr class="click" @click="$store.app.open('wilayah', x.key)"><td x-text="x.key"></td><td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td><td class="num bar-cell"><div class="b" :style="'width:' + x.share * 100 + '%;background:#FDE3D3'"></div><span x-text="KAI.fmt.d1(x.share * 100) + '%'"></span></td></tr></template>
           </tbody></table></div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-h"><div><h3>Perbandingan periode & temuan</h3><p>Pendapatan terekspos per periode pembanding</p></div></div>
-        <div class="card-b">
-          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Periode</th><th class="num">Penumpang</th><th class="num">Barang</th><th class="num">Total</th></tr></thead><tbody>
-            <template x-for="c in cmpRows" :key="c[0]"><tr><td x-text="c[0]"></td><td class="num" x-text="KAI.fmt.rp(c[1].p)"></td><td class="num" x-text="KAI.fmt.rp(c[1].b)"></td><td class="num"><b x-text="KAI.fmt.rp(c[1].rp)"></b></td></tr></template>
+      <div class="stack">
+        <div class="card">
+          <div class="card-h"><div><h3>Perbandingan periode & temuan</h3><p>Pendapatan terekspos per periode pembanding</p></div></div>
+          <div class="card-b">
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Periode</th><th class="num">Penumpang</th><th class="num">Barang</th><th class="num">Total</th></tr></thead><tbody>
+              <template x-for="c in cmpRows" :key="c[0]"><tr><td x-text="c[0]"></td><td class="num" x-text="KAI.fmt.rp(c[1].p)"></td><td class="num" x-text="KAI.fmt.rp(c[1].b)"></td><td class="num"><b x-text="KAI.fmt.rp(c[1].rp)"></b></td></tr></template>
+            </tbody></table></div>
+            <ul class="ins mt-s"><template x-for="(t, i) in notes" :key="i"><li :class="t.tone"><span class="ins-dot"></span><span x-text="t.text"></span></li></template></ul>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div><h3>Per kereta api</h3><p>8 KA terbesar · klik untuk profil KA</p></div></div>
+          <div class="card-b tbl-wrap"><table class="tbl">
+            <thead><tr><th>Kereta api</th><th class="num">Kejadian</th><th class="num">Rp terekspos</th></tr></thead><tbody>
+            <template x-for="x in E.byKa.slice(0, 8)" :key="x.key"><tr class="click" @click="$store.app.open('ka', String(x.key).split(' ')[0])" :title="KAI.fmt.n(x.menit) + ' menit'"><td class="wrap"><b x-text="'KA ' + String(x.key).split(' ')[0]"></b> <span class="muted" x-text="kaName(x.key)"></span></td><td class="num" x-text="x.n"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td></tr></template>
           </tbody></table></div>
-          <ul class="ins mt-s"><template x-for="(t, i) in notes" :key="i"><li :class="t.tone"><span class="ins-dot"></span><span x-text="t.text"></span></li></template></ul>
         </div>
       </div>
     </div>
 
-    <div class="grid g-2-1 mt">
-      <div class="card">
+    <div class="card mt">
         <div class="card-h"><div><h3>Kejadian dengan pendapatan terekspos terbesar</h3><p>Klik baris untuk detail kejadian</p></div>
           <div class="spacer"></div><button class="btn sm" @click="exp()">Excel</button></div>
         <div class="card-b"><div x-table="evSpec" @row-click="$store.app.openEvent($event.detail.id)"></div></div>
       </div>
-      <div class="card">
-        <div class="card-h"><div><h3>Per kereta api</h3><p>15 KA terbesar · klik untuk profil KA</p></div></div>
-        <div class="card-b tbl-wrap"><table class="tbl">
-          <thead><tr><th>Kereta api</th><th class="num">Kejadian</th><th class="num">Rp terekspos</th></tr></thead><tbody>
-          <template x-for="x in E.byKa" :key="x.key"><tr class="click" @click="$store.app.open('ka', String(x.key).split(' ')[0])" :title="KAI.fmt.n(x.menit) + ' menit'"><td class="wrap"><b x-text="'KA ' + String(x.key).split(' ')[0]"></b> <span class="muted" x-text="kaName(x.key)"></span></td><td class="num" x-text="x.n"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td></tr></template>
-        </tbody></table></div>
-      </div>
-    </div>
 
   </section>
 </template>

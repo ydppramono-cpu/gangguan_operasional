@@ -21,7 +21,7 @@ window.KAI = window.KAI || {};
       return 'Rp ' + nf0.format(v);
     },
     month: function (ym) { if (!ym) return '–'; return MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4); },
-    mon: function (ym) { if (!ym) return '–'; return MON[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(2, 4); },
+    mon: function (ym) { if (!ym) return '–'; return MON[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4); },
     monOnly: function (ym) { return ym ? MON[Number(ym.slice(5, 7)) - 1] : ''; },
     dateTime: function (r) { return K.fmt.date(r) + (r.hm >= 0 ? ' · ' + K.fmt.hm(r.hm) : ''); },
     date: function (r) { return r.ym ? (r.d ? (r.d < 10 ? '0' : '') + r.d + ' ' : '') + MON[Number(r.ym.slice(5, 7)) - 1] + ' ' + r.ym.slice(0, 4) : 'Tanggal tidak valid'; },
@@ -81,6 +81,9 @@ window.KAI = window.KAI || {};
     set: function (k, v) { try { localStorage.setItem('kai2:' + k, JSON.stringify(v)); } catch (e) { } },
     del: function (k) { try { localStorage.removeItem('kai2:' + k); } catch (e) { } }
   };
+  /** v3.29 aksesibilitas: pola arsir (decal) ECharts sebagai pembeda selain warna — preferensi per perangkat; grafik digambar ulang. */
+  K.decal = !!K.store.get('decal');
+  K.setDecal = function (on) { K.decal = !!on; K.store.set('decal', K.decal); if (window.Alpine && Alpine.store('app')) Alpine.store('app').ver++; };
 
   /**
    * Waktu muat (diukur di perangkat ini, disimpan lokal 10 kali terakhir, tidak dikirim ke mana pun).
@@ -112,6 +115,7 @@ window.KAI = window.KAI || {};
 
   /** Angka berjalan untuk KPI (hanya sekali per nilai). */
   K.countUp = function (el, to, format) {
+    if (to == null) { el.dataset.v = 0; el.textContent = format(to); return; }   // nilai belum tersedia
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var from = Number(el.dataset.v || 0); el.dataset.v = to;
     if (reduce || from === to || !isFinite(to)) { el.textContent = format(to); return; }

@@ -22,6 +22,8 @@
           <button class="btn sm" @click="$store.help.tour()">Mulai tur halaman ini</button>
           <button class="btn sm" @click="$store.help.tab = 'panduan'">Baca panduan lengkap</button>
         </div>
+        <label class="help-pref"><input type="checkbox" :checked="!!KAI.decal" @change="KAI.setDecal($event.target.checked)">
+          <span>Tambahkan pola arsir pada grafik agar kelas dapat dibedakan tanpa mengandalkan warna (disimpan di perangkat ini)</span></label>
       </div>
     </template>
     <template x-if="$store.help.tab === 'panduan'">

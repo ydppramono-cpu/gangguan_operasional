@@ -26,6 +26,10 @@
       <button class="btn ghost sm icon-btn burger" @click="innerWidth <= 1100 ? ($store.app.sidebarOpen = true) : $store.app.toggleMini()"
         :aria-label="innerWidth <= 1100 ? 'Buka menu' : ($store.app.sidebarMini ? 'Lebarkan menu samping' : 'Ciutkan menu samping')" :title="$store.app.sidebarMini ? 'Lebarkan menu' : 'Ciutkan menu'"><svg class="i"><use href="#i-menu"/></svg></button>
       <button class="btn sm ghost icon-btn back-btn" @click="$store.app.back()" :disabled="!$store.app.canBack()" aria-label="Kembali" title="Kembali (Alt+←)"><svg class="i"><use href="#i-back"/></svg></button>
+      <nav class="crumbs" aria-label="Jejak halaman" x-show="$store.app.stack.length">
+        <span class="crumbs-more" x-show="$store.app.stack.length > 2" aria-hidden="true">…</span>
+        <template x-for="c in $store.app.crumbs()" :key="c.i"><span class="crumb"><button @click="$store.app.backTo(c.i)" :title="'Kembali ke ' + c.t" x-text="c.t"></button><span class="sep" aria-hidden="true">›</span></span></template>
+      </nav>
       <h1 class="page-title" x-show="!(KAI.wsOf($store.app.route) && KAI.wsOf($store.app.route).pages.length > 1)" x-text="$store.app.routeTitle()"></h1>
       <!-- Sub-navigasi ruang kerja: halaman-halaman di ruang kerja yang sama -->
       <template x-if="KAI.wsOf($store.app.route) && KAI.wsOf($store.app.route).pages.length > 1">
@@ -107,21 +111,21 @@
       <button class="btn sm fb-toggle" @click="$store.app.fbOpen = !$store.app.fbOpen" :aria-expanded="String(!!$store.app.fbOpen)">
         <svg class="i"><use href="#i-filter"/></svg><span x-text="'Filter · ' + ($store.app.R ? $store.app.R.label : '') + ($store.app.f.wilayah.length ? ' · ' + $store.app.f.wilayah.length + ' wilayah' : '')"></span><svg class="i chev"><use href="#i-chevron"/></svg>
       </button>
-      <div class="field">
+      <div class="field" x-show="KAI.fOn($store.app.route, 'p')">
         <span class="lbl">Periode</span>
         <div class="seg">
           <button :aria-pressed="$store.app.f.mode === 'month'" @click="$store.app.setF({ mode: 'month' })">Bulan</button>
           <button :aria-pressed="$store.app.f.mode === 'range'" @click="$store.app.setF({ mode: 'range' })">Rentang hari</button>
         </div>
       </div>
-      <div class="field" x-show="$store.app.f.mode === 'month'">
+      <div class="field" x-show="KAI.fOn($store.app.route, 'p') && $store.app.f.mode === 'month'">
         <select id="f-ym" class="ctl" aria-label="Bulan" :value="$store.app.f.ym" @change="$store.app.setF({ ym: $event.target.value })">
           <template x-for="m in $store.app.months.slice().reverse()" :key="m">
             <option :value="m" :selected="m === $store.app.f.ym" x-text="KAI.fmt.month(m)"></option>
           </template>
         </select>
       </div>
-      <div class="field" x-show="$store.app.f.mode === 'range'">
+      <div class="field" x-show="KAI.fOn($store.app.route, 'p') && $store.app.f.mode === 'range'">
         <input type="date" class="ctl" aria-label="Dari tanggal" :min="$store.app.dates.min" :max="$store.app.dates.max" :value="$store.app.f.from" @change="$event.target.value && $store.app.setF({ from: $event.target.value })">
         <span class="muted">–</span>
         <input type="date" class="ctl" aria-label="Sampai tanggal" :min="$store.app.dates.min" :max="$store.app.dates.max" :value="$store.app.f.to" @change="$event.target.value && $store.app.setF({ to: $event.target.value })">
@@ -166,7 +170,7 @@
           <button :aria-pressed="$store.app.f.cmp === 'yoy'" @click="$store.app.setF({ cmp: 'yoy' })" title="Periode yang sama tahun lalu">YoY</button>
         </div>
       </div>
-      <div class="field multi" @click.outside="$store.app.wilayahOpen = false">
+      <div class="field multi" x-show="KAI.fOn($store.app.route, 'w')" @click.outside="$store.app.wilayahOpen = false">
         <span class="lbl">Wilayah</span>
         <button class="btn sm" @click="$store.app.wilayahOpen = !$store.app.wilayahOpen" :aria-expanded="$store.app.wilayahOpen">
           <span x-text="$store.app.f.wilayah.length ? ($store.app.f.wilayah.length > 2 ? $store.app.f.wilayah.length + ' wilayah' : $store.app.f.wilayah.join(', ')) : 'Semua'"></span>
@@ -186,14 +190,14 @@
         <button class="chip sm on" x-show="$store.app.f.kelas.length" @click="$store.app.setF({ kelas: [] })" aria-label="Hapus filter kelas"
           x-text="'Kelas: ' + $store.app.f.kelas.map(function (k) { return $store.app.classLabel(k).split(',')[0]; }).join(', ') + ' ×'"></button>
       </div>
+      <div class="fb-ctx" aria-live="polite">
+        <template x-if="KAI.fOn($store.app.route, 'cmp') && $store.app.R"><span x-text="'Dibanding ' + $store.app.R.prevP.base + ' (MoM) · ' + $store.app.R.yoyP.base + ' (YoY) · YTD ' + $store.app.R.ytdP.base"></span></template>
+        <span x-show="(KAI.FILTERS[$store.app.route] || {}).note" x-text="(KAI.FILTERS[$store.app.route] || {}).note"></span>
+      </div>
       <button class="btn sm ghost icon-btn" @click="$store.app.resetFilters()" title="Kembalikan semua filter" aria-label="Kembalikan semua filter"><svg class="i"><use href="#i-refresh"/></svg></button>
       <button class="btn sm ghost icon-btn" @click="$store.app.copyLink()" title="Salin tautan halaman ini beserta filternya" aria-label="Salin tautan halaman ini beserta filternya"><svg class="i"><use href="#i-link"/></svg></button>
     </div>
-<div class="periodnote" x-show="$store.app.R && $store.app.route !== 'kejadian' && $store.app.route !== 'skenario' && $store.app.route !== 'pantau' && $store.app.route !== 'manfaat' && !/^(bb-|batubara)/.test($store.app.route)">
-      <b x-text="$store.app.R && $store.app.R.label"></b>
-      <span x-text="$store.app.R ? ' · MoM: ' + $store.app.R.prevP.base + ' · YoY: ' + $store.app.R.yoyP.base + ' · YTD: ' + $store.app.R.ytdP.base : ''"></span>
-
-    </div>
+<!-- v3.29: catatan periode dipindah ke ujung bilah filter (.fb-ctx) -->
     
   </header>
 

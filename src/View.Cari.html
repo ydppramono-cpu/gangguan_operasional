@@ -21,7 +21,7 @@
             <div class="card">
               <div class="card-h"><div><h3 x-text="t.title"></h3><p x-text="t.sub"></p></div></div>
               <div class="card-b">
-                <div class="tbl-x"><table class="tbl nopg"><thead><tr><th x-text="t.col"></th><th class="num">Kej.</th><th class="num">Menit</th></tr></thead><tbody>
+                <div class="tbl-x"><table class="tbl nopg"><thead><tr><th x-text="t.col"></th><th class="num">Kejadian</th><th class="num">Menit</th></tr></thead><tbody>
                   <template x-for="r in t.rows" :key="r.k"><tr class="click" @click="r.go()"><td class="wrap" x-text="r.label"></td><td class="num" x-text="r.n"></td><td class="num"><b x-text="KAI.fmt.n(r.menit)"></b></td></tr></template>
                 </tbody></table></div>
                 <div class="empty" x-show="!t.rows.length" x-text="t.none"></div>

@@ -16,12 +16,13 @@
             <div><dt>Kejadian</dt><dd x-text="KAI.fmt.n(X.n)"></dd><small x-text="'biasanya ' + KAI.fmt.d1(X.ref.mean)"></small></div>
             <div><dt>Menit kelambatan</dt><dd x-text="KAI.fmt.n(X.menit)"></dd><small x-text="'biasanya ' + KAI.fmt.n(X.ref.meanMenit)"></small></div>
             <div><dt>KA terdampak</dt><dd x-text="KAI.fmt.n(X.nKa)"></dd><small>nomor KA berbeda</small></div>
-            <div><dt>Wilayah terdampak</dt><dd x-text="X.nWil + ' / ' + X.wilayah.length"></dd><small>Daop & Divre</small></div>
+            <div><dt>Wilayah terdampak</dt><dd x-text="X.nWil + ' / ' + X.wilayah.length"></dd><small x-text="$store.app.f.wilayah.length ? 'wilayah terpilih' : 'Daop & Divre'"></small></div>
           </dl>
           <div class="pt-act no-print">
             <button class="btn sm" @click="toggleKiosk()" x-text="kiosk ? 'Keluar layar Pusdal' : 'Layar Pusdal'"></button>
           </div>
         </div>
+        <div x-data="{ J: null }" class="mt-s"><?!= include('Part.Tangga'); ?></div>
         <p class="note" x-show="X.noHour" x-text="X.noHour + ' kejadian pada ' + KAI.fmt.day(X.lastDate) + ' tanpa jam tercatat ikut dihitung dalam jendela, tetapi tidak tampil di grafik per jam.'"></p>
 
         <div class="grid g-2-1 mt">
@@ -85,8 +86,12 @@ document.addEventListener('alpine:init', function () {
       },
       destroy: function () { if (this._t) clearInterval(this._t); this.setKiosk(false); },
       get X() {
-        var app = this.$store.app, k = app.ver + '|' + (KAI.data.all || []).length;
-        if (memo.k !== k) memo = { k: k, v: KAIPantau.build(KAI.data.all || [], { wilayah: app.wilayahList, lokLabel: function (r) { return r.lokasi; } }) };
+        // v3.29: pilihan wilayah di bilah konteks berlaku di sini (periode tidak: jendela selalu 24 jam terakhir data)
+        var app = this.$store.app, W = app.f.wilayah || [], k = app.ver + '|' + (KAI.data.all || []).length + '|' + W.join(',');
+        if (memo.k !== k) {
+          var L = KAI.data.all || []; if (W.length) L = L.filter(function (r) { return W.indexOf(r.wilayah) >= 0; });
+          memo = { k: k, v: KAIPantau.build(L, { wilayah: W.length ? W : app.wilayahList, lokLabel: function (r) { return r.lokasi; } }) };
+        }
         return memo.v;
       },
       get lampText() { return { merah: 'Di atas biasa', kuning: 'Sedikit di atas biasa', hijau: 'Dalam batas biasa' }[this.X.lamp]; },

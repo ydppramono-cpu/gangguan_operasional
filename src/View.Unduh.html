@@ -5,7 +5,7 @@
       <div style="flex:1"><h2 x-text="'Unduh untuk ' + R.label"></h2>
         <p x-text="'Mengikuti filter aktif' + (R.scopeLabel ? ': ' + R.scopeLabel : ' (seluruh wilayah, semua kelas)') + '. Ubah periode/jam/wilayah di bilah filter sebelum mengunduh.'"></p></div>
     </div>
-    <div class="grid g-2 mt">
+    <div class="grid g-2 mt flow">
       <div class="card">
         <div class="card-h"><div><h3>Laporan Executive Summary</h3>
           <p x-text="$store.app.f.wilayah.length === 1 ? 'Laporan wilayah ' + $store.app.f.wilayah[0] + ': profil lintas, tren riwayat, periode setara, lokasi terberat, sarana, perlintasan, alam & kerawanan, konteks eksternal, rekomendasi, lampiran & daftar sumber.' : 'Laporan KAI: ringkasan eksekutif, MoM/YoY/YtD, top subgangguan, tren, matriks, perlintasan, peta wilayah, sarana, prasarana, eksposur, konteks eksternal, rekomendasi, lampiran.'"></p></div></div>
@@ -17,7 +17,7 @@
               <option value="__multi" x-show="$store.app.f.wilayah.length > 1" :selected="scopeVal === '__multi'" x-text="'Filter aktif (' + $store.app.f.wilayah.length + ' wilayah)'"></option>
             </select></div>
           <div class="opts">
-            <label><input type="checkbox" x-model="opt.expo"> Eksposur pendapatan (indikatif)</label>
+            <label><input type="checkbox" x-model="opt.expo"> Pendapatan terekspos (perkiraan)</label>
             <label><input type="checkbox" x-model="opt.external"> Konteks eksternal: media &amp; kajian ilmiah (APA)</label>
             <label><input type="checkbox" x-model="opt.extraViz"> Grafik analitik tambahan (pola jam/hari, Pareto &amp; distribusi durasi)</label>
             <label><input type="checkbox" x-model="opt.appendix"> Lampiran data pendukung &amp; daftar sumber (APA)</label>
@@ -62,7 +62,7 @@
         </div>
       </div>
     </div>
-    <p class="note mt">Eksposur pendapatan bersifat indikatif dan belum divalidasi Finance. Unduhan berisi uraian kejadian lengkap — perlakukan sebagai dokumen internal.</p>
+    <p class="note mt">Pendapatan terekspos adalah perkiraan dan belum divalidasi Finance. Unduhan berisi uraian kejadian lengkap — perlakukan sebagai dokumen internal.</p>
   </section>
 </template>
 <script>

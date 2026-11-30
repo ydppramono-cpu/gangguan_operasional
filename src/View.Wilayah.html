@@ -1,6 +1,7 @@
 <!-- View.Wilayah — lokasi paling sering & paling lama per Daop/Divre, komposisi kelas, peringkat lintas. -->
 <template x-if="$store.app.route === 'wilayah' && $store.app.R">
   <section class="view" x-data="vWilayah">
+    <?!= include('Part.Jawaban'); ?>
     <div class="tabs" role="tablist" aria-label="Wilayah & koridor">
       <button role="tab" :aria-selected="$store.app.vtab.wilayah === 'peringkat'" @click="$store.app.vtab.wilayah = 'peringkat'">Peringkat wilayah & koridor</button>
       <button role="tab" :aria-selected="$store.app.vtab.wilayah === 'prasarana'" @click="$store.app.vtab.wilayah = 'prasarana'">Kondisi prasarana · THI × WKP × gangguan</button>
@@ -43,7 +44,7 @@
     <div class="card mt">
       <div class="card-h"><div><h3>Lintas dengan kelambatan terbesar</h3><p>Lintas dari LIST PETAK JALAN (master GAPEKA 2025) · hanya kejadian di petak · klik untuk profil lintas</p></div></div>
       <div class="card-b">
-        <table class="tbl"><thead><tr><th>Lintas</th><th>Wilayah</th><th class="num">Kej.</th><th class="num">Menit</th></tr></thead><tbody>
+        <table class="tbl"><thead><tr><th>Lintas</th><th>Wilayah</th><th class="num">Kejadian</th><th class="num">Menit</th></tr></thead><tbody>
           <template x-for="l in R.lintas" :key="l.lintas"><tr class="click" @click="$store.app.open('lintas', l.lintas)"><td x-text="l.lintas"></td><td x-text="l.wilayah"></td><td class="num" x-text="l.n"></td><td class="num"><b x-text="KAI.fmt.n(l.menit)"></b></td></tr></template>
         </tbody></table><div class="empty" x-show="!R.lintas.length">Tidak ada kejadian berlokasi petak pada periode ini, jadi lintas belum bisa diperingkat.</div>
       </div>

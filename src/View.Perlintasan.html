@@ -1,6 +1,7 @@
 <!-- View.Perlintasan — kejadian di perlintasan sebidang + inventaris JPL (1.404 titik program) dan titik kejadian. -->
 <template x-if="$store.app.route === 'perlintasan' && $store.app.R">
   <section class="view" x-data="vCross">
+    <?!= include('Part.Jawaban'); ?>
     <div class="grid g-2-1">
       <div class="card">
         <div class="card-h"><div><h3>Kejadian perlintasan sebidang</h3><p>Frekuensi dan total kelambatan per jenis · YoY, MoM, periode aktif · klik baris untuk menelusuri</p></div></div>
@@ -58,31 +59,28 @@
       </div>
     </div>
 
-    <div class="grid g-3 mt">
+    <!-- v3.29: dua daftar lokasi berulang digabung (saklar periode / sepanjang tahun) dan dipasangkan dengan grafik wilayah — tanpa kartu kosong -->
+    <div class="grid g-2 mt" x-data="{ rep: 'p' }">
       <div class="card">
-        <div class="card-h"><div><h3>Lokasi berulang</h3><p x-text="'Perlintasan & temperan, ≥2 kejadian · ' + R.label"></p></div></div>
+        <div class="card-h"><div><h3>Lokasi berulang</h3><p x-text="'Perlintasan & temperan, ≥2 kejadian · ' + (rep === 'p' ? R.label : R.ytdP.label)"></p></div>
+          <div class="spacer"></div><div class="seg" role="group" aria-label="Rentang lokasi berulang"><button :aria-pressed="rep === 'p'" @click="rep = 'p'">Periode</button><button :aria-pressed="rep === 'y'" @click="rep = 'y'">Sepanjang tahun</button></div></div>
         <div class="card-b">
-          <table class="tbl"><tbody>
+          <table class="tbl" x-show="rep === 'p'"><tbody>
             <template x-for="x in R.crossDetail.repeat" :key="x.lokasi + x.wilayah">
               <tr class="click" @click="x.segKey ? $store.app.open('petak', x.segKey) : $store.app.go('telusuri', { ids: x.ids, label: x.lokasi, period: 'all' })"><td><b x-text="x.lokasi"></b><div class="note" x-text="x.wilayah"></div></td><td class="num" x-text="x.n + ' kejadian · ' + KAI.fmt.n(x.menit) + ' menit'"></td></tr>
             </template>
           </tbody></table>
-          <div class="empty" x-show="!R.crossDetail.repeat.length">Tidak ada lokasi berulang pada periode ini.</div>
+          <table class="tbl" x-show="rep === 'y'"><tbody>
+            <template x-for="x in R.crossYtd.repeat" :key="x.lokasi + x.wilayah">
+              <tr class="click" @click="x.segKey ? $store.app.open('petak', x.segKey) : $store.app.go('telusuri', { ids: x.ids, label: x.lokasi + ' (YTD)', period: 'all' })"><td><b x-text="x.lokasi"></b><div class="note" x-text="x.wilayah"></div></td><td class="num" x-text="x.n + ' kejadian · ' + KAI.fmt.n(x.menit) + ' menit'"></td></tr>
+            </template>
+          </tbody></table>
+          <div class="empty" x-show="rep === 'p' ? !R.crossDetail.repeat.length : !R.crossYtd.repeat.length" x-text="rep === 'p' ? 'Tidak ada lokasi berulang pada periode ini — coba saklar Sepanjang tahun.' : 'Tidak ada lokasi berulang sepanjang tahun ini.'"></div>
         </div>
       </div>
       <div class="card">
         <div class="card-h"><div><h3>Wilayah terbanyak</h3><p>Perlintasan & temperan · periode aktif · klik untuk profil wilayah</p></div></div>
         <div class="card-b fill"><div class="chart short" x-chart="KAIChart.barH(R.crossDetail.regions.map(function (r) { return { label: r.wilayah, value: r.n }; }), 'kejadian', '#F06A25', 'Wilayah')" @chart-click="$store.app.open('wilayah', $event.detail.name)"></div></div>
-      </div>
-      <div class="card">
-        <div class="card-h"><div><h3>Lokasi berulang sepanjang tahun</h3><p x-text="R.ytdP.label + ' · ≥2 kejadian'"></p></div></div>
-        <div class="card-b">
-          <table class="tbl"><tbody>
-            <template x-for="x in R.crossYtd.repeat" :key="x.lokasi + x.wilayah">
-              <tr class="click" @click="x.segKey ? $store.app.open('petak', x.segKey) : $store.app.go('telusuri', { ids: x.ids, label: x.lokasi + ' (YTD)', period: 'all' })"><td><b x-text="x.lokasi"></b><div class="note" x-text="x.wilayah"></div></td><td class="num" x-text="x.n + ' kejadian · ' + KAI.fmt.n(x.menit) + ' menit'"></td></tr>
-            </template>
-          </tbody></table>
-        </div>
       </div>
     </div>
 

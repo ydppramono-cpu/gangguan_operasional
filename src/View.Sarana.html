@@ -2,6 +2,7 @@
      Mesin: KAIS (Js.Sarana). Sumber: SAP, Buku Dukungan Sarana GAPEKA 2025, RHI lokomotif, Gangguan_Induk. KRL/KRD belum dihitung. -->
 <template x-if="$store.app.route === 'sarana' && $store.app.R">
   <section class="view" x-data="vSarana">
+    <?!= include('Part.Jawaban'); ?>
     <template x-if="!$store.app.refReady"><div class="card"><div class="card-b"><div class="skel" style="height:320px"></div><p class="note">Memuat Referensi Sarana, Buku Dukungan Sarana, dan RHI…</p></div></div></template>
     <template x-if="$store.app.refReady && S">
       <div>
@@ -42,16 +43,21 @@
           </div>
 
 
-          <div class="mt">
+          <!-- v3.29 baris rata: dua grafik berdampingan; tabel berulang di bawahnya selebar penuh -->
+          <div class="grid g-2 mt">
             <div class="card">
               <div class="card-h"><div><h3>Gangguan & durasi per bulan</h3><p x-text="'Area = kejadian ' + kind.toLowerCase() + ' per bulan (sumbu kiri, penanda = bulan tertinggi) · garis putus = menit per kejadian (sumbu kanan)'"></p></div></div>
               <div class="card-b fill"><div class="chart short" x-chart="comboMonthly()"></div></div>
+            </div>
+            <div class="card">
+              <div class="card-h"><div><h3>Kelompok komponen</h3><p x-text="'Luas kotak = menit ' + kind.toLowerCase() + ' · ' + R.P.short + ' · kata kunci ' + R.cfg.componentRule + ' · data per komponen lewat menu unduh grafik'"></p></div></div>
+              <div class="card-b fill"><div class="chart" x-show="comp.length" x-chart="compTree()"></div><div class="empty" x-show="!comp.length">Belum ada menit gangguan berkomponen pada periode ini.</div></div>
             </div>
           </div>
           <div class="mt">
             <div class="card">
               <div class="card-h"><div><h3 x-text="'Unit berulang · ' + R.p3.label"></h3><p>≥2 kejadian dalam 3 bulan & muncul di periode aktif · klik untuk kartu unit</p></div></div>
-              <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th>Unit</th><th class="num">Kej.</th><th class="num">Menit</th><th class="num">Usia</th><th>Kesehatan</th><th>Rincian (bulan: gangguan, menit)</th></tr></thead><tbody>
+              <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th>Unit</th><th class="num">Kejadian</th><th class="num">Menit</th><th class="num">Usia</th><th>Kesehatan</th><th>Rincian (bulan: gangguan, menit)</th></tr></thead><tbody>
                 <template x-for="u in repeat" :key="u.unit"><tr class="click" @click="$store.app.openUnit(u.unit)">
                   <td style="white-space:nowrap"><b x-text="KAI.fmt.unit(u.unit)"></b><div class="note" x-text="(S.U[u.unit] || {}).cls || ''"></div></td>
                   <td class="num" x-text="u.n + '×'"></td><td class="num"><b x-text="KAI.fmt.n(u.menit)"></b></td>
@@ -64,16 +70,12 @@
             </div>
           </div>
 
-          <div class="grid g-2 mt">
+          <div class="mt">
             <div class="card">
               <div class="card-h"><div><h3>Jenis gangguan berulang</h3><p x-text="'Jenis dengan ≥2 kejadian · ' + KB.label + ' · klik untuk menelusuri'"></p></div></div>
-              <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th>Jenis gangguan</th><th class="num">Kej.</th><th class="num">Unit</th><th class="num">Menit</th><th>Wilayah dominan</th></tr></thead>
+              <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th>Jenis gangguan</th><th class="num">Kejadian</th><th class="num">Unit</th><th class="num">Menit</th><th>Wilayah dominan</th></tr></thead>
                 <tbody><template x-for="x in KB.list.slice(0, 12)" :key="x.jenis"><tr class="click" @click="$store.app.go('telusuri', { ids: x.ids, label: kind + ' · ' + x.jenis, period: 'all' })"><td x-text="x.jenis"></td><td class="num" x-text="x.n"></td><td class="num" x-text="x.units"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td x-text="x.wilayah"></td></tr></template></tbody>
               </table><div class="empty" x-show="!KB.list.length" x-text="KB.empty"></div></div>
-            </div>
-            <div class="card">
-              <div class="card-h"><div><h3>Kelompok komponen</h3><p x-text="'Luas kotak = menit ' + kind.toLowerCase() + ' · ' + R.P.short + ' · kata kunci ' + R.cfg.componentRule + ' · data per komponen lewat menu unduh grafik'"></p></div></div>
-              <div class="card-b fill"><div class="chart" x-show="comp.length" x-chart="compTree()"></div><div class="empty" x-show="!comp.length">Belum ada menit gangguan berkomponen pada periode ini.</div></div>
             </div>
           </div>
         </div>
@@ -282,7 +284,7 @@ document.addEventListener('alpine:init', function () {
           { title: 'Unit', field: 'label', width: 140, formatter: function (c) { return '<b>' + c.getValue() + '</b>'; } }, { title: 'Kelas', field: 'cls', width: 120 }, { title: 'Depo (SAP)', field: 'depo', minWidth: 150 }, { title: 'GAPEKA 2025', field: 'gapeka', width: 150 },
           { title: 'Usia', field: 'age', hozAlign: 'right', width: 80, formatter: function (c) { var v = c.getValue(); return v == null ? KAI.NIL : v > 30 ? '<span class="badge bad">' + KAI.fmt.age(v) + '</span>' : KAI.fmt.age(v); } },
           { title: 'RHI', field: 'health', hozAlign: 'right', width: 150, formatter: function (c) { var d = c.getData(); return d.health == null ? '<span class="muted">tidak tercatat</span>' : '<span class="st ' + self.stCls(d.status) + '">' + KAI.fmt.d1(d.health) + ' · ' + KAI.fmt.st(d.status) + '</span>'; } },
-          { title: 'Kej. 12 bulan', field: 'n12', hozAlign: 'right', width: 92 }, { title: 'Menit 12 bulan', field: 'm12', hozAlign: 'right', width: 100, formatter: function (c) { return KAI.fmt.n(c.getValue()); } },
+          { title: 'Kejadian 12 bulan', field: 'n12', hozAlign: 'right', width: 92 }, { title: 'Menit 12 bulan', field: 'm12', hozAlign: 'right', width: 100, formatter: function (c) { return KAI.fmt.n(c.getValue()); } },
           { title: 'Rating', field: 'overall', hozAlign: 'right', width: 86, formatter: function (c) { return '<b>' + c.getValue() + '</b>'; } }, { title: 'Gangguan terakhir', field: 'last', width: 130 }] };
       },
       exportUnits: function () {

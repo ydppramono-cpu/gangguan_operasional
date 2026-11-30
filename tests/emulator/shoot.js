@@ -33,12 +33,20 @@ const widths = (process.env.W || '1440,400').split(',').map(Number);
       const bw = [...document.querySelectorAll('.badge.k')].filter(vis).map(e => Math.round(e.getBoundingClientRect().width));
       if (bw.length && Math.max(...bw) - Math.min(...bw) > 40) K.push('lebar label kelas tidak seragam: ' + Math.min(...bw) + '–' + Math.max(...bw) + ' px');
       document.querySelectorAll('dl.kv > dd').forEach(dd => { if (vis(dd) && /^\s*(–|-|belum ada data.*|tidak tersedia.*)?\s*$/i.test(dd.textContent)) K.push('baris profil kosong tampil: ' + ((dd.previousElementSibling || {}).textContent || '?')); });
-      document.querySelectorAll('.grid').forEach(g => {
+      document.querySelectorAll('.grid:not(.flow)').forEach(g => {
         if (!vis(g)) return; const rows = {};
         [...g.children].filter(vis).forEach(c => { const rc = c.getBoundingClientRect(); (rows[Math.round(rc.top)] = rows[Math.round(rc.top)] || []).push(rc.height); });
         Object.values(rows).forEach(h => { if (h.length > 1 && Math.max(...h) - Math.min(...h) > 3) K.push('bento tidak rata (' + h.map(Math.round).join('/') + ' px)'); });
       });
       document.querySelectorAll('.card').forEach(c => { if (vis(c) && c.scrollWidth > c.clientWidth + 4 && getComputedStyle(c).overflowX === 'visible') K.push('isi kartu melebar: ' + ((c.querySelector('h3') || {}).textContent || '').slice(0, 40)); });
+      // v3.29: ruang kosong di dalam kartu (isi jauh lebih pendek dari kartu) & kartu kosong yang memakan tempat
+      const leafBottom = c => { let m = 0; c.querySelectorAll('*').forEach(e => { if (e.children.length && !/^(TABLE|SVG|CANVAS|svg)$/.test(e.tagName) && !e.classList.contains('chart') && !e.classList.contains('tabulator')) return; if (e.closest('svg,table,.chart,.tabulator') && e.closest('svg,table,.chart,.tabulator') !== e) return; if (!vis(e)) return; m = Math.max(m, e.getBoundingClientRect().bottom); }); return m; };
+      document.querySelectorAll('.card').forEach(c => {
+        if (!vis(c) || c.classList.contains('kpi') || c.closest('.modal,.drawer,.ucard,.pita')) return;
+        const rc = c.getBoundingClientRect(), gap = rc.bottom - leafBottom(c) - 16, t = ((c.querySelector('h3,h2') || {}).textContent || '').trim().slice(0, 40);
+        if (gap > 96) K.push('ruang kosong ' + Math.round(gap) + ' px di kartu: ' + t);
+        const em = c.querySelector('.empty'); if (em && vis(em) && rc.height > 150 && !c.querySelector('.chart canvas, .tabulator-row') && !c.querySelector('.card-h .seg')) K.push('kartu kosong setinggi ' + Math.round(rc.height) + ' px: ' + t);
+      });
       out.kerapian = [...new Set(K)].slice(0, 12);
       return out;
     });

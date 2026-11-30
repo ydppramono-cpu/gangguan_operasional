@@ -8,8 +8,8 @@
         <p x-text="'Jadwal ' + KAI.gapeka.label(ver || $store.app.gapeka || '2025') + ' · ganti versi lewat switch GAPEKA di kanan atas'"></p>
       </div>
       <div class="sk-area" role="group" aria-label="Area">
-        <button type="button" :aria-pressed="String(area === 'jawa')" @click="area = 'jawa'"><b>Jawa</b><span>9 koridor</span></button>
-        <button type="button" :aria-pressed="String(area === 'sumatera')" @click="area = 'sumatera'"><b>Sumatera</b><span>Batubara, Sumut, Sumbar</span></button>
+        <button type="button" :aria-pressed="String(area === 'jawa')" @click="area = 'jawa'"><b>Jawa</b><span x-text="nLintas(false) + ' lintas · Lembar I–IX'"></span></button>
+        <button type="button" :aria-pressed="String(area === 'sumatera')" @click="area = 'sumatera'"><b>Sumatera</b><span x-text="nLintas(true) + ' lintas · Lembar Divre I–IV'"></span></button>
       </div>
     </div>
     <div class="sk-tabs" role="tablist" aria-label="Isi menu Skenario">
@@ -20,7 +20,7 @@
     <div x-show="tab === 'sim'">
     <div class="card mt sk-ctl">
       <div class="sk-row">
-        <label class="fld"><span>Koridor</span><select class="ctl" x-model="kor"><template x-for="c in cors" :key="c.id"><option :value="c.id" x-text="c.n" :selected="c.id === kor"></option></template></select></label>
+        <label class="fld"><span>Koridor</span><select class="ctl sk-kor" x-model="kor" :title="(cors.filter(function (c) { return c.id === kor; })[0] || {}).n"><template x-for="g in corGroups" :key="g.g"><optgroup :label="g.g"><template x-for="c in g.L" :key="c.id"><option :value="c.id" x-text="c.n" :selected="c.id === kor"></option></template></optgroup></template></select></label>
         <div class="fld"><span>Jendela waktu</span><div class="seg">
           <template x-for="w in [[0,8,'00–08'],[8,16,'08–16'],[16,24,'16–24'],[0,24,'24 jam'],[0,48,'48 jam']]" :key="w[2]"><button :aria-pressed="h0 === w[0] && h1 === w[1]" @click="setWin(w[0], w[1])" x-text="w[2]"></button></template></div></div>
         <div class="fld"><span>Aturan bila berebut petak</span><div class="seg">
@@ -82,7 +82,7 @@
 
     <div class="sk-grid mt" x-show="!busy && sc">
       <div class="card sk-graph">
-        <div class="card-h"><div><h3 x-text="'Grafik perjalanan · ' + (C ? C.n : '')"></h3>
+        <div class="card-h"><div><h3 x-text="'Grafik perjalanan · ' + korTitle"></h3>
           <p>Seret garis = geser slot · Shift + seret di stasiun = tahan · klik = pilih KA. Garis abu-abu = GAPEKA; merah = terdampak; oranye tebal = diubah.</p></div></div>
         <div class="sk-legend">
           <span><i style="background:#F06A25"></i>Penumpang</span><span><i style="background:#1E1B5E"></i><span x-text="isBB ? 'Batubara isi' : 'Barang & lainnya'"></span></span><span x-show="isBB"><i class="dash" style="border-color:#7C89A8"></i>Kosong</span>
@@ -92,11 +92,11 @@
           <span x-show="realOn"><i class="dash" style="border-color:#0E9F6E"></i>Realisasi Rolink</span><span><i class="bar1"></i>Petak jalur tunggal</span><span x-show="isBB"><b class="sq"></b>Stasiun melebihi jalur</span>
         </div>
         <div class="sk-wrap" x-ref="wrap" @pointerleave="tip = ''">
-          <canvas x-ref="cv" @pointerdown="down($event)" @pointermove="move($event)" @pointerup="up()" @pointercancel="up()" role="img" :aria-label="'Grafik perjalanan koridor ' + (C ? C.n : '')"></canvas>
+          <canvas x-ref="cv" @pointerdown="down($event)" @pointermove="move($event)" @pointerup="up()" @pointercancel="up()" role="img" :aria-label="'Grafik perjalanan ' + korTitle"></canvas>
           <div class="sk-tip" x-show="tip" :style="'left:' + tipX + 'px;top:' + tipY + 'px'" x-text="tip"></div>
         </div>
         <p class="note" x-show="Y && Y.miss" x-text="(Y ? Y.miss : 0) + ' petak tanpa jarak tercatat digambar 5 km (perkiraan).'"></p>
-        <p class="note sk-gen-note" x-show="!isBB && BB">Koridor ini memakai km dari data petak. Jalur ganda/tunggal dari data petak; bila tidak tercatat, petak dianggap ganda jika jadwal GAPEKA memuat KA berlawanan arah di petak itu pada saat yang sama. Jarak waktu minimum antar KA searah diambil dari jadwal GAPEKA (perkiraan). Siklus rangkaian, awak, dan antrean terminal hanya tersedia di koridor batubara.</p>
+        <p class="note sk-gen-note" x-show="!isBB && BB">Urutan stasiun dan km diambil dari lembar GAPEKA (judul lintas di atas). Jalur ganda/tunggal dari data petak; bila tidak tercatat, petak dianggap ganda jika jadwal GAPEKA memuat KA berlawanan arah di petak itu pada saat yang sama. Jarak waktu minimum antar KA searah diambil dari jadwal GAPEKA (perkiraan). Siklus rangkaian, awak, dan antrean terminal hanya tersedia di koridor batubara.</p>
         <div class="card mt-s sk-turn" x-show="isBB"><div class="card-h"><div><h3>Pola perputaran rangkaian di terminal</h3>
             <p class="full" x-text="turnSum ? turnSum.all + ' perputaran (PRG_SIKLUS ' + KAI.gapeka.label(ver) + '): ' + turnSum.ok + ' tersambung · ' + turnSum.prog + ' jadwal lebih pendek dari SOP · ' + turnSum.putus + ' tidak tersambung' + (tukar ? ' · ' + turnSum.sw + ' ditukar' : '') + (sopReady ? ' · ' + turnSum.tanpa + ' tanpa SOP kontrak (pakai WTT program)' : ' · SOP kontrak belum tersedia: batas = WTT program') : ''"></p></div>
             <span class="spacer"></span><label class="sk-chk2"><input type="checkbox" x-model="turnAll"> tampilkan semua</label></div>

@@ -1,0 +1,10 @@
+<!-- Part.Jawaban — v3.29 lantai 1 setiap halaman topik: kalimat jawaban dari data (KAIJawab) + tangga umum → spesifik. -->
+<div x-data="{ get J() { return KAIJawab.of($store.app.route, $store.app.R, $store.app); } }" x-show="J">
+  <div class="headline">
+    <div style="flex:1">
+      <h2 x-text="J ? J.h : ''"></h2>
+      <p x-text="J ? J.sub : ''"></p>
+    </div>
+  </div>
+  <?!= include('Part.Tangga'); ?>
+</div>

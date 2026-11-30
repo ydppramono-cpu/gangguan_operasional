@@ -1,0 +1,113 @@
+<script>
+/**
+ * Js.Temuan — v3.29 mesin temuan "tersembunyi" (fungsi murni; diuji di Node: tests/server/test_temuan.js).
+ * Melengkapi Js.Insight (yang kasat mata: peringkat, naik/turun) dengan pola yang tidak terlihat langsung di grafik.
+ * Semua dihitung dari Gangguan_Induk (+ RHI lokomotif bila ada); tidak ada angka karangan. Aturan & uji statistik:
+ *   kendali   — bagan kendali c (Poisson): kejadian bulan ini > rata-rata 12 bulan sebelumnya + 3·√rata-rata (dan ≥ 3).
+ *   lintas    — petak/stasiun yang dalam 90 hari terkena ≥ 2 kelas berbeda (mis. sarana + prasarana) → masalah gabungan.
+ *   senyap    — wilayah dengan rata-rata ≥ 3 kejadian per bulan (12 bulan) tetapi 0 kejadian pada periode ini → periksa pelaporan.
+ *   rhi       — lokomotif yang RHI-nya turun ≥ 10 poin dalam 2 bulan terakhir data RHI (sinyal dini; disebut juga bila sudah terganggu).
+ *   titikBalik— lokasi dengan perubahan bermakna 90 hari terakhir vs 90 hari sebelumnya (uji binomial bersyarat dua sisi, p < 0,05,
+ *               minimal 5 kejadian gabungan) → bahan evaluasi kegiatan: "apa yang dilakukan di sini?"
+ * evaluate(L, pred, tanggal, hari) — evaluasi sebelum–sesudah kegiatan (jendela sama panjang) dengan uji yang sama.
+ */
+(function (root) {
+  'use strict';
+  var DAY = 864e5;
+  function dn(iso) { return Math.floor(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY); }
+  function iso(n) { var d = new Date(n * DAY); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  function ymShift(ym, k) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + ('0' + (m + 1)).slice(-2); }
+  function lokKey(r) { return r.segKey ? 'P:' + r.segKey : r.stCode ? 'S:' + r.stCode : ''; }
+  var LF = [0]; function lf(n) { for (var i = LF.length; i <= n; i++) LF[i] = LF[i - 1] + Math.log(i); return LF[n]; }
+  /** P-nilai dua sisi uji binomial bersyarat (laju sama, paparan sama): X = n2 dari N = n1 + n2, p = 0,5. */
+  function rateP(n1, n2) {
+    var N = n1 + n2; if (!N) return 1;
+    var pmf = function (k) { return Math.exp(lf(N) - lf(k) - lf(N - k) - N * Math.LN2); }, lo = 0, hi = 0;
+    for (var k = 0; k <= n2; k++) lo += pmf(k);
+    for (k = n2; k <= N; k++) hi += pmf(k);
+    return Math.min(1, 2 * Math.min(lo, hi));
+  }
+  function inDays(r) { return r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? dn(r.date) : null; }
+
+  /** Evaluasi sebelum–sesudah: hari kegiatan T, jendela h hari sebelum [T−h, T) dan sesudah (T, T+h], dipotong pada data terakhir. */
+  function evaluate(L, pred, tgl, h, lastDay) {
+    var T = dn(tgl), end = lastDay ? dn(lastDay) : null, hh = h;
+    if (end != null && T + hh > end) hh = Math.max(0, end - T);
+    var b = { n: 0, menit: 0, ids: [] }, a = { n: 0, menit: 0, ids: [] };
+    L.forEach(function (r) { if (!pred(r)) return; var d = inDays(r); if (d == null) return; var x = d < T && d >= T - hh ? b : d > T && d <= T + hh ? a : null; if (!x) return; x.n++; x.menit += +r.menit || 0; x.ids.push(r.id); });
+    var p = rateP(b.n, a.n);
+    return { hari: hh, sebelum: b, sesudah: a, ubah: b.n ? (a.n - b.n) / b.n : null, p: p, bermakna: p < 0.05 && b.n + a.n >= 5,
+      arah: a.n < b.n ? 'turun' : a.n > b.n ? 'naik' : 'tetap', cukup: hh >= 30 && b.n + a.n >= 5 };
+  }
+
+  /**
+   * @param L    kejadian (KAI.data.all)
+   * @param o    { ym: 'yyyy-mm' bulan akhir periode, endDay: 'yyyy-mm-dd' hari akhir periode, wilayahList, lokLabel(r), rhi: [[unit,_,ym,_,hi,...]], kelasLabel(k) }
+   */
+  function hidden(L, o) {
+    o = o || {}; var out = [], ym = o.ym, end = o.endDay ? dn(o.endDay) : null;
+    if (!ym || end == null) return out;
+    var label = o.lokLabel || function (r) { return r.lokasi || lokKey(r); }, KL = o.kelasLabel || function (k) { return k; };
+
+    // 1. Bagan kendali c per wilayah dan per kelas
+    var months = []; for (var i = 12; i >= 1; i--) months.push(ymShift(ym, -i));
+    function cChart(keyOf, what) {
+      var cnt = {};
+      L.forEach(function (r) { var k = keyOf(r); if (!k || !r.ym) return; var c = cnt[k] = cnt[k] || { m: {}, ids: [] }; c.m[r.ym] = (c.m[r.ym] || 0) + 1; if (r.ym === ym) c.ids.push(r.id); });
+      Object.keys(cnt).forEach(function (k) {
+        var c = cnt[k], base = months.map(function (m) { return c.m[m] || 0; }), mean = base.reduce(function (s, x) { return s + x; }, 0) / 12, cur = c.m[ym] || 0, ucl = mean + 3 * Math.sqrt(mean);
+        if (cur >= 3 && cur > ucl && base.some(function (x) { return x > 0; })) out.push({ type: 'kendali', tone: 'bad', key: 'kendali:' + what + ':' + k,
+          head: what + ' ' + k + ' di luar batas kendali', metric: cur + ' kejadian',
+          text: cur + ' kejadian pada bulan ini; rata-rata 12 bulan sebelumnya ' + (Math.round(mean * 10) / 10).toLocaleString('id-ID') + ', batas atas kendali ' + (Math.round(ucl * 10) / 10).toLocaleString('id-ID') + '. Lonjakan ini kecil kemungkinan kebetulan.', ids: c.ids, base: base, cur: cur, ucl: ucl });
+      });
+    }
+    cChart(function (r) { return r.wilayah; }, 'Wilayah');
+    cChart(function (r) { return r.kelas && r.kelas !== 'belum' ? KL(r.kelas) : ''; }, 'Kelas');
+
+    // 2. Lokasi yang terkena beberapa kelas dalam 90 hari
+    var loc = {};
+    L.forEach(function (r) { var d = inDays(r), k = lokKey(r); if (d == null || !k || d > end || d <= end - 90 || !r.kelas || r.kelas === 'belum') return; var x = loc[k] = loc[k] || { k: {}, ids: [], r: r, menit: 0 }; x.k[r.kelas] = (x.k[r.kelas] || 0) + 1; x.ids.push(r.id); x.menit += +r.menit || 0; });
+    Object.keys(loc).map(function (k) { return loc[k]; }).filter(function (x) { return Object.keys(x.k).length >= 2 && x.ids.length >= 3; })
+      .sort(function (a, b) { return Object.keys(b.k).length - Object.keys(a.k).length || b.ids.length - a.ids.length; }).slice(0, 3).forEach(function (x) {
+        out.push({ type: 'lintas', tone: 'warn', key: 'lintas:' + lokKey(x.r), head: label(x.r) + ' terkena ' + Object.keys(x.k).length + ' kelas gangguan', metric: x.ids.length + ' kejadian',
+          text: 'Dalam 90 hari: ' + Object.keys(x.k).map(function (k) { return KL(k) + ' ' + x.k[k]; }).join(', ') + ' (' + x.menit.toLocaleString('id-ID') + ' menit).', ids: x.ids, segKey: x.r.segKey, stCode: x.r.stCode });
+      });
+
+    // 3. Wilayah senyap (kemungkinan tidak melapor)
+    var wm = {}; L.forEach(function (r) { if (r.wilayah && r.ym) wm[r.wilayah + '|' + r.ym] = (wm[r.wilayah + '|' + r.ym] || 0) + 1; });
+    (o.wilayahList || []).forEach(function (w) {
+      var base = months.map(function (m) { return wm[w + '|' + m] || 0; }), mean = base.reduce(function (s, x) { return s + x; }, 0) / 12;
+      var cur = wm[w + '|' + ym] || 0;
+      if (mean >= 3 && cur === 0) out.push({ type: 'senyap', tone: 'warn', key: 'senyap:' + w, head: w + ' tanpa laporan bulan ini', metric: '0 kejadian',
+        text: 'Biasanya ' + (Math.round(mean * 10) / 10).toLocaleString('id-ID') + ' kejadian per bulan. Pastikan pelaporan Gangguan_Induk wilayah ini lengkap sebelum menyimpulkan perbaikan.', ids: [] });
+    });
+
+    // 4. RHI lokomotif turun tajam (sinyal dini)
+    if (o.rhi && o.rhi.length) {
+      var byU = {}; o.rhi.forEach(function (r) { if (r[4] == null || r[4] === '' || isNaN(+r[4])) return; (byU[r[0]] = byU[r[0]] || []).push({ ym: r[2], hi: +r[4] }); });
+      var gU = {}; L.forEach(function (r) { var d = inDays(r); if (d == null || d > end || d <= end - 60) return; (r.sarana || []).forEach(function (u) { var k = String(u).replace(/\s+/g, ''); (gU[k] = gU[k] || []).push(r.id); }); });
+      var drops = [];
+      Object.keys(byU).forEach(function (u) { var t = byU[u].sort(function (a, b) { return a.ym < b.ym ? -1 : 1; }); if (t.length < 3) return; var last = t[t.length - 1], ref = t[t.length - 3]; var dlt = last.hi - ref.hi; if (dlt <= -10) drops.push({ u: u, from: ref, to: last, d: dlt, ids: gU[String(u).replace(/\s+/g, '')] || [] }); });
+      drops.sort(function (a, b) { return a.d - b.d; }).slice(0, 6).forEach(function (x) {
+        out.push({ type: 'rhi', tone: x.ids.length ? 'bad' : 'warn', key: 'rhi:' + x.u, head: 'RHI ' + x.u + ' turun ' + Math.abs(Math.round(x.d)) + ' poin', metric: x.to.hi.toLocaleString('id-ID'),
+          text: 'Dari ' + x.from.hi.toLocaleString('id-ID') + ' (' + x.from.ym + ') ke ' + x.to.hi.toLocaleString('id-ID') + ' (' + x.to.ym + '). ' + (x.ids.length ? 'Sudah ' + x.ids.length + ' kejadian dalam 60 hari — prioritaskan perawatan.' : 'Belum ada gangguan tercatat — sinyal dini untuk perawatan terencana.'), ids: x.ids, unit: x.u });
+      });
+    }
+
+    // 5. Titik balik 90 hari (bahan evaluasi kegiatan)
+    var tb = {};
+    L.forEach(function (r) { var d = inDays(r), k = lokKey(r); if (d == null || !k || d > end || d <= end - 180) return; var x = tb[k] = tb[k] || { a: [], b: [], r: r }; (d > end - 90 ? x.a : x.b).push(r.id); });
+    Object.keys(tb).map(function (k) { var x = tb[k]; x.p = rateP(x.b.length, x.a.length); return x; })
+      .filter(function (x) { return x.a.length + x.b.length >= 5 && x.p < 0.05; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 6).forEach(function (x) {
+        var turun = x.a.length < x.b.length;
+        out.push({ type: 'titikBalik', tone: turun ? 'good' : 'bad', key: 'tb:' + lokKey(x.r), head: label(x.r) + (turun ? ' membaik nyata' : ' memburuk nyata'), metric: x.b.length + ' → ' + x.a.length,
+          text: '90 hari terakhir ' + x.a.length + ' kejadian vs ' + x.b.length + ' pada 90 hari sebelumnya (uji binomial, p = ' + x.p.toFixed(3).replace('.', ',') + '). ' + (turun ? 'Catat kegiatan yang dilakukan di titik ini agar dapat ditiru.' : 'Periksa perubahan apa yang terjadi di titik ini.'), ids: x.a.concat(x.b), segKey: x.r.segKey, stCode: x.r.stCode });
+      });
+    // paling banyak 3 per jenis agar satu pola tidak menenggelamkan yang lain
+    var ORD = { bad: 0, warn: 1, good: 2 }, per = {};
+    return out.sort(function (a, b) { return ORD[a.tone] - ORD[b.tone]; }).filter(function (x) { per[x.type] = (per[x.type] || 0) + 1; return per[x.type] <= 3; });
+  }
+
+  root.KAITemuan = { hidden: hidden, evaluate: evaluate, rateP: rateP, iso: iso, dn: dn };
+})(typeof window !== 'undefined' ? window : this);
+</script>

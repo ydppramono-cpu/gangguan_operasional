@@ -103,14 +103,12 @@
         </div>
         <div class="card mt"><div class="card-h"><div><h3>Di mana sepanjang lintas batubara</h3><p x-text="'Titik = kejadian (ukuran = menit) pada km stasiun/petak M_STASIUN · garis abu = stasiun · perbesar dengan Ctrl + roda atau penggeser di bawah · klik titik untuk rincian' + (GS.unplaced ? ' · ' + GS.unplaced + ' kejadian di luar lintas batubara atau tanpa lokasi tidak tergambar' : '')"></p></div></div>
           <div class="card-b fill"><div class="chart" style="height:300px" x-chart="tab === 'gangguan' ? gStripOpt : null" @chart-click="$event.detail.data && $event.detail.data.r ? $store.app.openEvent($event.detail.data.r.id) : null"></div></div></div>
-        <div class="grid g-2-1 mt">
-          <div class="card"><div class="card-h"><div><h3 x-text="GS.lv === 'kelas' ? 'Pareto kelas gangguan' : 'Pareto subgangguan: ' + KAI.classLabel(gx.kelas)"></h3><p x-text="GS.lv === 'kelas' ? 'Menit kelambatan · garis = kumulatif · klik kelas untuk turun ke subgangguan' : 'Klik subgangguan untuk menyaring · klik chip kelas di atas untuk kembali'"></p></div></div>
+        <!-- v3.29: saringan lintas menjadi chip di atas Pareto (dulu kartu sempit di samping yang menyisakan ruang kosong) -->
+          <div class="card mt"><div class="card-h"><div><h3 x-text="GS.lv === 'kelas' ? 'Pareto kelas gangguan' : 'Pareto subgangguan: ' + KAI.classLabel(gx.kelas)"></h3><p x-text="GS.lv === 'kelas' ? 'Menit kelambatan · garis = kumulatif · klik kelas untuk turun ke subgangguan' : 'Klik subgangguan untuk menyaring · klik chip kelas di atas untuk kembali'"></p></div></div>
+            <div class="bb-linchips" role="group" aria-label="Saring per lintas"><template x-for="l in $store.bb.ready ? BBK.rows('M_LINTAS') : []" :key="l.id">
+              <button type="button" class="chip" :aria-pressed="String(gx.lin === l.id)" @click="setG('lin', l.id)"><span x-text="l.nama"></span>
+                <b x-text="' ' + KAI.fmt.n(G.filter(function (r) { return gPass(r, 'lin') && gPos[r.id] && gPos[r.id].lin === l.id; }).length)"></b></button></template></div>
             <div class="card-b fill"><div class="chart" x-chart="tab === 'gangguan' ? gParOpt : null" @chart-click="$event.detail.data && $event.detail.data.k && setG(GS.lv, $event.detail.data.k)"></div></div></div>
-          <div class="card"><div class="card-h"><div><h3>Per lintas</h3><p>Klik untuk menyaring</p></div></div>
-            <div class="card-b"><template x-for="l in $store.bb.ready ? BBK.rows('M_LINTAS') : []" :key="l.id">
-              <button type="button" class="bb-linrow" :class="gx.lin === l.id && 'on'" @click="setG('lin', l.id)"><span x-text="l.nama"></span>
-                <b x-text="KAI.fmt.n(G.filter(function (r) { return gPass(r, 'lin') && gPos[r.id] && gPos[r.id].lin === l.id; }).length)"></b></button></template></div></div>
-        </div>
         <div class="card mt"><div class="card-h"><div><h3>Daftar kejadian</h3><p x-text="KAI.fmt.n(Gf.length) + ' kejadian · urut menit terbesar · klik untuk rincian'"></p></div></div>
           <div class="card-b tbl-wrap"><table class="tbl" data-pg="15"><thead><tr><th>Tanggal</th><th>KA</th><th>Kelas</th><th>Judul</th><th>Lokasi</th><th class="num">Menit</th></tr></thead>
             <tbody><template x-for="r in Gf" :key="r.id"><tr class="click" @click="$store.app.openEvent(r.id)"><td class="nowrap" x-text="KAI.fmt.day(r.date)"></td><td><b x-text="r.ka"></b></td><td x-text="KAI.classLabel(r.kelas)"></td><td class="wrap" x-text="r.judul"></td><td x-text="r.lokasi || 'tidak tercatat'"></td><td class="num" x-text="KAI.fmt.n(r.menit)"></td></tr></template>

@@ -13,6 +13,7 @@
             <p x-text="win.label + ' · sumber tab ' + (jenis === 'P' ? 'Passenger' : 'Freight') + ', program operasi 2026, GAPEKA, Gangguan_Induk'"></p>
           </div>
         </div>
+    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
 
         <div class="mf-ctl">
           <div class="seg" role="group" aria-label="Jenis KA"><button :aria-pressed="jenis === 'P'" @click="jenis = 'P'">KA penumpang</button><button :aria-pressed="jenis === 'B'" @click="jenis = 'B'">KA barang</button></div>
@@ -21,6 +22,7 @@
           <input class="ctl mf-q" type="search" x-model.debounce.250ms="q" placeholder="Cari nomor atau nama KA" aria-label="Cari nomor atau nama KA">
         </div>
 
+        <p class="note mt-s" x-show="!all.length" x-text="'Tab ' + (jenis === 'P' ? 'Passenger' : 'Freight') + ' belum memuat pendapatan untuk ' + win.label.replace(/^Periode filter: /, '') + '. Pilih periode lain di daftar periode.'"></p>
         <div class="kpis mt">
           <template x-for="c in cards" :key="c.l"><div class="kpi" :style="'--kpi-c:' + c.c"><span x-text="c.l"></span><b x-text="c.v"></b><em x-text="c.n"></em></div></template>
         </div>
@@ -62,9 +64,16 @@ document.addEventListener('alpine:init', function () {
   KAI.manfaatData = function (winId) {
     var app = Alpine.store('app'), R = KAI.data.ref; if (!R || !app.refReady) return null;
     var today = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 7);   // bulan berjalan (belum lengkap) tidak dipakai
-    var wins = KAIManfaat.windows(R.pend, today), w = wins.filter(function (x) { return x.id === winId; })[0] || wins[0];
+    var wins = KAIManfaat.windows(R.pend, today);
+    // v3.29: pilihan pertama = periode dari bilah filter global (pendapatan dicatat per bulan → bulan yang tercakup periode itu)
+    var RR = app.R, P = RR && RR.P;
+    if (P && wins.length) {
+      var f0 = P.kind === 'month' ? P.yms[0] : String(P.from || '').slice(0, 7), f1 = P.kind === 'month' ? P.yms[P.yms.length - 1] : String(P.to || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(f0) && /^\d{4}-\d{2}$/.test(f1)) wins = [{ id: 'f', label: 'Periode filter: ' + RR.label + (P.kind === 'month' ? '' : ' (bulan tercakup)'), from: f0, to: f1 }].concat(wins);
+    }
+    var w = wins.filter(function (x) { return x.id === winId; })[0] || wins[0];
     if (!w) return null;
-    var k = app.ver + '|' + w.id + '|' + (KAI.data.all || []).length;
+    var k = app.ver + '|' + w.id + '|' + w.from + '|' + w.to + '|' + (KAI.data.all || []).length;
     if (memo.k !== k) {
       var E = KAI.data.rar;
       memo = { k: k, v: KAIManfaat.build(R, KAI.data.all || [], w, E && E.rarOf ? function (r) { return E.rarOf(r); } : null) };
@@ -82,7 +91,7 @@ document.addEventListener('alpine:init', function () {
   /** Tab Manfaat di profil KA (Part.UnitCard). M = model profil (M.kaInfo). */
   Alpine.data('vKaManfaat', function () {
     return {
-      winId: 'r12',
+      winId: 'f',
       get D() { return KAI.manfaatData(this.winId); },
       get wins() { var D = this.D; return D ? D.wins : []; },
       get o() {
@@ -134,7 +143,7 @@ document.addEventListener('alpine:init', function () {
 
   Alpine.data('vManfaat', function () {
     return {
-      jenis: 'P', pulau: '', winId: 'r12', q: '',
+      jenis: 'P', pulau: '', winId: 'f', q: '',
       get D() { return KAI.manfaatData(this.winId); },
       get wins() { var D = this.D; return D ? D.wins : []; },
       get win() { var D = this.D; return D ? D.winObj : { label: '' }; },

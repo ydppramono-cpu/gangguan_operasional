@@ -1,6 +1,7 @@
 <!-- View.Profil — profil entitas hasil pencarian: stasiun, petak, wilayah (Daop/Divre), lintas, KA, JPL, sarana. -->
 <template x-if="$store.app.route === 'profil' && $store.app.R">
   <section class="view" x-data="vProfil">
+    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
     <template x-if="!$store.app.refReady"><div class="card"><div class="card-b"><div class="skel" style="height:260px"></div><p class="note">Data referensi sedang dimuat…</p></div></div></template>
     <template x-if="$store.app.refReady && !M.ok"><div class="card"><div class="card-b"><h2 style="margin-top:0">Tidak ditemukan</h2><p x-text="M.msg"></p><button class="btn" @click="$store.app.go('cari', {})">Cari lagi</button></div></div></template>
     <template x-if="$store.app.refReady && M.ok">
@@ -350,6 +351,25 @@ document.addEventListener('alpine:init', function () {
   }
 
   /** Tab "Program operasi 2026" pada profil KA: pola Jalan/Batal harian (apiKaOps, dimuat saat tab dibuka). */
+  /** v3.29 Evaluasi kegiatan di objek profil: kejadian sebelum vs sesudah tanggal (jendela sama panjang), uji binomial bersyarat. */
+  Alpine.data('vEvalKeg', function () {
+    return {
+      tgl: '', hari: 90,
+      get E() {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(this.tgl || '') || !this.M || !this.M.all) return null;
+        var ids = {}; this.M.all.forEach(function (r) { ids[r.id] = 1; });
+        return KAITemuan.evaluate(this.M.all, function (r) { return ids[r.id]; }, this.tgl, this.hari, this.$store.app.dates.max);
+      },
+      get kalimat() {
+        var E = this.E; if (!E) return '';
+        if (E.hari < this.hari) { if (E.hari < 14) return 'Data sesudah kegiatan baru ' + E.hari + ' hari — terlalu pendek untuk dinilai.'; }
+        var s = (E.hari < this.hari ? 'Jendela dipotong menjadi ' + E.hari + ' hari karena data terakhir. ' : '');
+        if (!E.cukup) return s + 'Kejadian terlalu sedikit (' + (E.sebelum.n + E.sesudah.n) + ') untuk menyimpulkan perubahan; amati lebih lama.';
+        return s + (E.arah === 'tetap' ? 'Tidak ada perubahan jumlah kejadian.' : 'Kejadian ' + E.arah + ' ' + (E.ubah == null ? '' : KAI.fmt.d1(Math.abs(E.ubah) * 100) + '% ') + 'sesudah kegiatan (' + KAI.fmt.n(E.sebelum.menit) + ' → ' + KAI.fmt.n(E.sesudah.menit) + ' menit). ') +
+          (E.bermakna ? 'Perubahan ini bermakna secara statistik (p = ' + E.p.toFixed(3).replace('.', ',') + ').' : 'Perubahan belum bermakna secara statistik (p = ' + E.p.toFixed(2).replace('.', ',') + '); bisa jadi kebetulan.');
+      }
+    };
+  });
   Alpine.data('vKaProg', function () {
     return {
       state: 'load', msg: '', data: [], sub: '',

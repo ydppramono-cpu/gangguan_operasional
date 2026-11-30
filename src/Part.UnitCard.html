@@ -198,11 +198,25 @@
               <div class="spacer"></div><div class="seg"><button :aria-pressed="hist === 'all'" @click="hist = 'all'">Semua</button><button :aria-pressed="hist === 'p'" @click="hist = 'p'" x-text="R.P.short"></button></div>
               <button class="btn sm" @click="exp()">Excel</button></div>
               <div class="card-b"><div x-table="histTable" @row-click="$store.app.openEvent($event.detail.id)"></div></div></div>
-            <div class="card"><div class="card-h"><div><h3>Jenis gangguan teratas</h3><p>Menurut menit · klik untuk menyaring</p></div></div>
+            <div class="stack">
+              <div class="card"><div class="card-h"><div><h3>Jenis gangguan teratas</h3><p>Menurut menit · klik untuk menyaring</p></div></div>
               <div class="card-b"><table class="tbl"><tbody><template x-for="t in xTop.slice(0, 8)" :key="t.label"><tr class="click" :class="xf.jenis === t.label && 'sel'" @click="xSet('jenis', t.label)">
                 <td x-text="t.label"></td><td class="num" x-text="t.n + '×'"></td><td class="num"><b x-text="KAI.fmt.n(t.menit)"></b></td></tr></template></tbody></table>
                 <div class="empty" x-show="!xTop.length">Belum ada kejadian.</div>
                 <button class="link-btn sm mt-s" x-show="xf.jenis" @click="$store.app.go('telusuri', { ids: (xTop.filter(function (t) { return t.label === xf.jenis; })[0] || { ids: [] }).ids, label: M.title + ' · ' + xf.jenis, period: 'all' })">Buka di Telusuri →</button></div></div>
+              <!-- v3.29 evaluasi kegiatan: sebelum vs sesudah tanggal kegiatan di objek ini (Js.Temuan.evaluate, uji binomial bersyarat) -->
+              <div class="card" x-data="vEvalKeg"><div class="card-h"><div><h3>Evaluasi kegiatan</h3><p>Isi tanggal kegiatan (perbaikan, perawatan, penertiban) di objek ini untuk membandingkan kejadian sebelum dan sesudahnya</p></div></div>
+                <div class="card-b">
+                  <div class="ev-ctl"><input type="date" class="ctl" aria-label="Tanggal kegiatan" x-model="tgl" :min="$store.app.dates.min" :max="$store.app.dates.max">
+                    <div class="seg" role="group" aria-label="Lama jendela"><template x-for="h in [30, 60, 90, 180]" :key="h"><button :aria-pressed="hari === h" @click="hari = h" x-text="h + ' hari'"></button></template></div></div>
+                  <template x-if="E"><div class="ev-res" :data-arah="E.arah">
+                    <p class="ev-num"><b x-text="E.sebelum.n"></b><span>kejadian sebelum</span><b x-text="E.sesudah.n"></b><span>kejadian sesudah</span></p>
+                    <p x-text="kalimat"></p>
+                    <button class="link-btn sm" x-show="E.sebelum.ids.length + E.sesudah.ids.length" @click="$store.app.go('telusuri', { ids: E.sebelum.ids.concat(E.sesudah.ids), label: 'Evaluasi kegiatan ' + KAI.fmt.day(tgl), period: 'all' })">Lihat kejadiannya</button>
+                  </div></template>
+                  <p class="note" x-show="!E">Hasil memakai jendela yang sama panjang sebelum dan sesudah tanggal; dipotong pada data terakhir.</p>
+                </div></div>
+            </div>
           </div>
         </div>
 
@@ -311,7 +325,7 @@
         <!-- Sarana: komponen -->
         <div x-show="tab === 'komponen'">
           <div class="card"><div class="card-h"><div><h3>Kelompok komponen & selang antar-gangguan</h3><p x-text="M.gapText"></p></div></div>
-            <div class="card-b"><table class="tbl"><thead><tr><th>Komponen</th><th class="num">Kej.</th><th class="num">Menit</th><th>Terakhir</th></tr></thead><tbody>
+            <div class="card-b"><table class="tbl"><thead><tr><th>Komponen</th><th class="num">Kejadian</th><th class="num">Menit</th><th>Terakhir</th></tr></thead><tbody>
               <template x-for="c in M.comps" :key="c.label"><tr><td x-text="c.label"></td><td class="num" x-text="c.n"></td><td class="num" x-text="KAI.fmt.n(c.menit)"></td><td x-text="c.last"></td></tr></template>
             </tbody></table></div></div>
         </div>

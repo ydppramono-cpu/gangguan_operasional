@@ -73,8 +73,8 @@
     var base;
     if (P.kind === 'month') {
       var a = P.yms[0], b = P.yms[P.yms.length - 1];
-      base = P.yms.length === 1 ? MON[+a.slice(5, 7) - 1] + ' ' + a.slice(2, 4) : MON[+a.slice(5, 7) - 1] + '–' + MON[+b.slice(5, 7) - 1] + ' ' + b.slice(2, 4);
-    } else base = (+P.from.slice(8, 10)) + '/' + (+P.from.slice(5, 7)) + '–' + (+P.to.slice(8, 10)) + '/' + (+P.to.slice(5, 7)) + '/' + P.to.slice(2, 4);
+      base = P.yms.length === 1 ? MON[+a.slice(5, 7) - 1] + ' ' + a.slice(0, 4) : MON[+a.slice(5, 7) - 1] + '–' + MON[+b.slice(5, 7) - 1] + ' ' + b.slice(0, 4);
+    } else base = (+P.from.slice(8, 10)) + '/' + (+P.from.slice(5, 7)) + '–' + (+P.to.slice(8, 10)) + '/' + (+P.to.slice(5, 7)) + '/' + P.to.slice(0, 4);
     return base + (hoursOn(P) ? ' ' + pad(P.h0) + '–' + pad(P.h1) : '');
   }
   function mk(P) { P.label = labelOf(P); P.short = shortOf(P); P.base = P.label.replace(hourLabel(P), ''); return P; }
