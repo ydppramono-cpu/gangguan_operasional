@@ -6,12 +6,14 @@
  */
 KAI.data = { all: [], byId: {}, narr: {}, units: {}, ref: null, search: null };
 KAI.ROUTES = [
+  { id: 'pantau', title: 'Pusat pantau 24 jam', icon: 'i-signal', group: 'Laporan' },
   { id: 'ringkasan', title: 'Ringkasan eksekutif', icon: 'i-home', group: 'Laporan' },
   { id: 'tren', title: 'Tren, jam & matriks', icon: 'i-trend', group: 'Laporan' },
   { id: 'perlintasan', title: 'Perlintasan & JPL', icon: 'i-cross', group: 'Laporan' },
   { id: 'wilayah', title: 'Wilayah & koridor', icon: 'i-map', group: 'Laporan' },
   { id: 'sarana', title: 'Sarana & armada', icon: 'i-train', group: 'Laporan' },
   { id: 'eksposur', title: 'Pendapatan terekspos', icon: 'i-coin', group: 'Laporan' },
+  { id: 'manfaat', title: 'Manfaat per KA', icon: 'i-rail', group: 'Laporan' },
   { id: 'telusuri', title: 'Telusuri kejadian', icon: 'i-list', group: 'Analisis' },
   { id: 'bb-hariini', title: 'Batubara hari ini', icon: 'i-route', group: 'Batubara' },
   { id: 'bb-capaian', title: 'Capaian angkutan batubara', icon: 'i-route', group: 'Batubara' },
@@ -28,9 +30,10 @@ KAI.HIDDEN_ROUTES = { profil: 'Profil', kejadian: 'Detail kejadian', 'bb-profil'
  */
 KAI.WORKSPACES = [
   { id: 'ws-ringkasan', title: 'Ringkasan', icon: 'i-home', pages: [{ id: 'ringkasan', label: 'Eksekutif' }, { id: 'tren', label: 'Tren & pola' }] },
+  { id: 'ws-pantau', title: 'Pantau 24 jam', icon: 'i-signal', pages: [{ id: 'pantau', label: 'Pusat pantau' }] },
   { id: 'ws-jaringan', title: 'Jaringan & prasarana', icon: 'i-map', pages: [{ id: 'wilayah', label: 'Wilayah & koridor' }, { id: 'perlintasan', label: 'Perlintasan & JPL' }] },
   { id: 'ws-armada', title: 'Armada', icon: 'i-train', pages: [{ id: 'sarana', label: 'Sarana & armada' }] },
-  { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }] },
+  { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }, { id: 'manfaat', label: 'Manfaat per KA' }] },
   { id: 'ws-telusuri', title: 'Telusuri', icon: 'i-list', pages: [{ id: 'telusuri', label: 'Telusuri kejadian' }] },
   { id: 'ws-batubara', title: 'Batubara', icon: 'i-route', pages: [{ id: 'bb-hariini', label: 'Hari ini' }, { id: 'bb-capaian', label: 'Capaian' }, { id: 'bb-siklus', label: 'Penyebab' }] },
   { id: 'ws-skenario', title: 'Skenario', icon: 'i-clock', pages: [{ id: 'skenario', label: 'Skenario perjalanan KA' }] }
@@ -203,6 +206,7 @@ document.addEventListener('alpine:init', function () {
           if (params.page === 'batubara') { params.page = 'skenario'; if (!params.area) params.area = 'sumatera'; }
           if (params.page && (KAI.ROUTES.some(function (r) { return r.id === params.page; }) || KAI.HIDDEN_ROUTES[params.page])) {
             self.route = params.page; self.params = params.t ? { type: params.t, id: params.id } : params.id ? { id: params.id } : {};
+            if (params.page === 'pantau' && params.kiosk === '1') self.params = { kiosk: 1 };   // layar Pusdal
             if (params.page === 'skenario') { self.params = {}; KAI.SK_KEYS.forEach(function (k) { if (params[k]) self.params[k] = String(params[k]).slice(0, 600); }); }   // divalidasi di vSkenario
             self.entered = true;  // tautan langsung melewati landing
           }
@@ -372,6 +376,7 @@ document.addEventListener('alpine:init', function () {
       urlQuery: function (route, params) {
         var f = this.f, q = { page: route || this.route }; params = params || (route ? {} : this.params) || {};
         if (params.type) { q.t = params.type; q.id = params.id; } else if (params.id) q.id = params.id;
+        if (q.page === 'pantau' && params.kiosk) { q.kiosk = '1'; return q; }
         if (q.page === 'skenario') { KAI.SK_KEYS.forEach(function (k) { if (params[k]) q[k] = params[k]; }); return q; }
         if ((q.page === 'sarana' || q.page === 'wilayah') && this.vtab && this.vtab[q.page]) q.tab = this.vtab[q.page];
         if (f.mode === 'range' && f.from && f.to) { q.d0 = f.from; q.d1 = f.to; } else if (f.ym) q.ym = f.ym;

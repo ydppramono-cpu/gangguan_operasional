@@ -46,8 +46,8 @@
       </div>
     </div>
 
-    <div class="card mt" style="flex-direction:row;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap">
-      <b style="font-size:14px">Top 3 jenis gangguan per kelas</b>
+    <div class="card mt" style="flex-direction:row;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);flex-wrap:wrap">
+      <b style="font-size:var(--fs-md)">Top 3 jenis gangguan per kelas</b>
       <span class="note">Varian "Imbas …" dan "Gangguan …" tanpa awalan aset digabung ke jenis induknya, sama seperti laporan bulanan.</span>
       <span class="spacer"></span>
       <div class="seg" role="group" aria-label="Penggabungan varian"><button :aria-pressed="$store.app.f.imbas !== false" @click="$store.app.setF({ imbas: true })">Gabung varian</button><button :aria-pressed="$store.app.f.imbas === false" @click="$store.app.setF({ imbas: false })">Pisah per subgangguan</button></div>

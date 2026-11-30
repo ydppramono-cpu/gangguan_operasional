@@ -5,8 +5,8 @@
  * Opsi dihitung ulang otomatis saat filter berubah (reaktif lewat Alpine effect).
  */
 window.KAIChart = (function () {
-  var C = { op: '#0F766E', sarana: '#275BC0', alam: '#B45309', pras: '#64748B', navy: '#252271', orange: '#F06A25', grid: '#E8ECF3', axis: '#5B6475', ink: '#17223B' };
-  var FONT = 'Inter, Arial, sans-serif';
+  var C = { op: '#0F766E', sarana: '#275BC0', alam: '#B45309', pras: '#64748B', navy: '#252271', orange: '#F06A25', grid: '#DDE1E8', axis: '#5B6475', ink: '#17223B' };
+  var FONT = 'IBM Plex Sans, Arial, sans-serif';
   var registered = false;
   function theme() {
     if (registered || !window.echarts) return; registered = true;
@@ -14,14 +14,14 @@ window.KAIChart = (function () {
       color: [C.op, C.sarana, C.alam, C.pras, C.navy, C.orange],
       textStyle: { fontFamily: FONT, color: C.ink },
       animationDuration: 450, animationDurationUpdate: 320, animationEasing: 'cubicOut', animationEasingUpdate: 'cubicOut',
-      categoryAxis: { axisLine: { lineStyle: { color: '#C9D1DE' } }, axisTick: { show: false }, axisLabel: { color: C.axis }, splitLine: { show: false } },
-      valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: C.axis }, splitLine: { lineStyle: { color: C.grid } } },
-      legend: { textStyle: { color: C.axis }, icon: 'circle', itemWidth: 9, itemHeight: 9 },
-      tooltip: { backgroundColor: 'rgba(255,255,255,.97)', borderColor: '#D8DEEA', padding: [8, 11], textStyle: { color: C.ink, fontSize: 12.5 }, extraCssText: 'box-shadow:0 10px 28px rgba(23,34,59,.16);border-radius:12px;backdrop-filter:blur(4px);',
+      categoryAxis: { axisLine: { lineStyle: { color: '#C9D1DE' } }, axisTick: { show: false }, axisLabel: { color: C.axis, fontSize: 12, hideOverlap: true }, splitLine: { show: false } },
+      valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: C.axis, fontSize: 12 }, splitLine: { lineStyle: { color: C.grid, type: [2, 3] } } },
+      legend: { textStyle: { color: C.axis, fontSize: 12 }, icon: 'roundRect', itemWidth: 12, itemHeight: 4, itemGap: 16 },
+      tooltip: { backgroundColor: 'rgba(255,255,255,.97)', borderColor: '#D8DEEA', padding: [8, 12], textStyle: { color: C.ink, fontSize: 12 }, extraCssText: 'box-shadow:0 10px 28px rgba(23,34,59,.16);border-radius:8px;',
         axisPointer: { lineStyle: { color: '#94A3B8', type: 'dashed' }, crossStyle: { color: '#94A3B8' }, shadowStyle: { color: 'rgba(37,34,113,.06)' } } },
       // v3.24 sistem visual terpadu: satu gaya garis/batang/titik di semua grafik
-      line: { symbol: 'circle', symbolSize: 6, lineStyle: { width: 2.4 }, emphasis: { lineStyle: { width: 3.4 } } },
-      bar: { barMaxWidth: 34, emphasis: { itemStyle: { shadowBlur: 8, shadowColor: 'rgba(23,34,59,.18)' } } },
+      line: { symbol: 'circle', symbolSize: 5, showSymbol: false, lineStyle: { width: 2 }, emphasis: { lineStyle: { width: 3 } } },
+      bar: { barMaxWidth: 28, itemStyle: { borderRadius: [2, 2, 0, 0] } },
       scatter: { emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 2, shadowBlur: 8, shadowColor: 'rgba(23,34,59,.25)' } } },
       dataZoom: { borderColor: '#D8DEEA', fillerColor: 'rgba(37,34,113,.10)', handleStyle: { color: '#fff', borderColor: '#94A3B8' }, dataBackground: { lineStyle: { color: '#A5A8D6' }, areaStyle: { color: 'rgba(37,34,113,.08)' } }, textStyle: { color: C.axis } },
       visualMap: { textStyle: { color: C.axis } },
@@ -68,6 +68,7 @@ window.KAIChart = (function () {
     var maxN = Math.max.apply(null, m.points.map(function (p) { return p.n; }).concat([1]));
     var xMax = opts.xMax || Math.ceil(maxN * 1.15), yMax = opts.yMax || Math.ceil(maxMenit * 1.2);
     return {
+      __padTop: 18,
       grid: { left: 64, right: 24, top: 46, bottom: 46 },
       tooltip: { formatter: function (p) { var d = p.data; return '<b>' + CLASS_LABEL[d.kelas] + '</b><br>' + KAI.fmt.n(d.value[0]) + ' kejadian · ' + KAI.fmt.n(d.value[1]) + ' menit'; } },
       xAxis: { type: 'value', name: 'Frekuensi (kejadian)', nameLocation: 'middle', nameGap: 28, min: 0, max: xMax, nameTextStyle: { color: C.axis } },
@@ -255,18 +256,54 @@ window.KAIChart = (function () {
     if (L.bottom != null) { if (g && rows > 1) g.bottom = (g.bottom || 0) + (rows - 1) * 20; }
     else if (g) g.top = Math.max(g.top || 0, 14 + rows * 20 + (g.top && g.top > 34 ? g.top - 34 : 0));
   }
+  /**
+   * v3.28 tata letak baku semua grafik kartesius (satu aturan, bukan angka grid per grafik):
+   * - grid containLabel dengan tepi tetap dari token (atas 8 · kanan 12 · bawah 4 · kiri 4 px);
+   * - nama sumbu tegak dipindah ke atas sumbu (mendatar) agar tidak pernah terpotong di tepi kiri/kanan;
+   * - legenda di atas (atau di bawah bila grafik memintanya), ruangnya dihitung fitLegend;
+   * - nama sumbu mendatar di tengah bawah diberi ruang sebesar nameGap.
+   * Grafik dengan grid ganda atau __freeGrid (mis. gelembung beranotasi) dibiarkan.
+   */
+  var EDGE = { top: 8, right: 12, bottom: 4, left: 4 };
+  function frame(o) {
+    if (o.__freeGrid || Array.isArray(o.grid) || !o.xAxis || !o.yAxis) return;
+    var A = axes(o), old = o.grid || {}, g = { left: EDGE.left, right: EDGE.right, top: EDGE.top, bottom: EDGE.bottom, containLabel: true };
+    var lg = o.legend && !Array.isArray(o.legend) && o.legend.show !== false ? o.legend : null;
+    if (lg) { if (lg.bottom != null) { lg.top = null; g.bottom += 28; } else { lg.top = 0; g.top = 34; } }
+    var named = 0;
+    A.y.forEach(function (ax, i) {
+      if (!ax || !ax.name) return;
+      ax.nameLocation = ax.inverse ? 'start' : 'end'; ax.nameRotate = 0; ax.nameGap = 10;
+      ax.nameTextStyle = Object.assign({}, ax.nameTextStyle || {}, { align: i ? 'right' : 'left', color: C.axis, fontSize: 12, padding: i ? [0, 0, 0, 0] : [0, 0, 0, -2] });
+      named = 1;
+    });
+    if (named) g.top += 22;
+    A.x.forEach(function (ax) {
+      if (!ax || !ax.name) return;
+      if (ax.nameLocation === 'middle' || ax.nameLocation === 'center') g.bottom += Math.max(18, (ax.nameGap || 24) - 6) + 6;
+      else { ax.nameLocation = 'middle'; ax.nameGap = 26; ax.nameTextStyle = Object.assign({}, ax.nameTextStyle || {}, { color: C.axis, fontSize: 12 }); g.bottom += 24; }
+    });
+    if (A.x[0] && (A.x[0].type === 'value' || A.x[0].type === 'log')) g.right = Math.max(g.right, 24);   // label angka terakhir di tepi kanan tidak terpotong
+    [].concat(o.visualMap || []).forEach(function (v) { if (v && v.show !== false && v.bottom != null && v.orient === 'horizontal') g.bottom += 30; });   // legenda skala warna di bawah
+    if (o.__padTop) g.top += o.__padTop;                 // label garis penanda di ujung atas sumbu
+    if (o.graphic && old.top > g.top) g.top = old.top;    // anotasi di atas plot (mis. "di luar skala") butuh ruang sendiri
+    if (old.right > 40 && o.series && o.series.some(function (sr) { return sr.label && sr.label.show && sr.label.position === 'right'; })) g.right = Math.max(g.right, 44);
+    if (A.y[0] && A.y[0].type === 'category' && o.series && o.series.some(function (sr) { return sr.label && sr.label.show && sr.label.position === 'right'; })) g.right = Math.max(g.right, 52);
+    o.grid = g;
+  }
   function standard(o, w) {
     // Standar angka Indonesia (koma desimal, titik ribuan) untuk label data & tooltip yang belum diberi format.
     var idn = function (v) { v = Array.isArray(v) ? v[v.length - 1] : v && typeof v === 'object' ? v.value : v; if (v == null || v === '' || isNaN(v)) return v == null ? '–' : v; return Math.abs(v % 1) > 0 ? KAI.fmt.d1(v) : KAI.fmt.n(v); };
     (o.series || []).forEach(function (sr) { if (sr.label && sr.label.show && !sr.label.formatter) sr.label.formatter = function (p) { return idn(p.value); }; });
     if (o.tooltip && !o.tooltip.formatter && !o.tooltip.valueFormatter) o.tooltip.valueFormatter = idn;
+    frame(o);
     if (o.legend && !Array.isArray(o.legend)) fitLegend(o, w || 520);   // v3.19: tanpa panah gulir legenda — membungkus, pindah ke bawah bila panjang
     // Sumbu nilai: angka Indonesia; ruang untuk nama sumbu vertikal (containLabel tidak menghitung nama sumbu).
     var A = axes(o), g = o.grid && !Array.isArray(o.grid) ? o.grid : null;
     A.x.concat(A.y).forEach(function (ax) { if (ax && ax.type === 'value') { ax.axisLabel = ax.axisLabel || {}; if (!ax.axisLabel.formatter) ax.axisLabel.formatter = function (v) { return Number(v).toLocaleString('id-ID', { maximumFractionDigits: 2 }); };
       // Besaran cacah (kejadian, KA, perjalanan) tidak punya pecahan → tik sumbu bilangan bulat.
       if (ax.minInterval == null && /kejadian|perjalanan|jumlah|\bKA\b/i.test(ax.name || '')) ax.minInterval = 1; } });
-    if (g && A.y[0] && A.y[0].name && A.y[0].nameLocation === 'middle' && (g.left || 0) < 30) g.left = 30;
+    if (g && A.y[0] && A.y[0].name && A.y[0].nameLocation === 'middle' && (g.left || 0) < 30) g.left = 30;   // hanya grafik __freeGrid
     if (g && A.y[1] && A.y[1].name && A.y[1].nameLocation === 'middle' && (g.right || 0) < 40) g.right = 40;
     interact(o, A, idn);
     return o;
@@ -396,7 +433,7 @@ window.KAIChart = (function () {
     var text = describe(opt, info.title);
     return Promise.all([loadImg(chartUrl), loadImg(window.KAI_LOGO ? KAI_LOGO.color : '')]).then(function (imgs) {
       var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-      ctx.font = '22px Inter, Arial, sans-serif';
+      ctx.font = '22px IBM Plex Sans, Arial, sans-serif';
       var lines = wrap(ctx, text, W - 2 * PAD), subLines = (info.sub ? wrap(ctx, info.sub, W - 2 * PAD - 220) : []).concat(info.period ? wrap(ctx, 'Filter: ' + info.period, W - 2 * PAD - 220) : []);
       var H = PAD + 44 + subLines.length * 30 + 20 + chartH + 30 + 34 + lines.length * 32 + 30 + 40;
       cv.width = W; cv.height = H;
@@ -404,17 +441,17 @@ window.KAIChart = (function () {
       ctx.fillStyle = '#F06A25'; ctx.fillRect(0, 0, W, 8);
       var y = PAD + 12;
       if (imgs[1]) { var lh = 64, lw = imgs[1].width / imgs[1].height * lh; ctx.drawImage(imgs[1], W - PAD - lw, PAD - 10, lw, lh); }
-      ctx.fillStyle = '#17223B'; ctx.font = '700 34px Inter, Arial, sans-serif'; ctx.fillText(info.title, PAD, y + 20); y += 44;
-      ctx.font = '22px Inter, Arial, sans-serif'; ctx.fillStyle = '#5B6475';
+      ctx.fillStyle = '#17223B'; ctx.font = '700 34px IBM Plex Sans, Arial, sans-serif'; ctx.fillText(info.title, PAD, y + 20); y += 44;
+      ctx.font = '22px IBM Plex Sans, Arial, sans-serif'; ctx.fillStyle = '#5B6475';
       subLines.forEach(function (l) { ctx.fillText(l, PAD, y + 10); y += 30; });
       y += 20;
       if (imgs[0]) ctx.drawImage(imgs[0], PAD, y, W - 2 * PAD, chartH);
       y += chartH + 30;
-      ctx.fillStyle = '#252271'; ctx.font = '700 24px Inter, Arial, sans-serif'; ctx.fillText('Pembacaan data', PAD, y); y += 34;
-      ctx.fillStyle = '#17223B'; ctx.font = '22px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#252271'; ctx.font = '700 24px IBM Plex Sans, Arial, sans-serif'; ctx.fillText('Pembacaan data', PAD, y); y += 34;
+      ctx.fillStyle = '#17223B'; ctx.font = '22px IBM Plex Sans, Arial, sans-serif';
       lines.forEach(function (l) { ctx.fillText(l, PAD, y); y += 32; });
       y += 18; ctx.fillStyle = '#E8ECF3'; ctx.fillRect(PAD, y - 18, W - 2 * PAD, 1);
-      ctx.fillStyle = '#5B6475'; ctx.font = '18px Inter, Arial, sans-serif';
+      ctx.fillStyle = '#5B6475'; ctx.font = '18px IBM Plex Sans, Arial, sans-serif';
       ctx.fillText('Sumber: Gangguan_Induk · GAPEKA 2025 · Dashboard Gangguan Operasional PT KAI · diunduh ' + new Date().toLocaleString('id-ID'), PAD, y + 10);
       var a = document.createElement('a'); a.href = cv.toDataURL('image/png');
       a.download = 'Grafik_' + info.title.replace(/[^\w-]+/g, '_').replace(/_+/g, '_').slice(0, 60) + '.png';

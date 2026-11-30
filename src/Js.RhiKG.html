@@ -112,7 +112,7 @@ document.addEventListener('alpine:init', function () {
         var tot = { HEALTHY: 0, MONITOR: 0, DECLINING: 0, POOR: 0, CRITICAL: 0 }, th = 0;
         KAIRhiKG.data.yms.forEach(function (y) { var A = KAIRhiKG.fleet(self.j, self.regs, y); if (A && A.ym === y) ks.forEach(function (k) { tot[k] += A.hari[k]; th += A.hari[k]; }); });
         var v = function (k) { return [th ? Math.round(tot[k] / th * 1000) / 10 : 0, E.n ? Math.round(E.at[k] / E.n * 1000) / 10 : 0]; };
-        return { textStyle: { fontFamily: 'Inter, Arial' }, legend: { bottom: 0 }, tooltip: { trigger: 'item', formatter: function (p) { return '<b>' + p.name + '</b><br>' + p.seriesName + ': ' + KAI.fmt.d1(p.value) + '%'; } },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, legend: { bottom: 0 }, tooltip: { trigger: 'item', formatter: function (p) { return '<b>' + p.name + '</b><br>' + p.seriesName + ': ' + KAI.fmt.d1(p.value) + '%'; } },
           grid: { left: 14, right: 24, top: 16, bottom: 44, containLabel: true },
           yAxis: { type: 'category', data: ['Armada (hari-unit)', 'Saat gangguan (' + E.n + ' kejadian)'], inverse: true, axisTick: { show: false }, axisLine: { show: false } },
           xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%' } },

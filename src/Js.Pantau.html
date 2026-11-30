@@ -1,0 +1,99 @@
+<script>
+/**
+ * Js.Pantau — Pusat pantau 24 jam (fungsi murni; diuji di Node: tests/server/test_pantau.js).
+ * Sumber: Gangguan_Induk (KAI.data.all). Jendela = 24 jam sampai kejadian TERAKHIR yang tercatat (bukan jam dinding),
+ * karena data masuk lewat input tim; jeda input ditampilkan terpisah di layar.
+ * Pembanding = 28 hari penuh sebelum jendela (rata-rata, median & persentil-90 kejadian per hari) — dihitung, bukan target.
+ * Peringatan berbasis aturan tetap (tertulis di RULES), tiap peringatan membawa daftar kejadian buktinya.
+ */
+(function (root) {
+  'use strict';
+  var DAY = 1440;
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayNo(iso) { return Math.floor(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5); }
+  function isoOf(n) { var d = new Date(n * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  /** Menit absolut sejak 1970 (WIB sebagaimana tercatat); jam kosong → null. */
+  function tAbs(r) { return r.date && r.hm >= 0 ? dayNo(r.date) * DAY + r.hm : null; }
+  function quant(a, q) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }), i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
+  function lokKey(r) { return r.segKey ? 'P:' + r.segKey : r.stCode ? 'S:' + r.stCode : ''; }
+
+  var RULES = {
+    titik: 'Lokasi (petak/stasiun) dengan ≥ 2 kejadian dalam 7 hari terakhir dan ≥ 1 di antaranya dalam 24 jam',
+    ka: 'Nomor KA dengan ≥ 2 kejadian dalam 7 hari terakhir dan ≥ 1 di antaranya dalam 24 jam',
+    wilayah: 'Wilayah dengan ≥ 2 kejadian dalam 24 jam dan di atas persentil-90 kejadian hariannya sendiri (28 hari sebelumnya)',
+    besar: 'Kejadian dengan kelambatan ≥ 120 menit dalam 24 jam'
+  };
+
+  /**
+   * @param L     kejadian (KAI.data.all)
+   * @param opt   { wilayah: [daftar urut], lokLabel(r), kaLabel(r) }
+   */
+  function build(L, opt) {
+    opt = opt || {};
+    var last = null, lastR = null;
+    L.forEach(function (r) { var t = tAbs(r); if (t != null && (last == null || t > last)) { last = t; lastR = r; } });
+    if (last == null) return { ok: false };
+    var t0 = last - DAY, d1 = Math.floor(last / DAY), d0 = Math.floor(t0 / DAY);
+    // Kejadian 24 jam: berjam di (t0, last]; tanpa jam: tanggal = hari terakhir (ditandai).
+    var W = [], noHour = 0;
+    L.forEach(function (r) {
+      var t = tAbs(r);
+      if (t != null) { if (t > t0 && t <= last) W.push(r); }
+      else if (r.date && dayNo(r.date) === d1) { W.push(r); noHour++; }
+    });
+    W.sort(function (a, b) { return (tAbs(b) || 0) - (tAbs(a) || 0); });
+    // Pembanding: 28 hari kalender penuh sebelum hari jendela dimulai.
+    var base = {}, bDays = []; for (var d = d0 - 28; d < d0; d++) { base[d] = { n: 0, menit: 0, w: {} }; bDays.push(d); }
+    L.forEach(function (r) { if (!r.date) return; var x = base[dayNo(r.date)]; if (!x) return; x.n++; x.menit += +r.menit || 0; if (r.wilayah) x.w[r.wilayah] = (x.w[r.wilayah] || 0) + 1; });
+    var bN = bDays.map(function (d) { return base[d].n; }), bM = bDays.map(function (d) { return base[d].menit; });
+    var sum = function (a, f) { var s = 0; a.forEach(function (x) { s += f ? f(x) : x; }); return s; };
+    var n = W.length, menit = sum(W, function (r) { return +r.menit || 0; });
+    var ref = { mean: sum(bN) / 28, med: quant(bN, .5), p90: quant(bN, .9), meanMenit: sum(bM) / 28, p90Menit: quant(bM, .9), days: 28, from: isoOf(d0 - 28), to: isoOf(d0 - 1) };
+    var lamp = n > ref.p90 ? 'merah' : n > ref.med ? 'kuning' : 'hijau';
+    var ka = {}, wil = {}, kelas = {};
+    W.forEach(function (r) {
+      if (r.ka) ka[r.ka] = 1;
+      if (r.wilayah) { var w = wil[r.wilayah] = wil[r.wilayah] || { n: 0, menit: 0, ids: [] }; w.n++; w.menit += +r.menit || 0; w.ids.push(r.id); }
+      kelas[r.kelas || 'belum'] = (kelas[r.kelas || 'belum'] || 0) + 1;
+    });
+    // Per jam: 24 slot berakhir di jam kejadian terakhir.
+    var hEnd = Math.floor(last / 60), hours = [];
+    for (var h = hEnd - 23; h <= hEnd; h++) hours.push({ h: h, label: pad(((h % 24) + 24) % 24) + ':00', n: 0, menit: 0, k: {} });
+    W.forEach(function (r) { var t = tAbs(r); if (t == null) return; var i = Math.floor(t / 60) - (hEnd - 23); if (i < 0 || i > 23) return; var x = hours[i]; x.n++; x.menit += +r.menit || 0; x.k[r.kelas || 'belum'] = (x.k[r.kelas || 'belum'] || 0) + 1; });
+    // Papan wilayah: 24 jam vs rata-rata & p90 hariannya + kejadian harian 28 hari (garis kecil).
+    var wl = (opt.wilayah && opt.wilayah.length ? opt.wilayah : Object.keys(wil).sort()).map(function (name) {
+      var daily = bDays.map(function (d) { return base[d].w[name] || 0; }), x = wil[name] || { n: 0, menit: 0, ids: [] };
+      var p90 = quant(daily, .9), mean = sum(daily) / 28;
+      return { name: name, n: x.n, menit: x.menit, ids: x.ids, mean: mean, p90: p90, daily: daily, lamp: x.n > p90 && x.n >= 2 ? 'merah' : x.n > mean ? 'kuning' : 'hijau' };
+    });
+    // Peringatan
+    var alerts = [], d7 = last - 7 * DAY;
+    function recent(r) { var t = tAbs(r); return t != null ? t > d7 && t <= last : r.date && dayNo(r.date) > Math.floor(d7 / DAY) && dayNo(r.date) <= d1; }
+    var R7 = L.filter(recent), inW = {}; W.forEach(function (r) { inW[r.id] = 1; });
+    function grouped(keyOf) { var g = {}; R7.forEach(function (r) { var k = keyOf(r); if (k) (g[k] = g[k] || []).push(r); }); return Object.keys(g).map(function (k) { return { k: k, L: g[k] }; }).filter(function (x) { return x.L.length >= 2 && x.L.some(function (r) { return inW[r.id]; }); }).sort(function (a, b) { return b.L.length - a.L.length; }); }
+    grouped(lokKey).slice(0, 8).forEach(function (x) {
+      alerts.push({ type: 'titik', lvl: x.L.length >= 3 ? 'merah' : 'kuning', judul: (opt.lokLabel ? opt.lokLabel(x.L[0]) : x.L[0].lokasi) || x.k, isi: x.L.length + ' kejadian dalam 7 hari · ' + KAInum(sum(x.L, function (r) { return +r.menit || 0; })) + ' menit', ids: x.L.map(function (r) { return r.id; }) });
+    });
+    grouped(function (r) { return r.ka ? String(r.ka).toUpperCase() : ''; }).slice(0, 8).forEach(function (x) {
+      alerts.push({ type: 'ka', lvl: x.L.length >= 3 ? 'merah' : 'kuning', judul: 'KA ' + x.k + (x.L[0].kaNama ? ' ' + x.L[0].kaNama : ''), isi: x.L.length + ' kejadian dalam 7 hari · ' + KAInum(sum(x.L, function (r) { return +r.menit || 0; })) + ' menit', ids: x.L.map(function (r) { return r.id; }), ka: x.k });
+    });
+    wl.filter(function (w) { return w.lamp === 'merah'; }).forEach(function (w) {
+      alerts.push({ type: 'wilayah', lvl: 'merah', judul: w.name, isi: w.n + ' kejadian dalam 24 jam · persentil-90 harian ' + KAInum1(w.p90), ids: w.ids });
+    });
+    W.filter(function (r) { return +r.menit >= 120; }).forEach(function (r) {
+      alerts.push({ type: 'besar', lvl: 'merah', judul: (r.sub || r.judul || 'Kejadian') + (r.wilayah ? ' · ' + r.wilayah : ''), isi: KAInum(r.menit) + ' menit' + (r.ka ? ' · KA ' + r.ka : ''), ids: [r.id] });
+    });
+    var ORD = { merah: 0, kuning: 1 }; alerts.sort(function (a, b) { return ORD[a.lvl] - ORD[b.lvl]; });
+    return { ok: true, last: last, lastDate: isoOf(d1), lastHm: last % DAY, lastR: lastR, from: t0, W: W, n: n, menit: menit, noHour: noHour, nKa: Object.keys(ka).length,
+      nWil: Object.keys(wil).length, kelas: kelas, hours: hours, wilayah: wl, ref: ref, lamp: lamp, alerts: alerts, rules: RULES };
+  }
+  function KAInum(v) { return Math.round(v).toLocaleString('id-ID'); }
+  function KAInum1(v) { return v == null ? '–' : (Math.round(v * 10) / 10).toLocaleString('id-ID'); }
+  /** Label waktu absolut (menit) → "30 Nov 17:02". */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function label(t) { var iso = isoOf(Math.floor(t / DAY)), m = ((t % DAY) + DAY) % DAY; return +iso.slice(8, 10) + ' ' + MON[+iso.slice(5, 7) - 1] + ' ' + iso.slice(0, 4) + ', ' + pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+
+  var api = { build: build, label: label, tAbs: tAbs, RULES: RULES };
+  root.KAIPantau = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>

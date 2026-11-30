@@ -118,7 +118,7 @@
 
       <div class="card mt">
         <div class="card-h"><div><h3>KA yang melewati koridor</h3><p>Penuh = seluruh pendapatan KA · alokasi = × (km di koridor ÷ km rute) · indeks isian = penumpang ÷ (kapasitas GAPEKA × hari); bisa &gt; 100% karena kursi terjual ulang antar-relasi · klik untuk profil KA</p></div>
-          <input class="ctl sm" type="search" x-model.debounce.200ms="kaQ" placeholder="Nomor atau nama KA" aria-label="Saring KA menurut nomor atau nama" style="width:190px;margin-right:8px"><div class="seg" role="group" aria-label="Jenis"><template x-for="m in [['all','Semua'],['PENUMPANG','Penumpang'],['BARANG','Barang']]" :key="m[0]"><button :aria-pressed="String(kaF === m[0])" @click="kaF = m[0]" x-text="m[1]"></button></template></div></div>
+          <input class="ctl sm" type="search" x-model.debounce.200ms="kaQ" placeholder="Nomor atau nama KA" aria-label="Saring KA menurut nomor atau nama" style="width:190px;margin-right:var(--sp-2)"><div class="seg" role="group" aria-label="Jenis"><template x-for="m in [['all','Semua'],['PENUMPANG','Penumpang'],['BARANG','Barang']]" :key="m[0]"><button :aria-pressed="String(kaF === m[0])" @click="kaF = m[0]" x-text="m[1]"></button></template></div></div>
         <div class="card-b tbl-wrap" style="max-height:480px">
           <table class="tbl"><thead><tr><th>KA</th><th>Kelas</th><th class="num">km di koridor</th><th class="num">Porsi</th><th class="num">Pendapatan penuh</th><th class="num">Alokasi</th><th class="num">Penumpang / ton</th><th class="num">Indeks isian</th><th>Catatan</th></tr></thead><tbody>
             <template x-for="r in kaRows" :key="r.id">
@@ -134,7 +134,7 @@
         </div>
       </div>
 
-      <h3 class="page-title mt" style="font-size:18px">Profil rute</h3>
+      <h3 class="page-title mt" style="font-size:var(--fs-lg)">Profil rute</h3>
       <div class="rt-tiles">
         <template x-for="t in tiles" :key="t.l"><div class="card rt-tile">
           <div class="lbl" x-text="t.l"></div><div class="val" x-text="t.v"></div><div class="sub" x-text="t.s"></div>

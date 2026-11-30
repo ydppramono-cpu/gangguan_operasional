@@ -45,6 +45,16 @@ window.KAIHelp = (function () {
     telusuri: [
       { sel: '.tabulator', t: 'Daftar kejadian', d: 'Semua kejadian sesuai filter. Urutkan kolom, cari, unduh, dan klik baris untuk rincian.' }
     ],
+    pantau: [
+      { sel: '.pt-board', t: 'Status 24 jam', d: 'Lampu sinyal membandingkan jumlah kejadian 24 jam terakhir dengan 28 hari sebelumnya: hijau = tidak lebih dari median, kuning = di atas median, merah = di atas persentil-90.' },
+      { sel: '.pt-alerts', t: 'Peringatan', d: 'Titik dan KA berulang dalam 7 hari, wilayah di atas kebiasaannya, dan kelambatan ≥ 120 menit. Klik untuk melihat kejadian buktinya.' },
+      { sel: '.pt-wil', t: 'Papan wilayah', d: 'Setiap Daop/Divre dibanding kebiasaannya sendiri. Tombol "Layar Pusdal" menyembunyikan menu untuk TV ruang kendali.' }
+    ],
+    manfaat: [
+      { sel: '.mf-ctl', t: 'Pilih jenis & periode', d: 'KA penumpang dihitung per nomor (tab Passenger), KA barang per nama (tab Freight). Periode = bulan pendapatan yang sudah lengkap.' },
+      { sel: '.kpis', t: 'Manfaat finansial & non-finansial', d: 'Pendapatan, penumpang/ton, perjalanan dijalankan, dan gangguan pada KA yang sama. Rp terekspos adalah perkiraan.' },
+      { sel: '.tabulator', t: 'Per KA', d: 'Klik baris untuk membuka profil KA pada tab Manfaat. Tanda – berarti penyebut (hari jalan atau km) tidak tercatat.' }
+    ],
     skenario: [
       { sel: '.sk-area', t: 'Pilih area', d: 'Jawa (9 koridor) atau Sumatera (koridor batubara Sumsel, Sumut, Sumbar). Tab "KA jalan / batal" menampilkan status per KA per tanggal.' },
       { sel: '.sk-ctl', t: 'Atur skenario', d: 'Pilih koridor, jendela waktu, dan aturan bila KA berebut petak (urutan tetap seperti GAPEKA, atau prioritas penumpang > batubara isi > lainnya).' },
@@ -101,6 +111,14 @@ window.KAIHelp = (function () {
     { id: 'ws-pendapatan', h: 'Ruang kerja Pendapatan', b: [
       'Pendapatan terekspos = pendapatan KA yang terdampak menit kelambatan. Angkanya perkiraan, bukan kerugian riil.',
       'Sumber: pendapatan KA penumpang (Passenger) dan KA barang (Freight), jadwal GAPEKA terpilih.'
+    ] },
+    { id: 'ws-pantau', h: 'Pantau 24 jam — ruang kendali Pusdal', b: [
+      'Jendela 24 jam berakhir pada <b>kejadian terakhir yang tercatat</b> (bukan jam dinding), karena data masuk lewat input tim; jeda input ditampilkan di papan.',
+      'Pembanding = 28 hari penuh sebelum jendela. Peringatan memakai aturan tetap yang tertulis di kartu Peringatan. <b>Layar Pusdal</b> (atau tautan ?page=pantau&kiosk=1) menyembunyikan menu, menjaga layar tetap menyala, dan memuat data baru otomatis.'
+    ] },
+    { id: 'ws-manfaat', h: 'Manfaat per KA — finansial dan non-finansial', b: [
+      'Finansial: pendapatan (Passenger/Freight), Rp per perjalanan dan per KA-km (hari jalan Laporan KA Jalan/Batal 2026, km Laporan Frekuensi), Rp per ton, Rp terekspos gangguan (perkiraan).',
+      'Non-finansial: penumpang dan komposisi kelas, ton dan komoditas, stasiun dilayani, KA-km, perjalanan dijalankan, menit gangguan per 100 perjalanan. Bulan tanpa hari jalan tidak dipakai sebagai penyebut.'
     ] },
     { id: 'ws-skenario', h: 'Menu Skenario — grafik perjalanan, efek domino, KA jalan/batal', b: [
       'Pilih area <b>Jawa</b> atau <b>Sumatera</b>. Koridor Jawa, Sumut, dan Sumbar memakai km dan jalur ganda/tunggal dari data petak; jarak waktu minimum antar KA searah diambil dari jadwal GAPEKA (perkiraan). Siklus rangkaian, awak, antrean terminal, dan Realisasi hanya di koridor batubara.',

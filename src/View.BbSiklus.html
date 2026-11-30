@@ -53,7 +53,7 @@
           <div class="card kpi"><div class="lbl">Dinasan KA batubara</div><div class="val num" x-text="KAI.fmt.n(AW.n)"></div><div class="note" x-text="AW.nUpt + ' UPT crew · median ' + BBK.fmt.dur(AW.med) + ' per dinasan'"></div></div>
           <div class="card kpi" style="--kpi-c:var(--kai-navy)"><div class="lbl">Porsi dinas malam</div><div class="val num" x-text="BBK.fmt.pct0(AW.nitePct)"></div><div class="note">menit dinas di antara 22.00–06.00 (definisi tampilan)</div></div>
           <div class="card kpi" :style="AW.siap ? '--kpi-c:var(--warn)' : '--kpi-c:var(--good)'"><div class="lbl">Hadir &lt; 60 menit sebelum berangkat</div><div class="val num" x-text="KAI.fmt.n(AW.siap)"></div><div class="note">dinasan · SOP Pengoperasian KA 2025 Bab II C.2.a</div></div>
-          <div class="card kpi" style="--kpi-c:var(--bad)"><div class="lbl">Paling berisiko molor <em class="tag warn" style="height:18px">perkiraan</em></div><div class="val" style="font-size:18px" x-text="AW.top ? 'KA ' + AW.top.no + ' · +' + BBK.fmt.dur(AW.top.add85) : '–'"></div>
+          <div class="card kpi" style="--kpi-c:var(--bad)"><div class="lbl">Paling berisiko molor <em class="tag warn" style="height:18px">perkiraan</em></div><div class="val" style="font-size:var(--fs-lg)" x-text="AW.top ? 'KA ' + AW.top.no + ' · +' + BBK.fmt.dur(AW.top.add85) : '–'"></div>
             <div class="note" x-text="AW.top ? AW.top.upt + ' kode ' + AW.top.kode + ' · program ' + BBK.fmt.dur(AW.top.dur) + ' → P85 ' + BBK.fmt.dur(AW.top.est85) : 'tidak tercatat'"></div></div>
         </div>
         <div class="xf-bar mt" x-show="upt"><span class="note">Disaring:</span><button type="button" class="chip on" @click="upt = ''"><span x-text="upt"></span> ✕</button></div>
@@ -92,7 +92,7 @@
           <div class="card kpi" style="--kpi-c:var(--warn)"><div class="lbl">Laju per 100 perjalanan KA</div><div class="val num" x-text="GS.rate != null ? KAI.fmt.d1(GS.rate) : '–'"></div><div class="note" x-text="'dari ' + KAI.fmt.n(GS.nKa) + ' perjalanan KA batubara tidak batal (REAL_PERJALANAN)'"></div></div>
           <div class="card kpi"><div class="lbl">Datang melewati toleransi</div><div class="val num" x-text="GS.otp.a ? KAI.fmt.d1(GS.otp.a.pct) + '%' : '–'"></div>
             <div class="note" x-text="GS.otp.a ? 'KA pada hari gangguannya (' + KAI.fmt.n(GS.otp.a.n) + ' perjalanan) vs ' + (GS.otp.b ? KAI.fmt.d1(GS.otp.b.pct) + '% perjalanan lain' : '–') : 'perjalanan KA ini tidak tercatat di REAL_PERJALANAN'"></div></div>
-          <div class="card kpi"><div class="lbl" x-text="GS.lv === 'kelas' ? 'Kelas terbesar' : 'Subgangguan terbesar'"></div><div class="val" style="font-size:17px" x-text="GS.par[0] ? (GS.lv === 'kelas' ? KAI.classLabel(GS.par[0].k) : GS.par[0].k) : 'Tidak ada'"></div>
+          <div class="card kpi"><div class="lbl" x-text="GS.lv === 'kelas' ? 'Kelas terbesar' : 'Subgangguan terbesar'"></div><div class="val" style="font-size:var(--fs-lg)" x-text="GS.par[0] ? (GS.lv === 'kelas' ? KAI.classLabel(GS.par[0].k) : GS.par[0].k) : 'Tidak ada'"></div>
             <div class="note" x-text="GS.par[0] ? KAI.fmt.n(GS.par[0].n) + ' kejadian · ' + KAI.fmt.n(GS.par[0].m) + ' menit (' + KAI.fmt.d1(GS.par[0].cum) + '%)' : ''"></div></div>
         </div>
         <div class="grid g-2 mt">

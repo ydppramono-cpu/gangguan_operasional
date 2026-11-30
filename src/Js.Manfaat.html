@@ -1,0 +1,168 @@
+<script>
+/**
+ * Js.Manfaat — manfaat finansial & non-finansial per KA (nomor dan nama KA). Fungsi murni; diuji di Node (tests/server/test_manfaat.js).
+ *
+ * Sumber (tidak ada angka karangan):
+ *   Pendapatan, penumpang & kelas (EKO/EKS/BIS) ...... tab Passenger (per nomor KA per bulan), lewat R.pend.pass
+ *   Pendapatan, volume (ton) & komoditas KA barang .... tab Freight (per NAMA KA per bulan), lewat R.pend.frei
+ *   Hari jalan per bulan ............................. Laporan Rekapitulasi KA Berjalan dan Batal 2026 (R.prog.hj; nomor + pengganti bernama sama) — hanya bulan yang tercatat
+ *   Km per perjalanan ................................ Laporan Frekuensi KA 2026 (R.prog.ka) — cadangan km: jarak LIST KA
+ *   (Frekuensi batal di Laporan Frekuensi TIDAK dipakai: nomor utama tercatat batal saat nomor pengganti bernama sama yang berjalan, mis. 1 → 1B.)
+ *   Stasiun berhenti ................................. Buku Daftar Waktu GAPEKA (R.tt)
+ *   Gangguan (kejadian, menit) ........................ Gangguan_Induk; Rp terekspos = mesin Pendapatan Terekspos (PERKIRAAN)
+ * Turunan (dihitung, bukan perkiraan): Rp per perjalanan = pendapatan bulan ber-hari-jalan ÷ hari jalan; Rp per KA-km = itu ÷ km;
+ * penumpang per perjalanan; Rp per ton; porsi pendapatan dalam jenisnya; menit gangguan per 100 perjalanan.
+ * Bila penyebut tidak tercatat → null ("tidak tercatat"), tidak diganti hari kalender.
+ */
+(function (root) {
+  'use strict';
+  function norm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function ymShift(ym, k) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + (m < 9 ? '0' : '') + (m + 1); }
+
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  function monLabel(ym) { return MON[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
+  /** Pilihan jendela waktu dari bulan-bulan pendapatan yang lengkap (sebelum bulan berjalan). */
+  function windows(pend, todayYm) {
+    var s = {};
+    (pend && pend.pass || []).forEach(function (r) { s[r[0]] = 1; });
+    (pend && pend.frei || []).forEach(function (r) { s[r[0]] = 1; });
+    var yms = Object.keys(s).filter(function (y) { return /^\d{4}-\d{2}$/.test(y) && (!todayYm || y < todayYm); }).sort();
+    if (!yms.length) return [];
+    var last = yms[yms.length - 1], out = [{ id: 'r12', label: '12 bulan terakhir (' + monLabel(ymShift(last, -11)) + ' – ' + monLabel(last) + ')', from: ymShift(last, -11), to: last }];
+    var years = {}; yms.forEach(function (y) { years[y.slice(0, 4)] = (years[y.slice(0, 4)] || 0) + 1; });
+    Object.keys(years).sort().reverse().forEach(function (y) {
+      var ys = yms.filter(function (x) { return x.slice(0, 4) === y; });
+      out.push({ id: y, label: 'Tahun ' + y + (years[y] < 12 ? ' (' + MON[+ys[0].slice(5) - 1] + '–' + MON[+ys[ys.length - 1].slice(5) - 1] + ')' : ''), from: ys[0], to: ys[ys.length - 1] });
+    });
+    return out;
+  }
+
+  /** Hari jalan nomor KA pada bulan dari program operasi; null bila tidak tercatat. */
+  function hjOf(R) {
+    var HJ = R && R.prog && !R.prog.error && R.prog.hj ? R.prog.hj : null, idx = {}, m = {};
+    if (HJ) { HJ.keys.split(' ').forEach(function (k, i) { idx[k] = i; }); Object.keys(HJ.m).forEach(function (ym) { m[ym] = HJ.m[ym].split(','); }); }
+    return function (no, ym) { var i = idx[norm(no)], a = m[ym], v = i != null && a ? a[i] : ''; return v === '' || v == null ? null : +v; };
+  }
+  function stopsOf(R, no) {
+    var T = R && R.tt ? R.tt[norm(no)] : null; if (!T) return null;
+    return T.stops.filter(function (s, i) { return i === 0 || i === T.stops.length - 1 || (s.ket !== 'L' && s.dat != null && s.ber != null); }).length;
+  }
+
+  /**
+   * Bangun tabel manfaat.
+   * @param R      referensi (R.pend, R.prog, R.ka, R.kaList, R.tt)
+   * @param L      kejadian (KAI.data.all) — dipotong ke jendela di sini
+   * @param win    {from, to} bulan yyyy-mm (inklusif)
+   * @param rarOf  fungsi(kejadian) → {rp} | null  (opsional; PERKIRAAN)
+   * @return { P: [baris KA penumpang], B: [baris KA barang], tot, months }
+   */
+  function build(R, L, win, rarOf) {
+    var pend = R && R.pend && !R.pend.error ? R.pend : { pass: [], frei: [] }, hj = hjOf(R), frek = R && R.prog && !R.prog.error ? R.prog.ka || {} : {};
+    var inWin = function (ym) { return ym >= win.from && ym <= win.to; };
+    var sumS = {}; if (R && R.prog && R.prog.hj && R.prog.hj.sum) R.prog.hj.sum.split(' ').forEach(function (k) { if (k) sumS[k] = 1; });
+    var hasSum = Object.keys(sumS).length > 0, pulau = function (no) { return !hasSum ? '' : sumS[norm(no)] ? 'Sumatera' : 'Jawa'; };   // tanpa program operasi: pulau tidak ditebak
+    var months = []; for (var c = win.from; c <= win.to && months.length < 60; c = ymShift(c, 1)) months.push(c);
+    var P = {}, B = {}, tot = { revP: 0, revB: 0, pax: 0, ton: 0 };
+    function kaRef(no) { var n = norm(no); return R.ka && (R.ka[n] || (R.kaLeg && R.kaLeg[n])) || null; }
+
+    /* ---- KA penumpang: per nomor ---- */
+    (pend.pass || []).forEach(function (r) {
+      if (!inWin(r[0])) return;
+      var key = norm(r[1]); if (!key) return;
+      var o = P[key];
+      if (!o) {
+        var k = kaRef(r[1]), f = frek[key];
+        o = P[key] = { key: key, jenis: 'PENUMPANG', no: r[1], nama: r[2] || (k && k.nama) || '', kelas: r[3] || (k && k.kelas) || '', relasi: r[4] || (f && f[2]) || (k && k.lintas) || '',
+          rev: 0, pax: 0, eko: 0, eks: 0, bis: 0, mRev: {}, mPax: {}, revHj: 0, trips: 0, mHj: 0,
+          km: f && +f[0] ? +f[0] : k && +k.jarak ? +k.jarak : null, kmSrc: f && +f[0] ? 'Laporan Frekuensi 2026' : k && +k.jarak ? 'LIST KA' : '',
+          stops: stopsOf(R, r[1]), nos: [r[1]], pulau: pulau(r[1]) };
+      }
+      var rev = +r[6] || 0, pax = +r[7] || 0;
+      o.rev += rev; o.pax += pax; o.eko += +r[8] || 0; o.eks += +r[9] || 0; o.bis += +r[10] || 0;
+      o.mRev[r[0]] = (o.mRev[r[0]] || 0) + rev; o.mPax[r[0]] = (o.mPax[r[0]] || 0) + pax;
+      tot.revP += rev; tot.pax += pax;
+    });
+    Object.keys(P).forEach(function (key) {
+      var o = P[key];
+      Object.keys(o.mRev).forEach(function (ym) { var d = hj(o.no, ym); if (d) { o.trips += d; o.revHj += o.mRev[ym]; o.paxHj = (o.paxHj || 0) + (o.mPax[ym] || 0); o.mHj++; } });
+    });
+
+    /* ---- KA barang: per nama (tab Freight tidak memuat nomor) ---- */
+    var byName = {};
+    (R.kaList || []).forEach(function (k) { if (String(k.jenis || '').toUpperCase() === 'BARANG') (byName[norm(k.nama)] = byName[norm(k.nama)] || []).push(k); });
+    (pend.frei || []).forEach(function (r) {
+      if (!inWin(r[0])) return;
+      var nm = String(r[1] || '').trim(), key = norm(nm); if (!key) return;   // tanpa nama KA: tidak bisa diatribusikan ke KA
+      var o = B[key];
+      if (!o) {
+        var ks = (byName[key] || []).filter(function (k) { return k.reg; }), nos = ks.map(function (k) { return k.no; });
+        var kmL = ks.map(function (k) { var f = frek[norm(k.no)]; return f && +f[0] ? +f[0] : +k.jarak || 0; }).filter(Boolean);
+        o = B[key] = { key: 'B:' + key, jenis: 'BARANG', no: nos.slice(0, 4).join(', ') + (nos.length > 4 ? ' +' + (nos.length - 4) : ''), nos: nos, nama: nm,
+          relasi: ks.length ? ks[0].lintas : (r[2] || ''), rev: 0, ton: 0, kom: {}, mRev: {}, mTon: {}, revHj: 0, trips: 0, mHj: 0,
+          km: kmL.length ? kmL.reduce(function (a, b) { return a + b; }, 0) / kmL.length : null, kmSrc: kmL.length ? 'rata-rata nomor KA bernama sama' : '',
+          pulau: nos.length ? pulau(nos[0]) : '' };
+      }
+      var rev = +r[4] || 0, ton = +r[5] || 0, kom = r[2] || 'Tidak tercatat';
+      o.rev += rev; o.ton += ton; o.kom[kom] = (o.kom[kom] || 0) + ton;
+      o.mRev[r[0]] = (o.mRev[r[0]] || 0) + rev; o.mTon[r[0]] = (o.mTon[r[0]] || 0) + ton;
+      tot.revB += rev; tot.ton += ton;
+    });
+    Object.keys(B).forEach(function (key) {
+      var o = B[key];
+      Object.keys(o.mRev).forEach(function (ym) {
+        var d = 0, any = false; o.nos.forEach(function (n) { var x = hj(n, ym); if (x != null) { d += x; any = true; } });
+        if (any && d > 0) { o.trips += d; o.revHj += o.mRev[ym]; o.mHj++; }
+      });
+      var ks = Object.keys(o.kom).sort(function (a, b) { return o.kom[b] - o.kom[a]; }); o.komUtama = ks[0] || ''; o.komList = ks;
+    });
+
+    /* ---- Gangguan dalam jendela ---- */
+    var gP = {}, gB = {};
+    (L || []).forEach(function (r) {
+      if (!r.ym || !inWin(r.ym)) return;
+      var tgt = null;
+      if (r.kaJenis === 'BARANG' && r.kaNama && B[norm(r.kaNama)]) tgt = gB[norm(r.kaNama)] = gB[norm(r.kaNama)] || { n: 0, menit: 0, rp: 0, rpN: 0, ids: [] };
+      else if (r.ka && P[norm(r.ka)]) tgt = gP[norm(r.ka)] = gP[norm(r.ka)] || { n: 0, menit: 0, rp: 0, rpN: 0, ids: [] };
+      if (!tgt) return;
+      tgt.n++; tgt.menit += +r.menit || 0; tgt.ids.push(r.id);
+      var q = rarOf ? rarOf(r) : null; if (q && q.rp != null) { tgt.rp += q.rp; tgt.rpN++; }
+    });
+
+    function finish(o, g, totRev) {
+      g = g || { n: 0, menit: 0, rp: 0, rpN: 0, ids: [] };
+      o.gN = g.n; o.gMenit = g.menit; o.gRp = g.n === 0 ? 0 : g.rpN ? g.rp : null; o.gIds = g.ids;
+      o.share = totRev ? o.rev / totRev : null;
+      o.perTrip = o.trips ? o.revHj / o.trips : null;
+      o.perKaKm = o.perTrip != null && o.km ? o.perTrip / o.km : null;
+      o.kaKm = o.trips && o.km ? o.trips * o.km : null;
+      o.menitPer100 = o.trips ? g.menit / o.trips * 100 : null;
+      o.spark = months.map(function (ym) { return ym in o.mRev ? o.mRev[ym] : null; });   // bulan tanpa baris = tidak tercatat, bukan 0
+      o.cover = o.mHj + '/' + Object.keys(o.mRev).length;
+      return o;
+    }
+    var Pl = Object.keys(P).map(function (k) {
+      var o = finish(P[k], gP[k], tot.revP);
+      o.paxPerTrip = o.trips ? (o.paxHj || 0) / o.trips : null;
+      o.ekoShare = o.pax ? o.eko / o.pax : null;
+      o.sparkPax = months.map(function (ym) { return ym in o.mPax ? o.mPax[ym] : null; });
+      return o;
+    }).sort(function (a, b) { return b.rev - a.rev; });
+    var Bl = Object.keys(B).map(function (k) {
+      var o = finish(B[k], gB[k], tot.revB);
+      o.rpPerTon = o.ton ? o.rev / o.ton : null;
+      o.sparkTon = months.map(function (ym) { return ym in o.mTon ? o.mTon[ym] : null; });
+      return o;
+    }).sort(function (a, b) { return b.rev - a.rev; });
+    return { P: Pl, B: Bl, tot: tot, months: months, win: win };
+  }
+
+  /** Cari satu KA (nomor atau nama) di hasil build: penumpang lewat nomor, barang lewat nama. */
+  function find(M, no, nama) {
+    var n = norm(no), nm = norm(nama);
+    return M.P.filter(function (o) { return o.key === n; })[0] || M.B.filter(function (o) { return o.key === 'B:' + nm || o.nos.some(function (x) { return norm(x) === n; }); })[0] || null;
+  }
+
+  var api = { build: build, windows: windows, find: find, norm: norm };
+  root.KAIManfaat = api;
+})(typeof window !== 'undefined' ? window : this);
+</script>

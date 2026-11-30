@@ -10,14 +10,14 @@
   --kai-orange: #F06A25;
   --kai-orange-100: #FDEBDF;
 
-  --canvas: #F4F6FA;
+  --canvas: #EEF0F4;
   --surface: #FFFFFF;
   --surface-2: #F8F9FC;
   --ink: #17223B;
   --ink-2: #3A4458;
   --muted: #5B6475;
-  --line: #D8DEEA;
-  --line-soft: #E8ECF3;
+  --line: #D5DAE3;
+  --line-soft: #E4E7EE;
 
   --good: #067647;   --good-bg: #E7F6EE;
   --bad: #B42318;    --bad-bg: #FDECEA;
@@ -31,20 +31,27 @@
   --c-prasarana: #64748B;
   --c-belum: #9AA3B2;
 
-  --font: Inter, Arial, "Helvetica Neue", sans-serif;
-  --fs-xs: 11.5px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 17px; --fs-xl: 22px; --fs-h1: 24px;
-  --fs-kpi: clamp(24px, 1.9vw, 32px); --fs-head: clamp(17px, 1.35vw, 22px); --fs-h3: clamp(14.5px, 1vw, 16px); --fs-title: 17px;
-  --pad: clamp(14px, 1.6vw, 24px); --gap: clamp(12px, 1.1vw, 18px);
-  --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-  --shadow-1: 0 1px 2px rgba(23, 34, 59, .05);
+  /* v3.28 — identitas "ruang kendali Pusdal": satu keluarga huruf (IBM Plex Sans, angka tabular), navy KAI + oranye sinyal sebagai satu-satunya aksen. */
+  --font: "IBM Plex Sans", Arial, "Helvetica Neue", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  /* Skala huruf — 6 ukuran + angka KPI. Jangan menulis px lepas di CSS/views: npm run check memeriksa (tools/desain/normalisasi_css.py --cek). */
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 28px;
+  --fs-kpi: clamp(24px, 1.8vw, 30px);
+  --fs-h1: var(--fs-2xl); --fs-head: var(--fs-xl); --fs-h3: var(--fs-md); --fs-title: var(--fs-lg);
+  /* Skala spasi 4-pt */
+  --sp-0: 2px; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  --pad: var(--sp-4); --gap: var(--sp-4);
+  /* Tiga radius: kontrol & lencana, kartu, panel/hero */
+  --r-sm: 4px; --r-md: 8px; --r-lg: 12px; --r-ctl: var(--r-sm);
+  /* Kartu datar bergaris rambut; bayangan hanya untuk lapisan melayang (menu, dialog) */
+  --shadow-1: none;
   --shadow-2: 0 12px 32px rgba(23, 34, 59, .16);
   --sidebar-w: 228px; --sidebar-mini: 64px;
   --topbar-h: 56px;
-  /* v3.18: satu ukuran kontrol & baris tabel untuk seluruh web app */
-  --ctl-h: 34px; --ctl-h-sm: 32px; --row-h: 40px; --head-h: 36px; --r-ctl: 9px;
-  --nav-bg: linear-gradient(180deg, #1D1B5C 0%, #252271 55%, #2B2880 100%);
-  --glass: rgba(255, 255, 255, .86);
+  --ctl-h: 32px; --ctl-h-sm: 28px; --row-h: 36px; --head-h: 32px;
+  --card-h-min: 48px;
+  --nav-bg: #1B1A55;
+  --glass: rgba(255, 255, 255, .92);
 
   --dur-fast: 150ms; --dur: 220ms; --dur-slow: 420ms;
   --ease: cubic-bezier(.2, .7, .2, 1);

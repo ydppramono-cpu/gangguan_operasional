@@ -42,7 +42,7 @@
                 <dt>Tanggal · jam</dt><dd :class="ev.drvSet.jam && 'drv'" :title="ev.drvSet.jam ? KAI.DRV_TIP : null" x-text="(ev.date ? KAI.fmt.date(ev) : 'Tanggal ' + KAI.NIL.toLowerCase()) + (ev.hm >= 0 ? ' · ' + KAI.fmt.hm(ev.hm) : ' · jam ' + KAI.NIL.toLowerCase() + (ev.jam ? ' (isian sumber: ' + ev.jam + ')' : ''))"></dd>
                 <dt>Lintas</dt><dd x-text="ev.lintas || KAI.NIL"></dd>
                 <dt>Sarana</dt><dd>
-                  <template x-for="u in ev.sarana" :key="u"><button class="link-btn" style="margin-right:8px" @click="$store.app.openUnit(u)" x-text="KAI.fmt.unit(u) + (age(u) ? ' (' + age(u) + ')' : '')"></button></template>
+                  <template x-for="u in ev.sarana" :key="u"><button class="link-btn" style="margin-right:var(--sp-2)" @click="$store.app.openUnit(u)" x-text="KAI.fmt.unit(u) + (age(u) ? ' (' + age(u) + ')' : '')"></button></template>
                   <span x-show="!ev.sarana.length" x-text="ev.saranaRaw || KAI.NIL"></span></dd>
                 <dt>Jenis KA</dt><dd x-text="ev.kaJenis ? ev.kaJenis.toLowerCase() : KAI.NIL"></dd>
                 <dt>Kategori sumber</dt><dd x-text="ev.kategori || KAI.NIL"></dd>

@@ -18,7 +18,7 @@
             <span class="delta" :class="KAI.delta(c.value, c.prev, c.small).cls" :title="'MoM vs ' + R.prevLabel"><span x-text="'MoM ' + KAI.delta(c.value, c.prev, c.small).text"></span></span>
             <span class="delta" :class="KAI.delta(c.value, c.yoy, c.small).cls" :title="'YoY vs ' + R.yoyLabel"><span x-text="'YoY ' + KAI.delta(c.value, c.yoy, c.small).text"></span></span>
           </div>
-          <div class="note" style="margin-top:6px" x-show="c.note" x-text="c.note"></div>
+          <div class="note" style="margin-top:var(--sp-2)" x-show="c.note" x-text="c.note"></div>
         </button>
       </template>
     </div>
@@ -60,7 +60,7 @@
               </template>
             </tbody>
           </table>
-          <p class="note" style="margin:10px 0 0">Merah = memburuk (naik), hijau = membaik (turun). Arahkan kursor ke persentase untuk melihat angka pembanding.</p>
+          <p class="note" style="margin:var(--sp-3) 0 0">Merah = memburuk (naik), hijau = membaik (turun). Arahkan kursor ke persentase untuk melihat angka pembanding.</p>
         </div>
         <div x-pita="'ringkasan:mom'"></div>
       </div>

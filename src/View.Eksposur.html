@@ -21,7 +21,7 @@
             <span class="delta" :class="KAI.delta(c.raw, c.prev).cls" :title="R.prevLabel" x-text="'MoM ' + KAI.delta(c.raw, c.prev).text"></span>
             <span class="delta" :class="KAI.delta(c.raw, c.yoy).cls" :title="R.yoyLabel" x-text="'YoY ' + KAI.delta(c.raw, c.yoy).text"></span>
           </div>
-          <div class="note" style="margin-top:6px" x-text="c.note"></div>
+          <div class="note" style="margin-top:var(--sp-2)" x-text="c.note"></div>
         </div>
       </template>
     </div>
@@ -113,7 +113,7 @@ document.addEventListener('alpine:init', function () {
       get paretoRows() { var D = this.D; if (!D) return this.E.bySub; return (this.pj === 'p' ? D.paretoP : this.pj === 'b' ? D.paretoB : D.paretoAll).slice(0, 15); },
       comboMonthly: function () {
         var M = this.M, f = KAI.fmt;
-        return { textStyle: { fontFamily: 'Inter, Arial' }, legend: { bottom: 0, type: 'scroll' }, grid: { left: 18, right: 18, top: 16, bottom: 58, containLabel: true },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, legend: { bottom: 0, type: 'scroll' }, grid: { left: 18, right: 18, top: 16, bottom: 58, containLabel: true },
           tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '–' : f.rp(v); } },
           xAxis: { type: 'category', data: M.yms.map(function (y) { return KAI.fmt.mon(y).replace(/ 20(\d\d)$/, " '$1"); }), name: 'Bulan', nameLocation: 'middle', nameGap: 24 },
           yAxis: { type: 'value', name: 'Rp terekspos (miliar)', nameLocation: 'middle', nameGap: 44, axisLabel: { formatter: function (v) { return String(Math.round(v / 1e8) / 10).replace('.', ','); } } },
@@ -123,7 +123,7 @@ document.addEventListener('alpine:init', function () {
       },
       comboPareto: function () {
         var P = this.paretoRows.slice(0, 10), cut = function (s) { s = String(s).replace(/^[^-]+-\s*/, ''); return s.length > 26 ? s.slice(0, 25) + '…' : s; };
-        return { textStyle: { fontFamily: 'Inter, Arial' }, legend: { bottom: 0 }, grid: { left: 46, right: 18, top: 16, bottom: 40, containLabel: true }, tooltip: { trigger: 'axis', formatter: function (ps) { var x = P[ps[0].dataIndex]; return '<b>' + x.key + '</b><br>' + ps.map(function (p) { return p.marker + p.seriesName + ': ' + String(p.value).replace('.', ',') + '%'; }).join('<br>'); } },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, legend: { bottom: 0 }, grid: { left: 46, right: 18, top: 16, bottom: 40, containLabel: true }, tooltip: { trigger: 'axis', formatter: function (ps) { var x = P[ps[0].dataIndex]; return '<b>' + x.key + '</b><br>' + ps.map(function (p) { return p.marker + p.seriesName + ': ' + String(p.value).replace('.', ',') + '%'; }).join('<br>'); } },
           xAxis: { type: 'category', data: P.map(function (x) { return cut(x.key); }), axisLabel: { interval: 0, rotate: 35, fontSize: 10 } },
           yAxis: [{ type: 'value', name: 'Porsi dari total (%)', nameLocation: 'middle', nameGap: 34 }, { type: 'value', name: 'Kumulatif Rp (%)', min: 0, max: 100, nameLocation: 'middle', nameGap: 36, splitLine: { show: false } }],
           series: [{ name: '% menit KELKA', type: 'bar', data: P.map(function (x) { return Math.round(x.mShare * 1000) / 10; }), itemStyle: { color: '#9AA3B2' } },

@@ -41,7 +41,7 @@
             <textarea class="inp mt" rows="2" placeholder="Fakta kunci* yang dinyatakan sumber (dikutip apa adanya di laporan)" x-model="draft.fakta"></textarea>
             <button class="btn sm mt" :disabled="!draft.apa || !draft.fakta" @click="addRef()">Tambah rujukan</button>
           </details>
-          <div style="display:flex;gap:10px;flex-wrap:wrap" class="mt">
+          <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap" class="mt">
             <button class="btn primary" :disabled="working" @click="run('pptx')"><svg class="i"><use href="#i-file"/></svg>PowerPoint (.pptx)</button>
             <button class="btn" :disabled="working" @click="run('pdf')"><svg class="i"><use href="#i-file"/></svg>PDF</button>
           </div>

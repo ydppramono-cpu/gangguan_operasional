@@ -17,7 +17,7 @@
         <button class="btn sm" @click="exp('csv')"><svg class="i"><use href="#i-download"/></svg>CSV</button>
         <button class="btn sm" @click="exp('xlsx')"><svg class="i"><use href="#i-download"/></svg>Excel</button>
       </div>
-      <div class="card-f" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <div class="card-f" style="display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center">
         <span><b class="num" x-text="KAI.fmt.n(rows.length)"></b> kejadian · <b class="num" x-text="KAI.fmt.n(KAIA.sum(rows, function (r) { return r.menit; }))"></b> menit</span>
         <span class="note" x-text="T.period === 'p' ? '· ' + R.label : T.period === 'ytd' ? '· ' + R.ytdP.label : '· seluruh data' + (KAIA.hoursOn(R.P) ? ' (jam ' + R.P.h0 + '–' + R.P.h1 + ')' : '')"></span>
         <button class="chip" x-show="T.ids" @click="T.ids = null; T.label = ''" title="Hapus pilihan"><span x-text="T.label || (T.ids && T.ids.length + ' kejadian terpilih')"></span><svg class="i" style="width:14px;height:14px"><use href="#i-x"/></svg></button>

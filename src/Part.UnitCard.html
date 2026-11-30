@@ -206,6 +206,29 @@
           </div>
         </div>
 
+        <!-- v3.28 Manfaat KA: finansial & non-finansial (Js.Manfaat) -->
+        <div x-show="tab === 'manfaat'">
+          <template x-if="tab === 'manfaat'">
+            <div x-data="vKaManfaat">
+              <div class="card" x-show="!o"><div class="card-b"><p class="empty" x-text="emptyMsg"></p></div></div>
+              <template x-if="o">
+                <div>
+                  <div class="mf-ctl"><select class="ctl" x-model="winId" aria-label="Periode"><template x-for="w in wins" :key="w.id"><option :value="w.id" x-text="w.label"></option></template></select>
+                    <span class="note" x-text="o.jenis === 'BARANG' ? 'KA barang dihitung per nama KA (' + o.nama + ': ' + (o.nos.join(', ') || 'nomor tidak tercatat') + ')' : ''"></span></div>
+                  <div class="mf-split mt-s">
+                    <section class="card mf-col"><div class="card-h"><div><h3>Manfaat finansial</h3><p>Tab <span x-text="o.jenis === 'BARANG' ? 'Freight' : 'Passenger'"></span> · turunan dihitung dari hari jalan program operasi</p></div></div>
+                      <div class="card-b"><dl class="mf-dl"><template x-for="f in fin" :key="f[0]"><div><dt x-text="f[0]"></dt><dd x-text="f[1]"></dd><small x-text="f[2] || ''"></small></div></template></dl></div></section>
+                    <section class="card mf-col"><div class="card-h"><div><h3>Manfaat non-finansial</h3><p>Layanan yang diberikan KA ini kepada pengguna dan jaringan</p></div></div>
+                      <div class="card-b"><dl class="mf-dl"><template x-for="f in non" :key="f[0]"><div><dt x-text="f[0]"></dt><dd x-text="f[1]"></dd><small x-text="f[2] || ''"></small></div></template></dl></div></section>
+                  </div>
+                  <div class="card mt"><div class="card-h"><div><h3>Per bulan</h3><p x-text="(o.jenis === 'BARANG' ? 'Batang = pendapatan · garis = ton' : 'Batang = pendapatan · garis = penumpang') + ' · bulan tanpa baris data dibiarkan kosong'"></p></div></div>
+                    <div class="card-b fill"><div class="chart" x-chart="monthOpt()"></div></div></div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+
         <!-- Program operasi KA 2026: Jalan/Batal per hari (Laporan KA Jalan/Batal), km & frekuensi, kejadian pada hari batal -->
         <div x-show="tab === 'program'">
           <template x-if="tab === 'program'">
@@ -240,7 +263,7 @@
               <div class="card-h"><div><h3 x-text="M.sched.title"></h3><p x-text="M.sched.sub"></p></div>
                 <div class="spacer"></div>
                 <div class="seg" x-show="M.sched.roles"><button :aria-pressed="role === ''" @click="role = ''">Semua</button><button :aria-pressed="role === 'berangkat'" @click="role = 'berangkat'">Berangkat</button><button :aria-pressed="role === 'datang'" @click="role = 'datang'">Datang</button><button :aria-pressed="role === 'berhenti'" @click="role = 'berhenti'">Berhenti</button><button :aria-pressed="role === 'langsung'" @click="role = 'langsung'">Langsung</button></div>
-                <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" x-model="regOnly"> Reguler saja</label>
+                <label class="note" style="display:flex;gap:var(--sp-2);align-items:center"><input type="checkbox" x-model="regOnly"> Reguler saja</label>
                 <button class="btn sm" @click="expSched()">Excel</button>
               </div>
               <div class="card-b"><div x-table="schedTable" @row-click="$store.app.open('ka', $event.detail.no)"></div></div>

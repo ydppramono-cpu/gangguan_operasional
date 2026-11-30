@@ -57,7 +57,7 @@
                   <td class="num" x-text="u.n + '×'"></td><td class="num"><b x-text="KAI.fmt.n(u.menit)"></b></td>
                   <td class="num"><span :class="(S.U[u.unit] || {}).age > R.cfg.ageWarn && 'badge bad'" x-text="KAI.fmt.age((S.U[u.unit] || {}).age)"></span></td>
                   <td><span class="st" :class="stCls((S.U[u.unit] || {}).status)" x-text="healthTxt(S.U[u.unit])"></span></td>
-                  <td style="font-size:12.5px" x-text="u.events.map(function (e) { return KAI.fmt.monOnly(e.ym) + ': ' + (e.sub || '').replace(/^[^-]+-\s*/, '') + ' (' + KAI.fmt.n(e.menit) + ')'; }).join(' · ')"></td>
+                  <td style="font-size:var(--fs-xs)" x-text="u.events.map(function (e) { return KAI.fmt.monOnly(e.ym) + ': ' + (e.sub || '').replace(/^[^-]+-\s*/, '') + ' (' + KAI.fmt.n(e.menit) + ')'; }).join(' · ')"></td>
                 </tr></template>
               </tbody></table><div class="empty" x-show="!repeat.length">Tidak ada unit berulang untuk jenis ini.</div></div>
               <div x-pita="'sarana:berulang'"></div>
@@ -187,7 +187,7 @@ document.addEventListener('alpine:init', function () {
       /** Treemap komponen: proporsi menit langsung terlihat (menggantikan tabel batang). */
       compTree: function () {
         var C = this.comp.filter(function (c) { return c.v > 0; }), T = KAIA.sum(C, function (c) { return c.v; }) || 1, pal = ['#252271', '#275BC0', '#0F766E', '#E0861A', '#B45309', '#7C3AED', '#64748B', '#C0392B'];
-        return { textStyle: { fontFamily: 'Inter, Arial' }, tooltip: { formatter: function (p) { return '<b>' + p.name + '</b><br>' + KAI.fmt.n(p.value) + ' menit · ' + KAI.fmt.d1(p.value / T * 100) + '%'; } },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, tooltip: { formatter: function (p) { return '<b>' + p.name + '</b><br>' + KAI.fmt.n(p.value) + ' menit · ' + KAI.fmt.d1(p.value / T * 100) + '%'; } },
           series: [{ type: 'treemap', roam: false, nodeClick: false, breadcrumb: { show: false }, left: 0, right: 0, top: 0, bottom: 0, itemStyle: { borderColor: '#fff', borderWidth: 2, gapWidth: 2 },
             label: { show: true, formatter: function (p) { return p.name + '\n' + KAI.fmt.n(p.value) + ' menit · ' + KAI.fmt.d1(p.value / T * 100) + '%'; }, fontSize: 12, lineHeight: 16, color: '#fff' },
             data: C.map(function (c, i) { return { name: c.label, value: c.v, itemStyle: { color: pal[i % pal.length] } }; }) }] };
@@ -201,7 +201,7 @@ document.addEventListener('alpine:init', function () {
       scoreCls: function (v) { return v == null ? '' : v >= 85 ? 'ok' : v >= 70 ? 'mid' : 'low'; },
       stCls: function (s) { return /HEALTHY/.test(s || '') ? 'ok' : /MONITOR/.test(s || '') ? 'mid' : /DECLINING|POOR|CRITICAL/.test(s || '') ? 'low' : ''; },
       healthTxt: function (u) { return !u ? '–' : u.health == null ? 'RHI tidak tercatat' : KAI.fmt.d1(u.health) + ' · ' + KAI.fmt.st(u.status); },
-      base: function () { return { textStyle: { fontFamily: 'Inter, Arial' }, tooltip: { trigger: 'axis' }, legend: { bottom: 0 }, grid: { left: 14, right: 18, top: 24, bottom: 44, containLabel: true } }; },
+      base: function () { return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, tooltip: { trigger: 'axis' }, legend: { bottom: 0 }, grid: { left: 14, right: 18, top: 24, bottom: 44, containLabel: true } }; },
       comboMonthly: function () {
         var R = this.R, S = this.S, k = this.kind, yms = R.trend.yms, rec = this.$store.app.scoped().filter(function (r) { return S.kindOfEvent(r) === k; });
         var n = yms.map(function (y) { return rec.filter(function (r) { return r.ym === y; }).length; }), m = yms.map(function (y, i) { var l = rec.filter(function (r) { return r.ym === y; }); return l.length ? Math.round(KAIA.sum(l, function (r) { return r.menit; }) / l.length * 10) / 10 : null; });
@@ -346,7 +346,7 @@ document.addEventListener('alpine:init', function () {
           return P.priSort(a, b);
         });
       },
-      base: function () { return { textStyle: { fontFamily: 'Inter, Arial' }, tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 12, right: 18, top: 34, bottom: 34, containLabel: true } }; },
+      base: function () { return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 12, right: 18, top: 34, bottom: 34, containLabel: true } }; },
       comboPra: function () {
         var P = this.P, list = this.byUpt ? this.uptHi : P.regions, cats = list.map(function (x) { return this.byUpt ? x.id + ' ' + x.code : x.w; }, this);
         return Object.assign(this.base(), {
@@ -358,7 +358,7 @@ document.addEventListener('alpine:init', function () {
       },
       quadPra: function () {
         var P = this.P, U = this.uptHi;
-        return { textStyle: { fontFamily: 'Inter, Arial' }, grid: { left: 12, right: 24, top: 34, bottom: 34, containLabel: true }, legend: { top: 0 },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, grid: { left: 12, right: 24, top: 34, bottom: 34, containLabel: true }, legend: { top: 0 },
           tooltip: { formatter: function (p) { var u = p.data.u; return '<b>' + u.id + ' ' + u.code + '</b> · ' + u.w + '<br>THI ' + KAI.fmt.d1(u.hi) + ' (' + u.grade + ')<br>Gangguan: ' + u.g6.n + ' kejadian · ' + KAI.fmt.n(u.g6.menit) + ' menit<br>WKP melebihi program: ' + u.wkp6.over + '<br>Terendah: ' + (u.low ? u.low.label + ' ' + KAI.fmt.d1(u.low.v) : '–') + '<br>Prioritas: ' + (u.pri || '—'); } },
           xAxis: { type: 'value', min: 40, max: 100, name: 'THI →', nameLocation: 'middle', nameGap: 26 }, yAxis: { type: 'value', name: 'Gangguan prasarana (kejadian)', nameLocation: 'middle', nameGap: 34, minInterval: 1 },
           series: ['P1', 'P2', 'P3', 'P4', ''].map(function (k, i) { return { name: k || 'Lainnya', type: 'scatter', data: U.filter(function (u) { return u.pri === k; }).map(function (u) { return { value: [u.hi, u.g6.n], u: u }; }), symbolSize: 9, itemStyle: { color: PC[k], opacity: 0.85 },
@@ -514,7 +514,7 @@ document.addEventListener('alpine:init', function () {
         if (!a) return { title: { text: 'RHI harian tidak tersedia', left: 'center', top: 'middle', textStyle: { fontSize: 13, color: '#6B7A90' } } };
         var hs = String(a[0]).split(','), t0 = Date.parse(G.from + 'T00:00:00Z'), days = hs.map(function (v, i) { return new Date(t0 + i * 864e5).toISOString().slice(0, 10); });
         var ev = {}; u.events.forEach(function (r) { if (r.date) ev[r.date] = (ev[r.date] || 0) + r.menit; });
-        return { textStyle: { fontFamily: 'Inter, Arial' }, tooltip: { trigger: 'axis' }, legend: { bottom: 0 }, grid: { left: 14, right: 24, top: 36, bottom: 44, containLabel: true },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, tooltip: { trigger: 'axis' }, legend: { bottom: 0 }, grid: { left: 14, right: 24, top: 36, bottom: 44, containLabel: true },
           xAxis: { type: 'category', data: days.map(function (d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }), name: 'Tanggal', nameLocation: 'middle', nameGap: 26 },
           yAxis: [{ type: 'value', name: 'Healthy index', min: 50, max: 100, nameLocation: 'end', nameGap: 10, nameTextStyle: { align: 'left' } }, { type: 'value', name: 'Menit', nameLocation: 'end', nameGap: 10, nameTextStyle: { align: 'right' }, splitLine: { show: false } }],
           series: [{ name: 'Healthy index (RHI)', type: 'line', data: hs.map(function (v) { return v === '' ? null : Number(v) / 100; }), itemStyle: { color: '#17223B' }, showSymbol: false,

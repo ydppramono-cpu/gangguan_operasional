@@ -1,0 +1,237 @@
+<!-- View.Manfaat — Manfaat per KA (nomor & nama): finansial (pendapatan, Rp per perjalanan, Rp per KA-km, Rp per ton) dan
+     non-finansial (penumpang, porsi kelas ekonomi, ton & komoditas, KA-km, perjalanan jalan/batal, stasiun berhenti, gangguan).
+     Mesin: Js.Manfaat (murni). Rp terekspos gangguan = perkiraan dari mesin Pendapatan Terekspos. -->
+<template x-if="$store.app.route === 'manfaat' && $store.app.coreReady">
+  <section class="view" x-data="vManfaat">
+    <template x-if="!$store.app.refReady"><div class="card"><div class="card-b"><div class="skel" style="height:var(--sp-7)"></div><p class="note">Data pendapatan & referensi KA sedang dimuat…</p></div></div></template>
+    <template x-if="$store.app.refReady && !wins.length"><div class="card"><div class="card-b"><p class="empty">Tab Passenger dan Freight belum terbaca, sehingga manfaat per KA belum bisa dihitung. Periksa sinkron data pendapatan.</p></div></div></template>
+    <template x-if="$store.app.refReady && wins.length">
+      <div>
+        <div class="headline">
+          <div style="flex:1">
+            <h2 x-text="headline"></h2>
+            <p x-text="win.label + ' · sumber tab ' + (jenis === 'P' ? 'Passenger' : 'Freight') + ', program operasi 2026, GAPEKA, Gangguan_Induk'"></p>
+          </div>
+        </div>
+
+        <div class="mf-ctl">
+          <div class="seg" role="group" aria-label="Jenis KA"><button :aria-pressed="jenis === 'P'" @click="jenis = 'P'">KA penumpang</button><button :aria-pressed="jenis === 'B'" @click="jenis = 'B'">KA barang</button></div>
+          <div class="seg" role="group" aria-label="Pulau" x-show="hasPulau"><button :aria-pressed="pulau === ''" @click="pulau = ''">Semua</button><button :aria-pressed="pulau === 'Jawa'" @click="pulau = 'Jawa'">Jawa</button><button :aria-pressed="pulau === 'Sumatera'" @click="pulau = 'Sumatera'">Sumatera</button></div>
+          <select class="ctl" x-model="winId" aria-label="Periode"><template x-for="w in wins" :key="w.id"><option :value="w.id" x-text="w.label"></option></template></select>
+          <input class="ctl mf-q" type="search" x-model.debounce.250ms="q" placeholder="Cari nomor atau nama KA" aria-label="Cari nomor atau nama KA">
+        </div>
+
+        <div class="kpis mt">
+          <template x-for="c in cards" :key="c.l"><div class="kpi" :style="'--kpi-c:' + c.c"><span x-text="c.l"></span><b x-text="c.v"></b><em x-text="c.n"></em></div></template>
+        </div>
+
+        <div class="grid g-2 mt">
+          <div class="card">
+            <div class="card-h"><div><h3>Nilai layanan vs gangguan</h3><p x-text="jenis === 'P' ? 'Sumbu mendatar = pendapatan per perjalanan · tegak = menit gangguan per 100 perjalanan · besar titik = penumpang · klik titik untuk profil KA' : 'Sumbu mendatar = pendapatan per perjalanan · tegak = menit gangguan per 100 perjalanan · besar titik = ton · klik titik untuk profil KA'"></p></div></div>
+            <div class="card-b fill"><div class="chart tall" x-chart="scatterOpt()" @chart-click="pickPoint($event.detail)"></div>
+              <p class="note" x-text="scatterNote"></p></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><div><h3 x-text="'15 KA dengan pendapatan terbesar'"></h3><p x-text="'Porsi dalam pendapatan KA ' + (jenis === 'P' ? 'penumpang' : 'barang') + ' yang tercatat · klik batang untuk profil KA'"></p></div></div>
+            <div class="card-b fill"><div class="chart tall" x-chart="topOpt()" @chart-click="pickTop($event.detail)"></div></div>
+          </div>
+        </div>
+
+        <div class="card mt">
+          <div class="card-h"><div><h3>Manfaat per KA</h3><p x-text="KAI.fmt.n(rows.length) + ' KA · klik baris untuk profil KA (tab Manfaat) · kolom bertanda – = penyebut tidak tercatat'"></p></div>
+</div>
+          <div class="card-b"><div x-table="spec" @row-click="openKa($event.detail)"></div>
+            <details class="mf-def mt-s"><summary>Cara menghitung</summary><ul>
+              <li><b>Pendapatan</b>: jumlah kolom pendapatan tab <span x-text="jenis === 'P' ? 'Passenger (per nomor KA)' : 'Freight (per nama KA; baris tanpa nama KA tidak dapat diatribusikan)'"></span> dalam periode.</li>
+              <li><b>Rp per perjalanan</b>: pendapatan bulan yang hari jalannya tercatat di Laporan KA Jalan/Batal 2026 ÷ hari jalan bulan itu. Bulan tanpa catatan hari jalan tidak dipakai (kolom "Bulan ber-hari-jalan").</li>
+              <li><b>Rp per KA-km</b>: Rp per perjalanan ÷ km per perjalanan (Laporan Frekuensi KA 2026; cadangan: jarak LIST KA).</li>
+              <li><b>Perjalanan</b>: hari jalan nomor KA (termasuk nomor pengganti bernama sama, mis. 1 → 1B) menurut Laporan KA Jalan/Batal 2026. Angka batal di Laporan Frekuensi tidak dipakai karena nomor utama tercatat batal saat nomor penggantinya berjalan.</li>
+              <li><b>Menit per 100 perjalanan</b>: menit kelambatan Gangguan_Induk ÷ hari jalan × 100 (bulan ber-hari-jalan).</li>
+              <li><b>Rp terekspos</b>: perkiraan mesin Pendapatan Terekspos (menit × rate pendapatan per jam) — bukan kerugian akuntansi.</li>
+            </ul></details>
+          </div>
+        </div>
+      </div>
+    </template>
+  </section>
+</template>
+<script>
+document.addEventListener('alpine:init', function () {
+  var memo = { k: '', v: null };
+  /** Hasil Js.Manfaat untuk satu jendela (dipakai halaman ini dan tab Manfaat di profil KA). */
+  KAI.manfaatData = function (winId) {
+    var app = Alpine.store('app'), R = KAI.data.ref; if (!R || !app.refReady) return null;
+    var today = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 7);   // bulan berjalan (belum lengkap) tidak dipakai
+    var wins = KAIManfaat.windows(R.pend, today), w = wins.filter(function (x) { return x.id === winId; })[0] || wins[0];
+    if (!w) return null;
+    var k = app.ver + '|' + w.id + '|' + (KAI.data.all || []).length;
+    if (memo.k !== k) {
+      var E = KAI.data.rar;
+      memo = { k: k, v: KAIManfaat.build(R, KAI.data.all || [], w, E && E.rarOf ? function (r) { return E.rarOf(r); } : null) };
+      memo.v.wins = wins; memo.v.winObj = w;
+    }
+    return memo.v;
+  };
+  var NIL = function (v, f) { return v == null ? '–' : f(v); };
+  var RP = function (c) { return NIL(c.getValue(), KAI.fmt.rp); };
+  var N0 = function (c) { return NIL(c.getValue(), KAI.fmt.n); };
+  var PCT = function (c) { return NIL(c.getValue(), function (v) { return KAI.fmt.d1(v * 100) + '%'; }); };
+  var D1 = function (c) { return NIL(c.getValue(), KAI.fmt.d1); };
+  var BOLD = function (c) { return '<b>' + KAITable.esc(c.getValue()) + '</b>'; };
+
+  /** Tab Manfaat di profil KA (Part.UnitCard). M = model profil (M.kaInfo). */
+  Alpine.data('vKaManfaat', function () {
+    return {
+      winId: 'r12',
+      get D() { return KAI.manfaatData(this.winId); },
+      get wins() { var D = this.D; return D ? D.wins : []; },
+      get o() {
+        var D = this.D, I = this.M && this.M.kaInfo; if (!D || !I) return null;
+        var x = KAIManfaat.find(D, I.no, I.nama);
+        if (!x) (I.nos || []).some(function (n) { x = KAIManfaat.find(D, n, ''); return !!x; });
+        return x;
+      },
+      get emptyMsg() {
+        var I = this.M && this.M.kaInfo; if (!this.D) return 'Data pendapatan belum termuat.';
+        return 'KA ' + (I ? I.no + ' ' + I.nama : '') + ' tidak tercatat di tab ' + (I && /BARANG/i.test(I.jenis) ? 'Freight (dicari menurut nama KA)' : 'Passenger') + ' pada periode ini, sehingga manfaatnya belum dapat dihitung.';
+      },
+      get fin() {
+        var o = this.o, B = o.jenis === 'BARANG', rp = KAI.fmt.rp, nil = 'tidak tercatat';
+        var out = [['Pendapatan', rp(o.rev), (o.share != null ? KAI.fmt.d1(o.share * 100) + '% dari pendapatan KA ' + (B ? 'barang' : 'penumpang') + ' tercatat' : '')],
+          ['Pendapatan per perjalanan', o.perTrip != null ? rp(o.perTrip) : nil, o.perTrip != null ? KAI.fmt.n(o.trips) + ' perjalanan pada ' + o.cover.split('/')[0] + ' dari ' + o.cover.split('/')[1] + ' bulan' : 'hari jalan tidak tercatat di program operasi'],
+          ['Pendapatan per KA-km', o.perKaKm != null ? rp(o.perKaKm) : nil, o.km ? KAI.fmt.d1(o.km) + ' km per perjalanan (' + o.kmSrc + ')' : 'km tidak tercatat']];
+        if (B) out.push(['Pendapatan per ton', o.rpPerTon != null ? rp(o.rpPerTon) : nil, '']);
+        out.push(['Pendapatan terekspos gangguan', o.gRp != null ? rp(o.gRp) : 'tidak tersedia', 'perkiraan · ' + KAI.fmt.n(o.gN) + ' kejadian, ' + KAI.fmt.n(o.gMenit) + ' menit']);
+        return out;
+      },
+      get non() {
+        var o = this.o, B = o.jenis === 'BARANG', nil = 'tidak tercatat', out = [];
+        if (!B) {
+          out.push(['Penumpang terangkut', KAI.fmt.n(o.pax), o.paxPerTrip != null ? KAI.fmt.n(o.paxPerTrip) + ' per perjalanan' : '']);
+          out.push(['Komposisi kelas', o.pax ? KAI.fmt.d1(o.eko / o.pax * 100) + '% ekonomi' : nil, o.pax ? KAI.fmt.d1(o.bis / o.pax * 100) + '% bisnis · ' + KAI.fmt.d1(o.eks / o.pax * 100) + '% eksekutif' : '']);
+          out.push(['Stasiun dilayani', o.stops != null ? KAI.fmt.n(o.stops) + ' stasiun' : nil, o.stops != null ? 'berhenti menurut Daftar Waktu GAPEKA' : '']);
+        } else {
+          out.push(['Barang terangkut', KAI.fmt.n(o.ton) + ' ton', o.komList.length ? o.komList.slice(0, 3).join(', ') : '']);
+        }
+        out.push(['Produksi KA-km', o.kaKm != null ? KAI.fmt.n(o.kaKm) : nil, 'hari jalan × km per perjalanan']);
+        out.push(['Perjalanan dijalankan', o.trips ? KAI.fmt.n(o.trips) : nil, o.trips ? 'hari jalan pada ' + o.cover.split('/')[0] + ' bulan tercatat (Laporan KA Jalan/Batal 2026)' : '']);
+        out.push(['Gangguan per 100 perjalanan', o.menitPer100 != null ? KAI.fmt.d1(o.menitPer100) + ' menit' : nil, KAI.fmt.n(o.gN) + ' kejadian dalam periode']);
+        return out;
+      },
+      monthOpt: function () {
+        var o = this.o, D = this.D; if (!o || !D) return null;
+        var B = o.jenis === 'BARANG', sec = B ? o.sparkTon : o.sparkPax;
+        return {
+          legend: {}, tooltip: { trigger: 'axis' },
+          xAxis: { type: 'category', data: D.months.map(KAI.fmt.mon) },
+          yAxis: [{ type: 'value', name: 'Pendapatan (Rp juta)', axisLabel: { formatter: function (v) { return KAI.fmt.n(v / 1e6); } } }, { type: 'value', name: B ? 'Ton' : 'Penumpang', splitLine: { show: false } }],
+          series: [{ name: 'Pendapatan', type: 'bar', barMaxWidth: 22, color: '#252271', data: o.spark, tooltip: { valueFormatter: KAI.fmt.rp } },
+            { name: B ? 'Ton' : 'Penumpang', type: 'line', yAxisIndex: 1, color: '#F06A25', showSymbol: true, data: sec }]
+        };
+      }
+    };
+  });
+
+  Alpine.data('vManfaat', function () {
+    return {
+      jenis: 'P', pulau: '', winId: 'r12', q: '',
+      get D() { return KAI.manfaatData(this.winId); },
+      get wins() { var D = this.D; return D ? D.wins : []; },
+      get win() { var D = this.D; return D ? D.winObj : { label: '' }; },
+      get hasPulau() { var D = this.D; return !!D && D.P.concat(D.B).some(function (o) { return o.pulau; }); },
+      get all() { var D = this.D; return D ? (this.jenis === 'P' ? D.P : D.B) : []; },
+      get rows() {
+        var p = this.pulau, q = KAIManfaat.norm(this.q);
+        return this.all.filter(function (o) { return (!p || o.pulau === p) && (!q || KAIManfaat.norm(o.no + ' ' + o.nama + ' ' + o.nos.join(' ')).indexOf(q) >= 0); });
+      },
+      get headline() {
+        var L = this.rows, rev = KAIA.sum(L, function (o) { return o.rev; });
+        return 'Manfaat ' + KAI.fmt.n(L.length) + ' KA ' + (this.jenis === 'P' ? 'penumpang' : 'barang') + (this.pulau ? ' ' + this.pulau : '') + ': pendapatan ' + KAI.fmt.rp(rev);
+      },
+      get cards() {
+        var L = this.rows, P = this.jenis === 'P', s = function (f) { return KAIA.sum(L, f); };
+        var rev = s(function (o) { return o.rev; }), trips = s(function (o) { return o.trips; }), revHj = s(function (o) { return o.revHj; });
+        var gRp = L.filter(function (o) { return o.gRp != null; }), gMen = s(function (o) { return o.gMenit; });
+        return [
+          { l: 'Pendapatan', v: KAI.fmt.rp(rev), n: trips ? KAI.fmt.rp(revHj / trips) + ' per perjalanan (bulan ber-hari-jalan)' : 'hari jalan tidak tercatat', c: 'var(--kai-navy)' },
+          P ? { l: 'Penumpang terangkut', v: KAI.fmt.n(s(function (o) { return o.pax; })), n: KAI.fmt.d1(s(function (o) { return o.eko; }) / Math.max(1, s(function (o) { return o.pax; })) * 100) + '% kelas ekonomi', c: 'var(--c-operasional)' }
+            : { l: 'Barang terangkut', v: KAI.fmt.n(s(function (o) { return o.ton; })) + ' ton', n: rev && s(function (o) { return o.ton; }) ? KAI.fmt.rp(rev / s(function (o) { return o.ton; })) + ' per ton' : '', c: 'var(--c-operasional)' },
+          { l: 'Perjalanan dijalankan', v: trips ? KAI.fmt.n(trips) : '–', n: trips ? 'hari jalan pada bulan yang tercatat di Laporan KA Jalan/Batal' + (s(function (o) { return o.kaKm || 0; }) ? ' · ' + KAI.fmt.n(s(function (o) { return o.kaKm || 0; })) + ' KA-km' : '') : 'hari jalan tidak tercatat', c: 'var(--c-sarana)' },
+          { l: 'Gangguan pada KA ini', v: KAI.fmt.n(gMen) + ' menit', n: (gRp.length ? KAI.fmt.rp(KAIA.sum(gRp, function (o) { return o.gRp; })) + ' terekspos (perkiraan)' : 'Rp terekspos tidak tersedia'), c: 'var(--kai-orange)' }
+        ];
+      },
+      get scatterNote() {
+        var L = this.rows.filter(function (o) { return o.perTrip != null && o.menitPer100 != null; });
+        return KAI.fmt.n(L.length) + ' dari ' + KAI.fmt.n(this.rows.length) + ' KA punya hari jalan tercatat dan tampil di grafik. Garis putus = median; titik oranye = di atas kedua median (nilai tinggi dan sering terganggu: prioritas perbaikan); segitiga = di atas batas sumbu.';
+      },
+      scatterOpt: function () {
+        var P = this.jenis === 'P', L = this.rows.filter(function (o) { return o.perTrip != null && o.menitPer100 != null; });
+        if (!L.length) return null;
+        var med = function (a) { return KAIA.median(a); }, mx = med(L.map(function (o) { return o.perTrip; })), my = med(L.map(function (o) { return o.menitPer100; }));
+        var big = Math.max.apply(null, L.map(function (o) { return P ? o.pax : o.ton; }).concat([1]));
+        // Pencilan menit (mis. KA dengan sedikit perjalanan) dipotong di persentil-95 × 1,2 dan digambar segitiga; nilai asli di tooltip.
+        var ys = L.map(function (o) { return o.menitPer100; }).sort(function (a, b) { return a - b; }), p95 = ys[Math.floor((ys.length - 1) * .95)] || 1, cap = Math.max(10, Math.ceil(p95 * 1.2 / 10) * 10);
+        return {
+          __padTop: 4,
+          tooltip: { formatter: function (p) { var o = p.data.o; return '<b>' + KAI.esc((P ? 'KA ' + o.no + ' ' : '') + o.nama) + '</b><br>' + KAI.fmt.rp(o.perTrip) + ' per perjalanan<br>' + KAI.fmt.d1(o.menitPer100) + ' menit gangguan per 100 perjalanan<br>' + (P ? KAI.fmt.n(o.pax) + ' penumpang' : KAI.fmt.n(o.ton) + ' ton'); } },
+          xAxis: { type: 'log', name: 'Pendapatan per perjalanan (Rp juta)', axisLabel: { formatter: function (v) { return KAI.fmt.n(v / 1e6); } } },
+          yAxis: { type: 'value', name: 'Menit per 100 perjalanan', max: cap, axisLabel: { formatter: function (v) { return v >= cap ? '≥ ' + KAI.fmt.n(v) : KAI.fmt.n(v); } } },
+          series: [{ type: 'scatter', data: L.map(function (o) { return { value: [o.perTrip, Math.min(o.menitPer100, cap)], o: o, symbol: o.menitPer100 > cap ? 'triangle' : 'circle', symbolSize: 6 + 22 * Math.sqrt((P ? o.pax : o.ton) / big),
+            itemStyle: { color: o.perTrip >= mx && o.menitPer100 >= my ? '#F06A25' : '#252271', opacity: .75, borderColor: '#fff', borderWidth: 1 } }; }),
+            markLine: { silent: true, symbol: 'none', lineStyle: { type: 'dashed', color: '#8C95A8' }, label: { show: false }, data: [{ xAxis: mx }, { yAxis: my }] } }]
+        };
+      },
+      topOpt: function () {
+        var T = this.rows.slice(0, 15), P = this.jenis === 'P';
+        if (!T.length) return null;
+        var rev = T.slice().reverse();
+        return {
+          tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) { var o = rev[ps[0].dataIndex]; return '<b>' + KAI.esc((P ? 'KA ' + o.no + ' ' : '') + o.nama) + '</b><br>' + KAI.fmt.rp(o.rev) + (o.share != null ? ' · ' + KAI.fmt.d1(o.share * 100) + '% porsi' : ''); } },
+          xAxis: { type: 'value', name: 'Pendapatan (Rp miliar)', axisLabel: { formatter: function (v) { return KAI.fmt.n(v / 1e9); } }, splitLine: { show: false } },
+          yAxis: { type: 'category', data: rev.map(function (o) { return (P ? o.no + ' ' : '') + o.nama; }), axisLabel: { width: 170, overflow: 'truncate', color: '#17223B' } },
+          series: [{ type: 'bar', barMaxWidth: 14, data: rev.map(function (o) { return { value: o.rev, itemStyle: { color: '#252271', borderRadius: [0, 2, 2, 0] } }; }),
+            label: { show: true, position: 'right', formatter: function (p) { var o = rev[p.dataIndex]; return o.share != null ? KAI.fmt.d1(o.share * 100) + '%' : ''; }, color: '#5B6475', fontSize: 12 } }]
+        };
+      },
+      get spec() {
+        var P = this.jenis === 'P';
+        var cols = P ? [
+          { title: 'KA', field: 'no', width: 76, formatter: BOLD, sorter: 'alphanum', frozen: true },
+          { title: 'Nama KA', field: 'nama', minWidth: 150 }, { title: 'Relasi', field: 'relasi', width: 110 }, { title: 'Kelas', field: 'kelas', width: 110 },
+          { title: 'Pendapatan', field: 'rev', hozAlign: 'right', width: 130, formatter: RP }, { title: 'Porsi', field: 'share', hozAlign: 'right', width: 76, formatter: PCT },
+          { title: 'Rp per perjalanan', field: 'perTrip', hozAlign: 'right', width: 140, formatter: RP }, { title: 'Rp per KA-km', field: 'perKaKm', hozAlign: 'right', width: 116, formatter: RP },
+          { title: 'Penumpang', field: 'pax', hozAlign: 'right', width: 108, formatter: N0 }, { title: 'Penumpang per perjalanan', field: 'paxPerTrip', hozAlign: 'right', width: 120, formatter: N0 },
+          { title: 'Kelas ekonomi', field: 'ekoShare', hozAlign: 'right', width: 104, formatter: PCT },
+          { title: 'Stasiun berhenti', field: 'stops', hozAlign: 'right', width: 96, formatter: N0 }, { title: 'KA-km', field: 'kaKm', hozAlign: 'right', width: 104, formatter: N0 },
+          { title: 'Perjalanan', field: 'trips', hozAlign: 'right', width: 100, formatter: N0 },
+          { title: 'Gangguan', field: 'gN', hozAlign: 'right', width: 88, formatter: N0 }, { title: 'Menit', field: 'gMenit', hozAlign: 'right', width: 80, formatter: N0 },
+          { title: 'Menit per 100 perjalanan', field: 'menitPer100', hozAlign: 'right', width: 116, formatter: D1 },
+          { title: 'Rp terekspos (perkiraan)', field: 'gRp', hozAlign: 'right', width: 140, formatter: RP },
+          { title: 'Bulan ber-hari-jalan', field: 'cover', hozAlign: 'right', width: 112 }
+        ] : [
+          { title: 'Nama KA', field: 'nama', minWidth: 150, formatter: BOLD, frozen: true }, { title: 'Nomor KA', field: 'no', width: 130 }, { title: 'Relasi', field: 'relasi', width: 110 },
+          { title: 'Komoditas utama', field: 'komUtama', width: 130 },
+          { title: 'Pendapatan', field: 'rev', hozAlign: 'right', width: 130, formatter: RP }, { title: 'Porsi', field: 'share', hozAlign: 'right', width: 76, formatter: PCT },
+          { title: 'Ton', field: 'ton', hozAlign: 'right', width: 110, formatter: N0 }, { title: 'Rp per ton', field: 'rpPerTon', hozAlign: 'right', width: 110, formatter: RP },
+          { title: 'Rp per perjalanan', field: 'perTrip', hozAlign: 'right', width: 140, formatter: RP }, { title: 'Rp per KA-km', field: 'perKaKm', hozAlign: 'right', width: 116, formatter: RP },
+          { title: 'KA-km', field: 'kaKm', hozAlign: 'right', width: 104, formatter: N0 }, { title: 'Perjalanan', field: 'trips', hozAlign: 'right', width: 100, formatter: N0 },
+          { title: 'Gangguan', field: 'gN', hozAlign: 'right', width: 88, formatter: N0 }, { title: 'Menit', field: 'gMenit', hozAlign: 'right', width: 80, formatter: N0 },
+          { title: 'Menit per 100 perjalanan', field: 'menitPer100', hozAlign: 'right', width: 116, formatter: D1 },
+          { title: 'Rp terekspos (perkiraan)', field: 'gRp', hozAlign: 'right', width: 140, formatter: RP },
+          { title: 'Bulan ber-hari-jalan', field: 'cover', hozAlign: 'right', width: 112 }
+        ];
+        return { id: 'manfaat-' + this.jenis, index: 'key', data: this.rows, columns: cols, pageSize: 25, initialSort: [{ column: 'rev', dir: 'desc' }] };
+      },
+      openKa: function (o) {
+        o = o && o.key ? this.all.filter(function (x) { return x.key === o.key; })[0] || o : o; if (!o) return;
+        var no = o.nos && o.nos.length ? o.nos[0] : o.no, R = KAI.data.ref, n = KAIManfaat.norm(no);
+        if (no && R && (R.ka[n] || (R.kaLeg && R.kaLeg[n]) || R.tt[n])) { KAI._profTab = 'manfaat'; this.$store.app.open('ka', no); }
+        else if (o.gIds && o.gIds.length) this.$store.app.go('telusuri', { ids: o.gIds, label: 'Manfaat KA · ' + o.nama, period: 'all' });
+        else this.$store.app.say((o.nama || no) + ' tidak ada di LIST KA/Daftar Waktu, sehingga profil KA tidak tersedia.');
+      },
+      pickPoint: function (p) { if (p && p.data && p.data.o) this.openKa(p.data.o); },
+      pickTop: function (p) { var T = this.rows.slice(0, 15).reverse(); if (p && T[p.dataIndex]) this.openKa(T[p.dataIndex]); }
+    };
+  });
+});
+</script>

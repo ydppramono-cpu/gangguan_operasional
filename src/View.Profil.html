@@ -229,6 +229,7 @@ document.addEventListener('alpine:init', function () {
       pred = function (r) { return !!nos[norm(r.ka)]; };
       M.kaNos = String(k.no).split('-').map(norm).filter(Boolean).slice(0, 2);
       if (R.prog && !R.prog.error) M.tabs.push({ id: 'program', label: 'Program operasi 2026' });
+      if (R.pend && !R.pend.error) { M.tabs.push({ id: 'manfaat', label: 'Manfaat' }); M.kaInfo = { no: k.no, nama: k.nama, jenis: k.jenis, nos: Object.keys(nos) }; }
       var incBySt = {}; all.forEach(function (r) { if (r.stCode) incBySt[r.stCode] = (incBySt[r.stCode] || 0) + 1; });
       var trips = legs.length ? legs : KI.inferred ? [KI.inferred] : [];
       trips.forEach(function (tr) {
@@ -244,7 +245,7 @@ document.addEventListener('alpine:init', function () {
       var multi = trips.length > 1;
       M.lists.push({ id: 'rute', title: 'Rute ' + M.title, sub: '', rows: M.route.map(function (x, i) { return Object.assign({ no: i + 1 }, x); }), sort: 'no', pageSize: 50,
         cols: [{ title: 'No', field: 'no', width: 60, hozAlign: 'right' }].concat(multi ? [{ title: 'Perjalanan', field: 'leg', width: 104 }] : []).concat([
-          { title: 'Stasiun', field: 'name', minWidth: 170, formatter: function (c) { var d = c.getData(); return '<b>' + KAITable.esc(c.getValue()) + '</b><span class="muted" style="margin-left:8px">' + d.code + '</span>'; } },
+          { title: 'Stasiun', field: 'name', minWidth: 170, formatter: function (c) { var d = c.getData(); return '<b>' + KAITable.esc(c.getValue()) + '</b><span class="muted" style="margin-left:var(--sp-2)">' + d.code + '</span>'; } },
           { title: 'Datang', field: 'datang', width: 84 }, { title: 'Berangkat / lewat', field: 'berangkat', width: 128 },
           { title: 'Peran', field: 'peran', width: 108, formatter: function (c) { var v = c.getValue(); return '<span class="badge' + (/Berangkat|Datang/.test(v) ? ' good' : '') + '">' + v + '</span>'; } },
           { title: 'Keterangan', field: 'ket', width: 120 }, { title: 'Km', field: 'km', hozAlign: 'right', width: 76, formatter: D1 },
@@ -410,7 +411,7 @@ document.addEventListener('alpine:init', function () {
         Object.keys(D).forEach(function (day) { var y = yms.indexOf(day.slice(0, 7)), i = Number(day.slice(8, 10)) - 1; if (y < 0) return; data.push([i, y, D[day]]); if (ev[day]) marks.push([i, y, ev[day].n, ev[day].m]); });
         var days = []; for (var i = 1; i <= 31; i++) days.push(String(i));
         var L = ['Tidak berprogram', 'Batal', 'Jalan'];
-        return { textStyle: { fontFamily: 'Inter, Arial' }, grid: { left: 8, right: 12, top: 8, bottom: 52, containLabel: true },
+        return { textStyle: { fontFamily: '"IBM Plex Sans", Arial' }, grid: { left: 8, right: 12, top: 8, bottom: 52, containLabel: true },
           tooltip: { formatter: function (p) { var ym = yms[p.data[1]], d = ym + '-' + ('0' + (p.data[0] + 1)).slice(-2), pr = cetak && d > cetak ? ' (program)' : '';
             return KAI.fmt.day(d) + '<br>' + (p.seriesType === 'scatter' ? '<b>' + p.data[2] + ' kejadian</b> · ' + KAI.fmt.n(p.data[3]) + ' menit' : '<b>' + L[p.data[2]] + '</b>' + pr); } },
           xAxis: { type: 'category', data: days, splitArea: { show: false }, axisTick: { show: false }, name: 'Tanggal', nameLocation: 'middle', nameGap: 24 },
@@ -427,7 +428,11 @@ document.addEventListener('alpine:init', function () {
       tab: 'riwayat', basis: '12', hist: 'all', role: '', regOnly: true, insOpen: false,
       // v3.19 saring silang: klik bulan / jam / kelas / jenis di satu grafik → grafik lain & tabel riwayat ikut tersaring.
       xf: { ym: '', h: -1, kelas: '', jenis: '' },
-      init: function () { var self = this; this.$watch('$store.app.params', function () { self.tab = 'riwayat'; self.role = ''; self.hist = 'all'; self.insOpen = false; self.xf = { ym: '', h: -1, kelas: '', jenis: '' }; }); },
+      init: function () {
+        var self = this, want = function () { var t = KAI._profTab || 'riwayat'; KAI._profTab = ''; return t; };
+        self.tab = want();   // v3.28: halaman Manfaat per KA membuka profil langsung di tab Manfaat
+        this.$watch('$store.app.params', function () { self.tab = want(); self.role = ''; self.hist = 'all'; self.insOpen = false; self.xf = { ym: '', h: -1, kelas: '', jenis: '' }; });
+      },
       xOf: function (skip) {
         var M = this.M, f = this.xf; if (!M.ok) return [];
         var ids = null;
