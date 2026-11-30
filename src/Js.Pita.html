@@ -35,11 +35,29 @@ window.KAIPita = (function () {
     if (app.route !== route) app.go(route);
     setTimeout(function () { focus(16); }, 120);
   }
+  /* ---------- v3.27 temuan dinamis: fokus dari klik / legenda / zoom grafik di kartu yang sama ---------- */
+  function monLabels(ym) { var m = KAI.fmt.mon(ym), b = KAI.fmt.monOnly(ym); return [m, b + " '" + ym.slice(2, 4), b + ' ' + ym.slice(0, 4), ym]; }
+  function catPred(name, series) {
+    name = String(name == null ? '' : name).trim(); series = String(series || '');
+    var CL = window.KAIChart && KAIChart.CLASS_LABEL;
+    if (CL) for (var k in CL) { var lb = CL[k]; if (series === lb || name === lb || name === lb.split(',')[0]) return { label: 'kelas ' + lb.split(',')[0].toLowerCase(), f: function (r) { return r.kelas === k; }, base: 'L' }; }
+    if (/^(Daop|Divre) \d+$/.test(name)) return { label: name, f: function (r) { return r.wilayah === name; }, base: 'L' };
+    var h = /^(\d{1,2})(:00)?$/.exec(name); if (h && +h[1] < 24) { var hh = +h[1]; return { label: 'jam ' + (hh < 10 ? '0' : '') + hh + ':00–' + (hh < 10 ? '0' : '') + hh + ':59', f: function (r) { return r.hm >= 0 && Math.floor(r.hm / 60) === hh; }, base: 'L' }; }
+    if (/^\d{4}-\d{2}$|^[A-Z][a-z]{2} ('?\d{2}|\d{4})$/.test(name)) return { label: name, f: function (r) { return monLabels(r.ym).indexOf(name) >= 0; }, base: 'all' };
+    if (name.length >= 3) { var nm = name.replace(/…$/, '').toLowerCase(); return { label: name, f: function (r) { return String(r.sub || '').toLowerCase().indexOf(nm) >= 0 || String(r.lokasi || '').toLowerCase() === nm || String(r.ka || '') === name.split(' ')[0]; }, base: 'L' }; }
+    return null;
+  }
+  function analyzeFocus(fx) {
+    var app = Alpine.store('app'), R = app.R; if (!R) return null;
+    var base = fx.base === 'all' ? app.scoped() : R.L, L = base.filter(fx.f); if (!L.length) return null;
+    var IB = KAIInsight.analyze({ L: L, cfg: R.cfg, R: app.refReady ? KAI.data.ref : null, inv: app.refReady ? KAIRef.crossingInventory(KAI.data.ref, L, R.cfg) : null, kind: 'global' });
+    return { label: fx.label, n: L.length, menit: KAIA.sum(L, function (r) { return r.menit; }), ids: L.map(function (r) { return r.id; }), IB: IB };
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   document.addEventListener('alpine:init', function () {
     Alpine.directive('pita', function (el, d, u) {
-      var key = u.evaluateLater(d.expression), open = false, sel = null, K = '';
+      var key = u.evaluateLater(d.expression), open = false, sel = null, K = '', focus = null;
       el.classList.add('pita');
       function card() { return el.closest('.card') || el.parentElement; }
       function highlight(f) {
@@ -51,11 +69,29 @@ window.KAIPita = (function () {
           inst.dispatchAction({ type: 'downplay' }); inst.dispatchAction(Object.assign({ type: 'highlight' }, f.hl));
         });
       }
+      function setFocus(fx) { focus = fx ? analyzeFocus(fx) : null; if (fx && !focus) return; open = !!focus || open; sel = null; render(); }
+      setTimeout(function () {
+        var c = card(); if (!c) return;
+        c.addEventListener('chart-click', function (e) { var p = e.detail || {}; setFocus(catPred(p.name, p.seriesName)); });
+        c.addEventListener('chart-legend', function (e) {
+          var S = e.detail.selected || {}, CL = window.KAIChart && KAIChart.CLASS_LABEL, off = {}, offL = [];
+          if (CL) Object.keys(CL).forEach(function (k) { if (S[CL[k]] === false) { off[k] = 1; offL.push(CL[k].split(',')[0].toLowerCase()); } });
+          setFocus(offL.length ? { label: 'tanpa ' + offL.join(', '), f: function (r) { return !off[r.kelas]; }, base: 'L' } : null);
+        });
+        c.addEventListener('chart-zoom', function (e) {
+          var cats = e.detail.cats || []; if (e.detail.all || !cats.length) return setFocus(null);
+          var months = cats.filter(function (x) { return /^\d{4}-\d{2}$|^[A-Z][a-z]{2} ('?\d{2}|\d{4})$/.test(x); });
+          if (months.length === cats.length) setFocus({ label: cats[0] + '–' + cats[cats.length - 1], f: function (r) { var M = monLabels(r.ym); return cats.some(function (x) { return M.indexOf(x) >= 0; }); }, base: 'all' });
+        });
+      }, 0);
       function render() {
         var IB = Alpine.store('app').R && Alpine.store('app').R.insight, L = of(IB, K);
+        if (focus) L = top(focus.IB, 4);
+        if (focus && !L.length) { el.hidden = false; el.innerHTML = '<div class="pita-fx"><span>Untuk <b>' + esc(focus.label) + '</b> (' + KAI.fmt.n(focus.n) + ' kejadian) tidak ada temuan yang menonjol.</span><button type="button" class="link-btn sm pita-x">Kembali ke semua data</button></div>'; el._L = []; return; }
         el.hidden = !L.length; if (!L.length) { el.innerHTML = ''; return; }
         var nR = L.filter(function (f) { return f.rec; }).length, worst = L.slice().sort(function (a, b) { return RANK[a.tone] - RANK[b.tone]; })[0].tone;
-        var h = '<button type="button" class="pita-h t-' + worst + '" aria-expanded="' + open + '"><svg class="i"><use href="#i-bulb"/></svg><b>Temuan ' + L.length + '</b>' +
+        var h = (focus ? '<div class="pita-fx"><span>Temuan untuk <b>' + esc(focus.label) + '</b> · ' + KAI.fmt.n(focus.n) + ' kejadian, ' + KAI.fmt.n(focus.menit) + ' menit (dari klik/legenda/zoom grafik)</span><button type="button" class="link-btn sm pita-x">Kembali ke semua data</button></div>' : '') +
+          '<button type="button" class="pita-h t-' + worst + '" aria-expanded="' + open + '"><svg class="i"><use href="#i-bulb"/></svg><b>Temuan ' + L.length + '</b>' +
           (nR ? '<span>· Tindakan ' + nR + '</span>' : '') + '<em>' + esc(L[0].head) + (L.length > 1 ? ' +' + (L.length - 1) : '') + '</em><svg class="i chev"><use href="#i-chevron"/></svg></button>';
         if (open) {
           h += '<ul class="pita-l">' + L.map(function (f) {
@@ -72,6 +108,7 @@ window.KAIPita = (function () {
       el.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;
         var f = (el._L || []).filter(function (x) { return x.id === b.dataset.id; })[0];
+        if (b.classList.contains('pita-x')) { focus = null; render(); return; }
         if (b.classList.contains('pita-h')) { open = !open; render(); return; }
         if (b.classList.contains('pita-k') && f) { Alpine.store('app').go('telusuri', { ids: f.ids, label: f.id + ' · ' + f.head, period: 'all' }); return; }
         if (b.classList.contains('pita-f') && f) { sel = sel === f.id ? null : f.id; render(); highlight(f); }

@@ -352,20 +352,45 @@
     var P = peta.stP && peta.stP[c]; if (!P) return peta.st[c] || null;
     return P[reg] || P[/^Divre/.test(reg || '') ? 'Sumatera' : 'Jawa'] || peta.st[c] || null;
   }
+  /** Potong polyline [[x,y]…] pada fraksi panjang f0..f1. */
+  function slicePoly(P, f0, f1) {
+    var L = [0]; for (var i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    var tot = L[L.length - 1] || 1, a = f0 * tot, b = f1 * tot, out = [];
+    function at(d) { for (var j = 1; j < P.length; j++) if (L[j] >= d) { var t = (d - L[j - 1]) / ((L[j] - L[j - 1]) || 1); return [P[j - 1][0] + t * (P[j][0] - P[j - 1][0]), P[j - 1][1] + t * (P[j][1] - P[j - 1][1])]; } return P[P.length - 1]; }
+    out.push(at(a)); for (var k = 1; k < P.length - 1; k++) if (L[k] > a && L[k] < b) out.push(P[k]); out.push(at(b));
+    return out;
+  }
   function corridorGeo(R, C) {
     var peta = R.peta; if (!peta) return { lines: [], gap: [] };
-    var lines = [], gap = [], bad = [];
-    C.segs.forEach(function (s) {
-      var g = peta.pg && (peta.pg[s.a + '-' + s.b] || peta.pg[s.b + '-' + s.a]);
-      if (g) lines.push({ key: s.key, coords: decode(g) });
-      else {
-        var A = stAt(peta, s.a, s.region), B = stAt(peta, s.b, s.region); if (!A || !B) return;
+    var lines = [], gap = [], bad = [], segs = C.segs, i = 0;
+    function pgOf(a, b) { return peta.pg && (peta.pg[a + '-' + b] || peta.pg[b + '-' + a]); }
+    function oriented(a, b) { var g = peta.pg[a + '-' + b]; if (g) return decode(g); var q = decode(peta.pg[b + '-' + a]); return q.reverse(); }
+    while (i < segs.length) {
+      var s = segs[i], g = pgOf(s.a, s.b);
+      if (g) { lines.push({ key: s.key, coords: decode(g) }); i++; continue; }
+      var A = stAt(peta, s.a, s.region), B = stAt(peta, s.b, s.region);
+      if (A && B) {
         // Garis lurus hanya bila jarak lurus wajar terhadap panjang petak; selebihnya koordinat diragukan (mis. nama kembar KTG/KTP) → tidak digambar.
         var dk = 111 * Math.hypot(A[0] - B[0], (A[1] - B[1]) * Math.cos(A[0] * Math.PI / 180));
-        if (dk > Math.max(15, 3 * (s.km || 0))) { bad.push({ key: s.key, a: s.a, b: s.b, km: s.km, lurus: Math.round(dk) }); return; }
-        gap.push({ key: s.key, coords: [[A[1], A[0]], [B[1], B[0]]] });
+        if (dk > Math.max(15, 3 * (s.km || 0))) bad.push({ key: s.key, a: s.a, b: s.b, km: s.km, lurus: Math.round(dk) });
+        else gap.push({ key: s.key, coords: [[A[1], A[0]], [B[1], B[0]]] });
+        i++; continue;
       }
-    });
+      // v3.27: stasiun antara tanpa koordinat (pos blok GAPEKA "POS IDR", "PBR X6", stasiun kecil) → gabungkan petak berurutan sampai stasiun
+      // berkoordinat berikutnya, ambil geometri rel OSM antara kedua ujung (atau garis lurus), lalu bagi menurut km tiap petak.
+      var j = i; while (j < segs.length && !stAt(peta, segs[j].b, segs[j].region)) j++;
+      if (!A || j >= segs.length) { i = Math.max(j, i) + 1; continue; }
+      var e = segs[j], E = stAt(peta, e.b, e.region), run = segs.slice(i, j + 1), P;
+      if (pgOf(s.a, e.b)) P = oriented(s.a, e.b);
+      else {
+        var dk2 = 111 * Math.hypot(A[0] - E[0], (A[1] - E[1]) * Math.cos(A[0] * Math.PI / 180)), km = run.reduce(function (t, x) { return t + (x.km || 0); }, 0);
+        if (dk2 > Math.max(15, 3 * km)) { run.forEach(function (x) { bad.push({ key: x.key, a: x.a, b: x.b, km: x.km, lurus: Math.round(dk2) }); }); i = j + 1; continue; }
+        P = [[A[1], A[0]], [E[1], E[0]]];
+      }
+      var tot = run.reduce(function (t, x) { return t + (x.km || 1); }, 0), acc = 0;
+      run.forEach(function (x) { var f0 = acc / tot; acc += (x.km || 1); (pgOf(s.a, e.b) ? lines : gap).push({ key: x.key, coords: slicePoly(P, f0, acc / tot) }); });
+      i = j + 1;
+    }
     return { lines: lines, gap: gap, bad: bad };
   }
 

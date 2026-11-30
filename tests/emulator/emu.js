@@ -180,6 +180,13 @@ if (require.main === module) {
     Object.keys(kas).forEach(k => { const v = vm.runInContext('apiKaOps(' + JSON.stringify(k) + ')', ctx); if (v.ok) out.apiKaOps[k] = v; });
     console.log('apiKaOps', Object.keys(out.apiKaOps).length - 1, 'KA · nomor tak dikenal ditolak:', out.apiKaOps['x;1'].ok === false);
   } catch (e) { console.log('apiKaOps dilewati:', e.message); }
+  // apiJalanBatal: laporan KA jalan/batal per bulan (menu Skenario).
+  try {
+    out.apiJalanBatal = { __byArg: true, '': vm.runInContext('apiJalanBatal("")', ctx), x: vm.runInContext('apiJalanBatal("x;1")', ctx) };
+    const d0 = JSON.parse(zlib.gunzipSync(Buffer.from(out.apiJalanBatal[''].gz, 'base64')).toString('utf8'));
+    d0.yms.forEach(ym => { out.apiJalanBatal[ym] = vm.runInContext('apiJalanBatal(' + JSON.stringify(ym) + ')', ctx); });
+    console.log('apiJalanBatal', d0.yms.length, 'bulan ·', d0.rows.length, 'KA bulan terakhir · masukan tak sah ditolak:', out.apiJalanBatal.x.ok === false);
+  } catch (e) { console.log('apiJalanBatal gagal:', e.message); }
   Object.entries(out).forEach(([k, v]) => console.log(k, v.ok, v.error || '', JSON.stringify(v).length));
   fs.writeFileSync(__dirname + '/api.json', JSON.stringify(out));
 }

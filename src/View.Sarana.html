@@ -66,10 +66,10 @@
 
           <div class="grid g-2 mt">
             <div class="card">
-              <div class="card-h"><div><h3>Jenis gangguan berulang</h3><p x-text="'≥2 kejadian · ' + R.label + ' · klik untuk menelusuri'"></p></div></div>
+              <div class="card-h"><div><h3>Jenis gangguan berulang</h3><p x-text="'Jenis dengan ≥2 kejadian · ' + KB.label + ' · klik untuk menelusuri'"></p></div></div>
               <div class="card-b tbl-wrap"><table class="tbl"><thead><tr><th>Jenis gangguan</th><th class="num">Kej.</th><th class="num">Unit</th><th class="num">Menit</th><th>Wilayah dominan</th></tr></thead>
-                <tbody><template x-for="x in Pk.kinds.slice(0, 12)" :key="x.jenis"><tr class="click" @click="$store.app.go('telusuri', { ids: x.ids, label: kind + ' · ' + x.jenis, period: 'all' })"><td x-text="x.jenis"></td><td class="num" x-text="x.n"></td><td class="num" x-text="x.units"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td x-text="x.wilayah"></td></tr></template></tbody>
-              </table><div class="empty" x-show="!Pk.kinds.length">Tidak ada jenis gangguan dengan ≥2 kejadian.</div></div>
+                <tbody><template x-for="x in KB.list.slice(0, 12)" :key="x.jenis"><tr class="click" @click="$store.app.go('telusuri', { ids: x.ids, label: kind + ' · ' + x.jenis, period: 'all' })"><td x-text="x.jenis"></td><td class="num" x-text="x.n"></td><td class="num" x-text="x.units"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td x-text="x.wilayah"></td></tr></template></tbody>
+              </table><div class="empty" x-show="!KB.list.length" x-text="KB.empty"></div></div>
             </div>
             <div class="card">
               <div class="card-h"><div><h3>Kelompok komponen</h3><p x-text="'Luas kotak = menit ' + kind.toLowerCase() + ' · ' + R.P.short + ' · kata kunci ' + R.cfg.componentRule + ' · data per komponen lewat menu unduh grafik'"></p></div></div>
@@ -168,6 +168,14 @@ document.addEventListener('alpine:init', function () {
       },
       get kinds() { var self = this, S = this.S; return KAIS.KINDS.map(function (k) { var L = S.byKind[k].units.filter(function (u) { return self.inReg(u); }); return { kind: k, icon: ICON[k], A: self.regs.length ? self.aggOf(L) : S.byKind[k].all, p: KAIS.periodOf(S, self.R.L, k) }; }); },
       get Pk() { return KAIS.periodOf(this.S, this.R.L, this.kind); },
+      /** v3.27: bila periode aktif tidak punya jenis berulang, pakai 3 bulan terakhir (label ikut berubah) agar kartu tetap informatif. */
+      get KB() {
+        var P = this.Pk, k = this.kind.toLowerCase();
+        if (P.kinds.length) return { list: P.kinds, label: this.R.label, empty: '' };
+        var P3 = KAIS.periodOf(this.S, KAIA.sel(this.$store.app.scoped(), this.R.p3), this.kind);
+        if (P3.kinds.length) return { list: P3.kinds, label: '3 bulan ' + this.R.p3.label + ' (periode aktif tidak punya jenis berulang)', empty: '' };
+        return { list: [], label: this.R.label, empty: P.n ? KAI.fmt.n(P.n) + ' gangguan ' + k + ' pada ' + this.R.label + ', semuanya jenis berbeda; 3 bulan terakhir juga tanpa jenis berulang.' : 'Tidak ada gangguan ' + k + ' pada ' + this.R.label + '.' };
+      },
       get Pp() { return KAIS.periodOf(this.S, KAIA.sel(this.$store.app.scoped(), this.R.prevP), this.kind); },
       get story() {
         var A = this.A, P = this.Pk, f = KAI.fmt, k = this.kind.toLowerCase(), top = P.units.slice().sort(function (a, b) { return b.menit - a.menit; })[0];
@@ -328,11 +336,11 @@ document.addEventListener('alpine:init', function () {
       get decl() { return this.S.units.filter(function (u) { return u.st === 'DECLINING' || u.st === 'POOR' || u.st === 'CRITICAL'; }).sort(function (a, b) { return a.hi - b.hi; }); },
       get rep3() { return this.S.units.filter(function (u) { return u.g6.n >= 3; }).sort(function (a, b) { return b.g6.n - a.g6.n || b.g6.menit - a.g6.menit; }); },
       gc: function (g) { return GC[g] || '17223B'; }, sc: function (s) { return SC[s] || '17223B'; },
-      uptCols: [['id', 'UPT JR'], ['w', 'Wilayah'], ['hi', 'THI', 1], ['dhi', 'Δ sejak awal', 1], ['low', 'Komponen terendah'], ['g6', 'Gangguan prasarana (n · menit)', 1], ['wkp6', 'WKP JR (kegiatan · melebihi program · menit lebih · andil)', 1], ['lok', 'Lokasi gangguan terbanyak'], ['pri', 'Prioritas']],
+      uptCols: [['id', 'UPT Resor JR'], ['w', 'Wilayah'], ['hi', 'THI', 1, 'Track Health Index bulan terakhir'], ['dhi', 'Perubahan', 1, 'Perubahan THI sejak bulan pertama data'], ['low', 'Komponen terendah'], ['g6', 'Gangguan prasarana', 1, 'Jumlah kejadian dalam rentang tabel; rincian jalan rel & wesel / persinyalan saat diarahkan'], ['g6m', 'Menit', 1, 'Menit kelambatan gangguan prasarana dalam rentang tabel'], ['wkp6', 'WKP melebihi program', 1, 'Kegiatan WKP jalan rel yang realisasinya melebihi program (dari seluruh kegiatan)'], ['wkpL', 'Menit lebih WKP', 1, 'Total menit realisasi melebihi program'], ['lok', 'Lokasi terbanyak'], ['pri', 'Prioritas', 0, 'P1 THI di bawah median & ≥2 gangguan prasarana; P2 THI di bawah median & WKP melebihi program ≥5 kali; P3 THI di bawah median; P4 THI ≥ median & ≥2 gangguan']],
       sortBy: function (k) { this.sortD = this.sortK === k ? -this.sortD : -1; this.sortK = k; },
       get uptRows() {
         var q = this.pri, k = this.sortK, d = this.sortD, P = this.P;
-        var val = function (u) { return k === 'g6' ? u.g6.n : k === 'wkp6' ? u.wkp6.over : k === 'low' ? (u.low ? u.low.v : 999) : k === 'lok' ? (u.topLok ? u.topLok.n : 0) : u[k]; };
+        var val = function (u) { return k === 'g6' ? u.g6.n : k === 'g6m' ? u.g6.menit : k === 'wkpL' ? u.wkp6.lebih : k === 'wkp6' ? u.wkp6.over : k === 'low' ? (u.low ? u.low.v : 999) : k === 'lok' ? (u.topLok ? u.topLok.n : 0) : u[k]; };
         return P.upts.filter(function (u) { return u.hi != null && (!q || u.pri === q); }).slice().sort(function (a, b) {
           if (k) { var x = val(a), y = val(b); if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * d; }
           return P.priSort(a, b);

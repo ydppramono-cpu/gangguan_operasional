@@ -1,7 +1,7 @@
 <!-- View.Kejadian — detail satu gangguan: uraian lengkap, tautan ke profil lokasi/KA/sarana/JPL, kejadian terkait, rekomendasi. -->
 <template x-if="$store.app.route === 'kejadian'">
   <section class="view" x-data="vKejadian">
-    <template x-if="!ev"><div class="card"><div class="card-b"><h2 style="margin-top:0">Kejadian tidak ditemukan</h2><p>Kunci asal tidak ada di snapshot saat ini.</p></div></div></template>
+    <template x-if="!ev"><div class="card"><div class="card-b"><h2 style="margin-top:0">Kejadian tidak ditemukan</h2><p>Kejadian ini tidak ada di data terkini. Buka Telusuri untuk mencari kejadian lain.</p></div></div></template>
     <template x-if="ev">
       <div>
         <div class="phead">
@@ -43,22 +43,19 @@
                 <dt>Lintas</dt><dd x-text="ev.lintas || KAI.NIL"></dd>
                 <dt>Sarana</dt><dd>
                   <template x-for="u in ev.sarana" :key="u"><button class="link-btn" style="margin-right:8px" @click="$store.app.openUnit(u)" x-text="KAI.fmt.unit(u) + (age(u) ? ' (' + age(u) + ')' : '')"></button></template>
-                  <span x-show="!ev.sarana.length" x-text="ev.saranaRaw || KAI.NIL"></span><span class="note" x-show="ev.drvSet.sarana"> · diturunkan dari uraian</span></dd>
+                  <span x-show="!ev.sarana.length" x-text="ev.saranaRaw || KAI.NIL"></span></dd>
                 <dt>Jenis KA</dt><dd x-text="ev.kaJenis ? ev.kaJenis.toLowerCase() : KAI.NIL"></dd>
                 <dt>Kategori sumber</dt><dd x-text="ev.kategori || KAI.NIL"></dd>
                 <dt>Subgangguan</dt><dd x-text="ev.sub || KAI.NIL"></dd>
                 <dt>Komponen</dt><dd x-text="komp || KAI.NIL"></dd>
                 <dt>Penyebab terlapor</dt><dd :class="ev.drvSet.penyebab && 'drv'" :title="ev.drvSet.penyebab ? KAI.DRV_TIP : null" x-text="ev.penyebab || KAI.NIL"></dd>
                 <dt>Depo induk</dt><dd :class="ev.drvSet.depo && 'drv'" :title="ev.drvSet.depo ? KAI.DRV_TIP : null" x-text="ev.depo ? KAI.tc(ev.depo) : KAI.NIL"></dd>
-                <dt>Kode laporan</dt><dd x-text="ev.kode || KAI.NIL"></dd>
-                <dt>Kunci asal</dt><dd><code x-text="ev.id"></code></dd>
-                <dt>Isian turunan</dt><dd x-text="Object.keys(ev.drvSet).length ? Object.keys(ev.drvSet).map(function (k) { return KAI.DRV_LABEL[k] || k; }).join(', ') + ' — diturunkan dari judul/uraian' : 'Tidak ada (semua dari kolom sumber)'"></dd>
               </dl>
             </div>
           </div>
         </div>
 
-        <div class="grid g-3 mt">
+        <div class="grid mt" :class="'g-' + Math.min(3, Math.max(2, related.length))">
           <template x-for="g in related" :key="g.title">
             <div class="card">
               <div class="card-h"><div><h3 x-text="g.title"></h3><p x-text="g.sub"></p></div><div class="spacer"></div>
@@ -74,7 +71,7 @@
         </div>
 
         <div class="card mt" x-show="IB && IB.findings.length">
-          <div class="card-h"><div><h3>Temuan &amp; tindakan terkait kejadian ini</h3><p>Dipicu oleh kejadian ini dan riwayat 12 bulan di lokasi yang sama</p></div></div>
+          <div class="card-h"><div><h3>Temuan &amp; tindakan terkait kejadian ini</h3><p x-text="'Hanya temuan yang menyangkut kejadian ini (lokasi, jam, kelas' + (ev.sarana.length ? ', sarana' : '') + (ev.cross ? ', perlintasan' : '') + ') dari riwayat 12 bulan di ' + (ev.lokasi || 'lokasi yang sama')"></p></div></div>
           <div class="card-b"><?!= include('Part.Insight'); ?>
 </div>
         </div>
@@ -103,7 +100,8 @@ document.addEventListener('alpine:init', function () {
         function near(list) { return list.filter(function (r) { return r.id !== e.id; }).sort(function (a, b) { return KAIA.sortKey(b).localeCompare(KAIA.sortKey(a)); }).slice(0, 6); }
         if (e.segKey || e.stCode) {
           var L = all.filter(function (r) { return e.segKey ? r.segKey === e.segKey : r.stCode === e.stCode; });
-          out.push({ title: 'Di lokasi yang sama', sub: (L.length - 1) + ' kejadian lain · ' + e.lokasi, items: near(L), more: function () { app.openLoc(e); } });
+          var end = e.date || (e.ym + '-28'), from = KAIA.addDays(end, -364), L12 = L.filter(function (r) { return r.id !== e.id && r.date && r.date >= from && r.date <= end; }).length;
+          out.push({ title: 'Di lokasi yang sama', sub: e.lokasi + ': ' + KAI.fmt.n(L.length - 1) + ' kejadian lain, ' + KAI.fmt.n(L12) + ' dalam 12 bulan sebelum kejadian ini', items: near(L), more: function () { app.openLoc(e); } });
         }
         if (e.ka) { var K = all.filter(function (r) { return r.ka === e.ka; }); out.push({ title: 'KA ' + e.ka + ' yang sama', sub: (K.length - 1) + ' kejadian lain', items: near(K), more: function () { app.open('ka', e.ka); } }); }
         if (e.sarana[0]) { var U = all.filter(function (r) { return r.sarana.indexOf(e.sarana[0]) >= 0; }); out.push({ title: 'Unit ' + KAI.fmt.unit(e.sarana[0]), sub: (U.length - 1) + ' kejadian lain', items: near(U), more: function () { app.openUnit(e.sarana[0]); } }); }
@@ -119,7 +117,7 @@ document.addEventListener('alpine:init', function () {
           if (L.indexOf(e) < 0) L.push(e);
         }
         var R = KAI.data.ref;
-        return KAIInsight.analyze({ L: L, cfg: app.config, R: app.refReady ? R : null, inv: app.refReady ? KAIRef.crossingInventory(R, L, app.config) : null, kind: 'kejadian' });
+        return KAIInsight.analyze({ L: L, cfg: app.config, R: app.refReady ? R : null, inv: app.refReady ? KAIRef.crossingInventory(R, L, app.config) : null, kind: 'kejadian', focus: e });
       }
     };
   });

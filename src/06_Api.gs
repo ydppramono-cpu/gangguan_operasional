@@ -78,6 +78,20 @@ function apiKaOps(no) {
   });
 }
 
+/**
+ * Tabel KA jalan/batal satu bulan (menu Skenario). Laporan KA Berjalan & Batal 2026 (SEED_OPS).
+ * @param {string} ym 'YYYY-MM' atau kosong (= bulan terakhir); harus salah satu bulan laporan (daftar tertutup).
+ * @return {{ok: boolean, gz: string}}
+ */
+function apiJalanBatal(ym) {
+  return guard_(function () {
+    var v = String(ym || '');
+    if (v && !/^\d{4}-\d{2}$/.test(v)) throw new Error('Format bulan tidak sah.');
+    var d = Ops.jalanBatal(v);
+    return { ok: true, gz: Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(d), 'application/json')).getBytes()) };
+  });
+}
+
 function apiStatus() {
   return guard_(function () {
     var p = Store.pointer(), log = [];

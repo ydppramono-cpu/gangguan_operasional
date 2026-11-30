@@ -1,6 +1,10 @@
 <script>
 /**
- * Js.Skenario — komponen Papan skenario GAPEKA (rute 'batubara'): grafik perjalanan kanvas yang bisa digeser + hasil efek domino.
+ * Js.Skenario — menu Skenario (rute 'skenario', v3.27; dulu 'batubara'): grafik perjalanan kanvas yang bisa digeser + efek domino,
+ * area Jawa / Sumatera, dan tabel KA jalan/batal (vJalanBatal).
+ * Koridor Batubara Sumatera Selatan memakai parameter DB Batubara (headway, jalur, siklus, SOP, awak). Koridor lain (Jawa, Sumut, Sumbar)
+ * memakai jaringan dari data petak aplikasi (KAIRoute): km & jalur ganda/tunggal; headway = jarak waktu terkecil antar KA searah di GAPEKA
+ * (perkiraan); tanpa siklus rangkaian, awak, dan antrean terminal.
  * Mesin: Js.Simulasi (KAISim). Jadwal: GAPEKA aplikasi sesuai switch global. Parameter: apiBatubara (SEED_BB).
  * Interaksi: seret garis KA = geser slot (menit); Shift + seret di titik stasiun = tahan di stasiun itu; klik = pilih KA.
  * KLB: salinan KA pola + "Cari slot kosong" (KAISim.findSlots). Antrean jalur terminal (bawaan aktif; ?aq=0 mati).
@@ -10,17 +14,56 @@
 document.addEventListener('alpine:init', function () {
   var COL = { pen: '#F06A25', isi: '#1E1B5E', kosong: '#7C89A8', lain: '#4B5563', hit: '#C0392B', ghost: '#CBD2DC', edit: '#D9480F' };
   var TYC = { sambung: '#475569', headway: '#2563EB', silang: '#9333EA', siklus: '#0E9F6E', awak: '#B45309', tahan: '#D9480F', antrean: '#0891B2', klb: '#D9480F', tempuh: '#64748B', henti: '#64748B', jadwal: '#64748B' };
-  var BBcache = null;
+  var BBcache = null, NETC = {}, ROUTEB = null;
+  var GEN = { jawa: ['utara', 'selatan', 'priangan', 'semsol', 'merak', 'sukabumi', 'malang', 'timur', 'cilacap'], sumatera: ['sumut', 'sumbar'] };
+  var GEN_ALL = GEN.jawa.concat(GEN.sumatera);
+  var refSeen = null;
+  function routeB() { if (KAI.data.ref !== refSeen) { refSeen = KAI.data.ref; ROUTEB = null; NETC = {}; } if (!ROUTEB && KAI.data.ref) { try { ROUTEB = KAIRoute.build(KAI.data.ref, KAI.data.all, {}); } catch (e) { ROUTEB = null; } } return ROUTEB; }
+  /** Jaringan simulasi untuk koridor non-Batubara dari data petak aplikasi + GAPEKA (bentuk sama dengan SEED_BB). */
+  function netOf(id, G, ver) {
+    var key = id + '|' + ver; if (NETC[key]) return NETC[key];
+    var B = routeB(), C = B && B.by[id]; if (!C || !G) return null;
+    var R = KAI.data.ref, n = KAISim.norm, st = {}, pk = {}, seg = {}, dep = {};
+    // Lintasan grafik tanpa cabang bolak-balik (A–B–A) dan berhenti sebelum stasiun yang terulang (satu sumbu jarak).
+    var path = []; C.path.some(function (c) { if (path.length >= 2 && path[path.length - 2] === c) { path.pop(); return false; } if (path.indexOf(c) >= 0) return true; path.push(c); return false; });
+    var segBy = {}; C.segs.forEach(function (s) { segBy[s.a + '>' + s.b] = s; segBy[s.b + '>' + s.a] = s; });
+    var segs = []; for (var i = 1; i < path.length; i++) { var g = segBy[path[i - 1] + '>' + path[i]]; segs.push(g ? { a: path[i - 1], b: path[i], km: g.km, track: g.track } : { a: path[i - 1], b: path[i], km: null, track: '' }); }
+    path.forEach(function (c) { var x = R.st[c]; st[n(c)] = [x ? x.name : c, null, '', '']; });
+    segs.forEach(function (s) { seg[n(s.a) + '-' + n(s.b)] = s; seg[n(s.b) + '-' + n(s.a)] = s; });
+    var occ = {};   // interval tempuh terjadwal per arah: dipakai menurunkan jalur ganda (ada KA berlawanan arah di petak pada saat sama)
+    G.ka.forEach(function (k) {
+      for (var i = 1; i < k.pts.length; i++) {
+        var a = n(k.pts[i - 1][0]), b = n(k.pts[i][0]), d = k.pts[i - 1][2] >= 0 ? k.pts[i - 1][2] : k.pts[i - 1][1], t = k.pts[i][1] >= 0 ? k.pts[i][1] : k.pts[i][2]; if (!seg[a + '-' + b] || d < 0) continue;
+        var dm = Math.round(d / 60) % 1440; (dep[a + '-' + b] = dep[a + '-' + b] || []).push(dm);
+        if (t >= 0) { var tm = Math.round(t / 60) % 1440; if (tm < dm) tm += 1440; (occ[a + '-' + b] = occ[a + '-' + b] || []).push([dm, tm]); }
+      }
+    });
+    function crossed(x, y) { var A = occ[x] || [], B = occ[y] || []; for (var i = 0; i < A.length; i++) for (var j = 0; j < B.length; j++) { var p = A[i], q = B[j]; if (p[0] < q[1] - 0.5 && q[0] < p[1] - 0.5) return true; } return false; }
+    function minGap(L) { if (!L || L.length < 2) return null; L.sort(function (x, y) { return x - y; }); var m = null; for (var i = 1; i < L.length; i++) { var g = L[i] - L[i - 1]; if (g > 0 && (m == null || g < m)) m = g; } return m; }
+    // Jarak waktu terkecil per petak hanya batas atas headway (petak sepi memberi angka besar) → dibatasi persentil-10 koridor.
+    var mins = []; segs.forEach(function (s) { var a = n(s.a), b = n(s.b); [minGap(dep[a + '-' + b]), minGap(dep[b + '-' + a])].forEach(function (x) { if (x) mins.push(x); }); });
+    mins.sort(function (x, y) { return x - y; }); var p10 = mins.length ? mins[Math.floor(mins.length * 0.1)] : 0;
+    segs.forEach(function (s) {
+      var a = n(s.a), b = n(s.b), h = [minGap(dep[a + '-' + b]), minGap(dep[b + '-' + a])].filter(function (x) { return x != null; });
+      var ganda = /GANDA/i.test(s.track || '') ? 2 : /TUNGGAL/i.test(s.track || '') ? 1 : (crossed(a + '-' + b, b + '-' + a) ? 2 : 1);
+      pk[a + '-' + b] = [ganda, null, h.length ? Math.min(p10 || Infinity, Math.min.apply(null, h)) : p10, s.km || null, ''];
+    });
+    var out = { db: 'data petak aplikasi + ' + KAI.gapeka.label(ver), generic: true, st: st, pk: pk, cor: [{ id: id, n: C.name, st: path.map(n) }], sik: {}, wtt: {}, ka: {}, sam: {}, din: [] };
+    NETC[key] = out; return out;
+  }
+  function genName(id) { var B = routeB(), C = B && B.by[id]; return C ? C.name : id; }
   Alpine.data('vSkenario', function () {
     return {
-      busy: true, err: '', BB: null, P: null, base: null, sc: null, cmp: null, ver: '',
+      area: 'jawa', tab: 'sim', G: null, BBb: null, busy: true, err: '', BB: null, P: null, base: null, sc: null, cmp: null, ver: '',
       kor: 'TMB-KPT', h0: 0, h1: 24, prio: false, edits: [], sel: -1, hover: null, drag: null, preview: null,
       form: { no: '', jenis: 'tahan', st: '', m: 30 }, tipX: 0, tipY: 0, tip: '',
       realOn: false, realDate: '', bt: null, P0: null, cap: null, antre: true, q: '', slots: null, A: null, Ares: null,
       sopMode: 'min', tukar: false, turnAll: false, sopReady: false, _sopC: null,
       init: function () {
         var self = this, p = self.$store.app.params || {};
-        if (p.kor && /^[A-Z]{2,6}-[A-Z]{2,6}$/.test(p.kor)) self.kor = p.kor;
+        if (p.kor && (/^[A-Z]{2,6}-[A-Z]{2,6}$/.test(p.kor) || GEN_ALL.indexOf(p.kor) >= 0)) self.kor = p.kor; else self.kor = '';
+        self.area = p.area === 'sumatera' || p.area === 'jawa' ? p.area : (self.kor && GEN.jawa.indexOf(self.kor) < 0 ? 'sumatera' : 'jawa');
+        if (p.tab === 'jb') self.tab = 'jb';
         if (p.urut === 'p') self.prio = true;
         if (p.aq === '0') self.antre = false;
         if (p.sop === 'maks') self.sopMode = 'maks';
@@ -31,7 +74,10 @@ document.addEventListener('alpine:init', function () {
         if (window.innerWidth < 700 && !p.sk) { self.h0 = 0; self.h1 = 8; }
         self.load();
         self.$watch('$store.app.gapeka', function () { self.load(); });
-        self.$watch('kor', function () { self.sel = -1; self.sync(); self.draw(); });
+        self.$watch('kor', function () { self.sel = -1; if (self.G && self.netFor(self.kor) !== self.BB) self.applyNet(); else { self.sync(); self.draw(); } });
+        self.$watch('area', function () { var L = self.cors; if (!L.some(function (c) { return c.id === self.kor; })) self.kor = L.length ? L[0].id : ''; self.sync(); });
+        self.$watch('tab', function () { self.sync(); if (self.tab === 'sim') self.$nextTick(function () { self.draw(); }); });
+        self.$watch('$store.app.refReady', function (v) { if (v && !self.G) self.load(); });
         self.$watch('prio', function () { self.recalc(); });
         self.$watch('antre', function () { self.recalc(); });
         self.$watch('tukar', function () { self.recalc(); });
@@ -43,16 +89,34 @@ document.addEventListener('alpine:init', function () {
       load: function () {
         var self = this, ver = self.$store.app.gapeka || KAI.gapeka.initial();
         self.busy = true; self.err = '';
+        if (!self.$store.app.refReady) return;   // jaringan Jawa/Sumatera memakai data referensi; dimuat ulang saat siap
         var bbP = BBcache ? Promise.resolve(BBcache) : KAI.api('apiBatubara').then(function (r) { return KAI.gunzipJson(r.gz); }).then(function (d) { BBcache = d; return d; });
         // PROGRAM_KA (SOP kontrak per KA) dari DB Batubara tersinkron; bila belum ada, batas = WTT program (diberi tahu di layar)
         var core = self.$store.bb.need(['core']).then(function () { self.sopReady = !!(self.$store.bb.ready && BBK.has('PROGRAM_KA')); }, function () { self.sopReady = false; });
-        Promise.all([bbP, KAIG.load(KAI.api, KAI.gunzipJson, ver), core]).then(function (x) {
-          self.BB = x[0]; self.ver = ver; self._sopC = null; self.P0 = KAISim.prepare(x[1], x[0], ver); self.P = self.P0; self.base = KAISim.run(self.P0, [], { sop: self.sopFn() }); self.cap = KAISim.capOf(self.base); self.slots = null;
-          if (!self.BB.cor.some(function (c) { return c.id === self.kor; })) self.kor = self.BB.cor[0].id;
-          self.busy = false; self.recalc();
+        Promise.all([bbP.catch(function () { return null; }), KAIG.load(KAI.api, KAI.gunzipJson, ver), core.catch(function () {})]).then(function (x) {
+          self.BBb = x[0]; self.G = x[1]; self.ver = ver;
+          var L = self.cors; if (!L.some(function (c) { return c.id === self.kor; })) self.kor = L.length ? L[0].id : '';
+          self.applyNet(true); self.busy = false;
         }).catch(function (e) { self.busy = false; self.err = e.message || String(e); });
       },
-      get cors() { return this.BB ? this.BB.cor : []; },
+      /** Jaringan untuk koridor: DB Batubara (koridor Batubara) atau jaringan data petak aplikasi (koridor lain). */
+      netFor: function (id) { return GEN_ALL.indexOf(id) >= 0 ? netOf(id, this.G, this.ver) : this.BBb; },
+      applyNet: function (force) {
+        var net = this.netFor(this.kor); if (!net || !this.G) { this.err = 'Jaringan koridor ini belum tersedia.'; return; }
+        if (net !== this.BB || force) {
+          if (this.BB && net !== this.BB) { this.edits = []; this.A = null; this.Ares = null; this.realOn = false; }
+          this.BB = net; this._sopC = null; this.P0 = KAISim.prepare(this.G, net, this.ver); this.P = this.P0;
+          this.base = KAISim.run(this.P0, [], { sop: this.sopFn() }); this.cap = KAISim.capOf(this.base); this.slots = null;
+        }
+        this.err = ''; this.recalc();
+      },
+      get isBB() { return !!(this.BB && !this.BB.generic); },
+      get cors() {
+        var bb = this.BBb ? this.BBb.cor.map(function (c) { return { id: c.id, n: c.n + ' (batubara)' }; }) : [];
+        if (!this.$store.app.refReady) return this.area === 'sumatera' ? bb : [];
+        var gen = function (L) { return L.filter(function (id) { var B = routeB(); return B && B.by[id]; }).map(function (id) { return { id: id, n: genName(id) }; }); };
+        return this.area === 'sumatera' ? bb.concat(gen(GEN.sumatera)) : gen(GEN.jawa);
+      },
       get C() { var self = this; return this.BB ? this.BB.cor.filter(function (c) { return c.id === self.kor; })[0] : null; },
       /** Posisi km kumulatif stasiun koridor (dari PRASARANA_PETAK; petak tanpa data = 5 km, ditandai). */
       get Y() {
@@ -72,7 +136,7 @@ document.addEventListener('alpine:init', function () {
         else this.Ares = null;
         this.sync(); this.draw();
       },
-      opt: function () { return { prioritas: this.prio, antrean: this.antre ? this.cap : null, sop: this.sopFn(), tukar: this.tukar }; },
+      opt: function () { return { prioritas: this.prio, antrean: this.antre && this.isBB ? this.cap : null, sop: this.sopFn(), tukar: this.tukar && this.isBB }; },
       rebase: function () { if (!this.P0) return; this.base = KAISim.run(this.P0, [], { sop: this.sopFn() }); this.recalc(); },
       /**
        * Batas waktu rangkaian di terminal per pasangan KA (PRG_SIKLUS): SOP kontrak PROGRAM_KA pra+inti+pasca untuk KA isi
@@ -80,7 +144,7 @@ document.addEventListener('alpine:init', function () {
        * KA tanpa SOP / tidak ditemukan → WTT program pasangan itu (label "tanpa SOP").
        */
       sopFn: function () {
-        if (!this.sopReady) return null; if (this._sopC) return this._sopC;
+        if (!this.sopReady || !this.isBB) return null; if (this._sopC) return this._sopC;
         var versi = 'GAPEKA ' + this.ver, mode = this.sopMode, memo = {};
         var f = function (c, kd, kb, prog) {
           var k = c + '|' + kd + '|' + kb; if (memo[k]) return memo[k];
@@ -109,13 +173,14 @@ document.addEventListener('alpine:init', function () {
       dur: function (m) { return m == null ? '–' : BBK.fmt.dur(Math.round(m)); },
       stTxt: function (st) { return st === 'ok' ? 'Tersambung' : st === 'prog' ? 'Jadwal < SOP' : 'Tidak tersambung'; },
       sync: function () {
-        var p = { kor: this.kor }; if (this.edits.length) p.sk = KAISim.encode(this.edits); if (this.prio) p.urut = 'p'; if (!this.antre) p.aq = '0'; if (this.sopMode === 'maks') p.sop = 'maks'; if (this.tukar) p.tk = '1'; if (this.qn) p.q = this.q.trim(); if (this.A && this.A.length) p.skA = KAISim.encode(this.A);
+        var p = { area: this.area }; if (this.tab === 'jb') p.tab = 'jb'; if (this.kor) p.kor = this.kor; if (this.edits.length) p.sk = KAISim.encode(this.edits); if (this.A && this.A.length) p.skA = KAISim.encode(this.A);
+        if (this.prio) p.urut = 'p'; if (!this.antre) p.aq = '0'; if (this.sopMode === 'maks') p.sop = 'maks'; if (this.tukar) p.tk = '1'; if (this.qn) p.q = this.qn;
         this.$store.app.params = p;
-        if (window.google && google.script && google.script.history) google.script.history.replace({ route: 'batubara', params: p }, this.$store.app.urlQuery('batubara', p));
+        if (window.google && google.script && google.script.history) google.script.history.replace({ route: 'skenario', params: p }, this.$store.app.urlQuery('skenario', p));
       },
       addEdit: function (e) {
-        if (e.jenis === 'klb') { if (!(e.pola in this.P0.byNo)) return this.$store.app.say('Nomor KA pola ' + e.pola + ' tidak ada di ' + KAI.gapeka.label(this.ver) + ' wilayah Batubara.'); this.edits.push(e); this.slots = null; if (this.edits.length > 20) this.edits.shift(); return this.recalc(); }
-        if (!e.no || !(e.no in this.P.byNo)) return this.$store.app.say('Nomor KA ' + e.no + ' tidak ada di ' + KAI.gapeka.label(this.ver) + ' wilayah Batubara.');
+        if (e.jenis === 'klb') { if (!(e.pola in this.P0.byNo)) return this.$store.app.say('Nomor KA pola ' + e.pola + ' tidak ada di ' + KAI.gapeka.label(this.ver) + ' koridor ini.'); this.edits.push(e); this.slots = null; if (this.edits.length > 20) this.edits.shift(); return this.recalc(); }
+        if (!e.no || !(e.no in this.P.byNo)) return this.$store.app.say('Nomor KA ' + e.no + ' tidak ada di ' + KAI.gapeka.label(this.ver) + ' koridor ini.');
         var same = this.edits.filter(function (x) { return x.no === e.no && x.jenis === e.jenis && (x.st || '') === (e.st || ''); })[0];
         if (same) { if (e.jenis === 'batal') return; same.m = e.m; } else this.edits.push(e);
         if (this.edits.length > 20) this.edits.shift();
@@ -125,7 +190,7 @@ document.addEventListener('alpine:init', function () {
         var f = this.form, no = this.noOf(f.no), e = { jenis: f.jenis, no: no };
         if (this.P && !(no in this.P.byNo) && !/^[A-Z0-9-]{1,12}$/.test(no)) {
           var lo = String(f.no).trim().toLowerCase(), M = this.P.trains.filter(function (t) { return String(t.nama || '').toLowerCase().indexOf(lo) >= 0; }).map(function (t) { return t.no; });
-          return this.$store.app.say(M.length ? 'Nama "' + String(f.no).trim() + '" cocok dengan ' + M.length + ' KA (' + M.slice(0, 8).join(', ') + (M.length > 8 ? ', …' : '') + '). Pilih nomornya.' : 'Tidak ada KA bernama "' + String(f.no).trim() + '" di ' + KAI.gapeka.label(this.ver) + ' wilayah Batubara.');
+          return this.$store.app.say(M.length ? 'Nama "' + String(f.no).trim() + '" cocok dengan ' + M.length + ' KA (' + M.slice(0, 8).join(', ') + (M.length > 8 ? ', …' : '') + '). Pilih nomornya.' : 'Tidak ada KA bernama "' + String(f.no).trim() + '" di ' + KAI.gapeka.label(this.ver) + ' koridor ini.');
         }
         if (f.jenis === 'klb') return this.addEdit({ jenis: 'klb', no: this.klbNo(), pola: no, m: Math.max(-1440, Math.min(1440, Math.round(+f.m || 0))) });
         if (f.jenis !== 'batal') e.m = Math.max(f.jenis === 'tahan' ? 0 : -720, Math.min(720, Math.round(+f.m || 0)));
@@ -137,7 +202,7 @@ document.addEventListener('alpine:init', function () {
       /** Slot kosong untuk KLB berpola KA di form, keberangkatan dalam jendela waktu yang tampil. */
       findSlots: function () {
         var no = this.noOf(this.form.no), t = this.P0 && this.P0.trains[this.P0.byNo[no]];
-        if (!t) return this.$store.app.say('Isi nomor KA pola yang ada di ' + KAI.gapeka.label(this.ver) + ' wilayah Batubara.');
+        if (!t) return this.$store.app.say('Isi nomor KA pola yang ada di ' + KAI.gapeka.label(this.ver) + ' koridor ini.');
         var d0 = t.pts[0].d, self = this, id = this.klbNo(), c0 = this.cmp, L = [], runs = 0;
         // Kandidat dari benturan petak, lalu DIVERIFIKASI simulasi penuh: KLB tepat waktu dan tidak menambah dampak KA lain
         // (urutan tetap bisa membuat KLB menunggu KA yang rencananya lebih awal meskipun petaknya kosong).
@@ -198,7 +263,7 @@ document.addEventListener('alpine:init', function () {
       },
       stList: function () { var no = String(this.form.no).trim().toUpperCase(), t = this.P && this.P.trains[this.P.byNo[no]]; return t ? t.pts.map(function (p) { return p.c; }) : []; },
       trainOf: function (ii) { return this.P.trains[this.sc.T[ii].ti]; },
-      colorOf: function (t) { return t.pr === 3 ? COL.pen : /isi/i.test(t.muat) ? COL.isi : /kosong/i.test(t.muat) ? COL.kosong : COL.lain; },
+      colorOf: function (t) { if (!this.isBB) return t.pr === 3 || t.kat === 'penumpang' ? COL.pen : COL.isi; return t.pr === 3 ? COL.pen : /isi/i.test(t.muat) ? COL.isi : /kosong/i.test(t.muat) ? COL.kosong : COL.lain; },
       typeLabel: function (ty) { return KAISim.TYPES[ty] || ty; },
       typeColor: function (ty) { return TYC[ty] || '#64748B'; },
       /* ---------- ringkasan & pohon domino ---------- */
@@ -207,9 +272,9 @@ document.addEventListener('alpine:init', function () {
         return [['KA terdampak efek domino', KAI.fmt.n(c.knock.length), c.knock.length ? 'di luar KA yang diubah' : 'tidak ada'],
           ['Menit tambahan di tujuan', KAI.fmt.n(c.menit), 'jumlah kelambatan tiba seluruh KA terdampak'],
           ['KA penumpang terdampak', KAI.fmt.n(c.pen), 'prioritas tertinggi'],
-          ['Merambat ke hari berikutnya', KAI.fmt.n(c.nextDay), 'lewat siklus rangkaian'],
-          ['Stasiun melebihi jalur', KAI.fmt.n(c.over.length), c.over.length ? c.over.map(function (o) { return o.st + ' ' + o.max + '/' + o.jalur; }).join(', ') : 'jumlah jalur M_STASIUN'],
-          ['Antrean masuk terminal', this.antre ? KAI.fmt.n(this.sc ? this.sc.nQ || 0 : 0) : 'mati', this.antre ? 'KA menunggu jalur terminal kosong' : 'aktifkan di Aturan']];
+          ['Merambat ke hari berikutnya', KAI.fmt.n(c.nextDay), this.isBB ? 'lewat siklus rangkaian' : 'kelambatan melewati tengah malam']].concat(this.isBB ? [
+          ['Stasiun melebihi jalur', KAI.fmt.n(c.over.length), c.over.length ? c.over.map(function (o) { return o.st + ' ' + o.max + '/' + o.jalur; }).join(', ') : 'dari jumlah jalur stasiun'],
+          ['Antrean masuk terminal', this.antre ? KAI.fmt.n(this.sc ? this.sc.nQ || 0 : 0) : 'mati', this.antre ? 'KA menunggu jalur terminal kosong' : 'aktifkan di Aturan']] : []);
       },
       get tree() {
         var sc = this.sc, base = this.base, self = this; if (!sc || !this.cmp) return [];
@@ -260,7 +325,9 @@ document.addEventListener('alpine:init', function () {
           var y = g.y(i), info = self.BB.st[st], term = info && /MUAT|BONGKAR/.test(info[2] || '');
           c.strokeStyle = term ? '#E6D3C3' : '#EEF1F5'; c.lineWidth = term ? 1.4 : 1; c.beginPath(); c.moveTo(g.L, y); c.lineTo(g.W - g.R, y); c.stroke();
           stag = y - lastY < 12 ? 1 - stag : 0; lastY = y;   // stasiun berdekatan: label bergantian kolom
-          c.fillStyle = term ? '#9A3412' : '#334155'; c.font = (term ? '600 ' : '') + '11px Inter, system-ui, sans-serif'; c.fillText(st, stag ? (g.L < 100 ? 40 : 52) : 6, y);
+          c.fillStyle = term ? '#9A3412' : '#334155'; var fs = 11, lbl = st, room = (stag ? 30 : (g.L >= 100 ? 74 : 32)); c.font = (term ? '600 ' : '') + fs + 'px Inter, system-ui, sans-serif';
+          while (fs > 8 && c.measureText(lbl).width > room) { fs--; c.font = (term ? '600 ' : '') + fs + 'px Inter, system-ui, sans-serif'; }
+          c.fillText(lbl, stag ? (g.L < 100 ? 40 : 52) : 6, y);
           if (!stag && g.L >= 100) { c.fillStyle = '#94A3B8'; c.font = '10px Inter, system-ui, sans-serif'; c.fillText(Y.km[i].toFixed(1), 84, y); }
           if (i > 0) { var pk = KAISim.petakOf(self.BB, C.st[i - 1], st); if (pk && pk[0] === 1) { c.fillStyle = '#F1F5F9'; c.fillRect(g.L - 6, g.y(i - 1), 3, y - g.y(i - 1)); } }
         });
@@ -411,6 +478,92 @@ document.addEventListener('alpine:init', function () {
       setReal: function (d) { this.realDate = d; this.backtest(); this.draw(); },
       setWin: function (a, b) { this.h0 = a; this.h1 = b; this.draw(); },
       png: function () { var a = document.createElement('a'); a.href = this.$refs.cv.toDataURL('image/png'); a.download = 'skenario-gapeka-' + this.kor + '.png'; a.click(); }
+    };
+  });
+
+  /**
+   * Tabel KA jalan/batal (menu Skenario › KA jalan/batal). GAPEKA 2025: Laporan KA Berjalan & Batal 2026 per tanggal (apiJalanBatal);
+   * status setelah tanggal cetak = program (belum dilaporkan). GAPEKA 2026 (berlaku 1 Des 2026): belum ada laporan realisasi → daftar KA saja.
+   */
+  Alpine.data('vJalanBatal', function () {
+    var cache = {};
+    return {
+      jbBusy: false, jbErr: '', D: null, ym: '', d0: '', d1: '', jst: 'semua', jq: '', G26: null, jbSel: null,
+      init: function () {
+        var self = this, p = this.$store.app.params || {};
+        if (/^\d{4}-\d{2}$/.test(p.jb || '')) this.ym = p.jb;
+        if (/^(semua|J|B)$/.test(p.jbs || '')) this.jst = p.jbs;
+        this.fetch();
+        this.$watch('ym', function () { self.fetch(); });
+        this.$watch('$store.app.gapeka', function () { self.jbSel = null; if (self.gv === '2026') self.load26(); });
+        if (this.gv === '2026') this.load26();
+      },
+      get gv() { return this.$store.app.gapeka || KAI.gapeka.initial(); },
+      fetch: function () {
+        var self = this, key = this.ym || '_';
+        if (cache[key]) { this.setD(cache[key]); return; }
+        this.jbBusy = true; this.jbErr = '';
+        KAI.api('apiJalanBatal', this.ym).then(function (r) { return KAI.gunzipJson(r.gz); }).then(function (d) { cache[d.ym] = d; cache[key] = d; self.jbBusy = false; self.setD(d); })
+          .catch(function (e) { self.jbBusy = false; self.jbErr = e.message || String(e); });
+      },
+      setD: function (d) {
+        this.D = d; if (!this.ym) this.ym = d.ym;
+        var last = d.ym + '-' + ('0' + d.days).slice(-2), cut = d.cetak && d.cetak.slice(0, 7) === d.ym ? d.cetak : last;
+        if (!this.d0 || this.d0.slice(0, 7) !== d.ym) { this.d0 = cut; this.d1 = cut; }
+      },
+      load26: function () {
+        var self = this; if (this.G26) return;
+        KAIG.load(KAI.api, KAI.gunzipJson, '2026').then(function (G) { self.G26 = G; });
+      },
+      pulauOf: function (code) { var R = KAI.data.ref, s = R && R.st[code]; return s ? (/^Divre/.test(s.region) ? 'Sumatera' : 'Jawa') : ''; },
+      inArea: function (pulau) { return !pulau || pulau === (this.area === 'sumatera' ? 'Sumatera' : 'Jawa'); },
+      day: function (i) { return this.D.ym + '-' + ('0' + (i + 1)).slice(-2); },
+      get days() { if (!this.D) return []; var o = []; for (var i = 0; i < this.D.days; i++) o.push(this.day(i)); return o; },
+      get rows() {
+        var self = this, D = this.D, q = String(this.jq || '').trim().toLowerCase(), out = [];
+        if (this.gv === '2026') {
+          if (!this.G26) return [];
+          this.G26.ka.forEach(function (k) {
+            var p0 = k.pts[0] && KAISim.norm(k.pts[0][0]), pu = self.pulauOf(p0);
+            if (!self.inArea(pu)) return; if (q && String(k.no).toLowerCase().indexOf(q) !== 0 && String(k.nama || '').toLowerCase().indexOf(q) < 0) return;
+            out.push({ id: k.no, no: k.no, nama: k.nama || '', relasi: k.relasi || '', tgl: '', status: 'Belum ada laporan' });
+          });
+          return out;
+        }
+        if (!D || !this.d0) return [];
+        var i0 = +this.d0.slice(8) - 1, i1 = +this.d1.slice(8) - 1, cut = D.cetak || '9999';
+        D.rows.forEach(function (r) {
+          if (!self.inArea(r[3])) return;
+          if (q && String(r[0]).toLowerCase().indexOf(q) !== 0 && String(r[1]).toLowerCase().indexOf(q) < 0 && String(r[2]).toLowerCase().indexOf(q) < 0) return;
+          for (var i = i0; i <= i1; i++) {
+            var c = r[4].charAt(i); if (c !== 'J' && c !== 'B') continue;
+            if (self.jst !== 'semua' && self.jst !== c) continue;
+            var tgl = self.day(i), prog = tgl > cut;
+            out.push({ id: r[0] + '|' + tgl, no: r[0], nama: r[1], relasi: r[2], tgl: tgl, status: (c === 'J' ? 'Jalan' : 'Batal') + (prog ? ' (program)' : ''), pola: r[4] });
+          }
+        });
+        return out;
+      },
+      get sum() {
+        var R = this.rows, n = { J: 0, B: 0, P: 0, ka: {} };
+        R.forEach(function (r) { if (/^Jalan/.test(r.status)) n.J++; else if (/^Batal/.test(r.status)) n.B++; if (/program/.test(r.status)) n.P++; n.ka[r.no] = 1; });
+        n.nKa = Object.keys(n.ka).length; return n;
+      },
+      get spec() {
+        return { index: 'id', pageSize: 25, data: this.rows, initialSort: [{ column: 'no', dir: 'asc' }], empty: this.gv === '2026' && !this.G26 ? 'Memuat daftar KA GAPEKA 2026…' : 'Tidak ada KA pada saringan ini.',
+          columns: [
+            { title: 'Nomor KA', field: 'no', width: 110, sorter: function (a, b) { return String(a).localeCompare(String(b), 'id', { numeric: true }); }, formatter: function (c) { return '<b>' + KAI.esc(c.getValue()) + '</b>'; } },
+            { title: 'Nama KA', field: 'nama', minWidth: 160, formatter: function (c) { return c.getValue() ? KAI.esc(c.getValue()) : '<span class="muted">tidak tercatat</span>'; } },
+            { title: 'Relasi', field: 'relasi', minWidth: 120 },
+            { title: 'Tanggal', field: 'tgl', width: 130, formatter: function (c) { return c.getValue() ? KAI.fmt.day(c.getValue()) : '–'; } },
+            { title: 'Status', field: 'status', width: 170, formatter: function (c) { var v = c.getValue(); return '<span class="jb-st ' + (/^Jalan/.test(v) ? 'j' : /^Batal/.test(v) ? 'b' : 'n') + (/program/.test(v) ? ' p' : '') + '">' + KAI.esc(v) + '</span>'; } }
+          ] };
+      },
+      pick: function (r) { this.jbSel = this.gv === '2026' ? null : (this.D.rows.filter(function (x) { return x[0] === r.no; })[0] || null); },
+      csv: function () {
+        var R = this.rows; KAIExport.xlsx([{ name: 'KA jalan batal', columns: [{ title: 'Nomor KA', field: 'no' }, { title: 'Nama KA', field: 'nama' }, { title: 'Relasi', field: 'relasi' }, { title: 'Tanggal', field: 'tgl' }, { title: 'Status', field: 'status' }], rows: R }],
+          'KA_jalan_batal_' + (this.gv === '2026' ? 'GAPEKA2026' : this.d0 + '_' + this.d1), this.$store.app.meta).catch(function (e) { Alpine.store('app').say(e.message, true); });
+      }
     };
   });
 });

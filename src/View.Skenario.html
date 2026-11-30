@@ -1,15 +1,23 @@
-<!-- View.Batubara — ruang kerja Batubara: Papan skenario GAPEKA (grafik perjalanan yang bisa digeser + efek domino).
-     Komponen: Js.Skenario (vSkenario); mesin: Js.Simulasi (KAISim). Semua hasil berlabel SIMULASI. -->
-<template x-if="$store.app.route === 'batubara'">
+<!-- View.Skenario — menu Skenario (v3.27): area Jawa/Sumatera · grafik perjalanan yang bisa digeser + efek domino · tabel KA jalan/batal.
+     Komponen: Js.Skenario (vSkenario, vJalanBatal); mesin: Js.Simulasi (KAISim). Hasil simulasi berlabel SIMULASI. -->
+<template x-if="$store.app.route === 'skenario'">
   <section class="view sk" x-data="vSkenario">
-    <div class="headline">
-      <div style="flex:1">
-        <h2>Papan skenario GAPEKA</h2>
-        <p x-text="'Geser garis KA atau tahan KA di stasiun, lalu lihat efek dominonya: headway, persilangan jalur tunggal, siklus rangkaian, awak. Sumber jadwal: ' + KAI.gapeka.label(ver || $store.app.gapeka || '2025') + ' (switch kanan atas).'"></p>
+    <div class="sk-head">
+      <div class="sk-title">
+        <h2>Skenario perjalanan KA</h2>
+        <p x-text="'Jadwal ' + KAI.gapeka.label(ver || $store.app.gapeka || '2025') + ' · ganti versi lewat switch GAPEKA di kanan atas'"></p>
       </div>
-      <span class="tag sim">Simulasi · bukan realisasi</span>
+      <div class="sk-area" role="group" aria-label="Area">
+        <button type="button" :aria-pressed="String(area === 'jawa')" @click="area = 'jawa'"><b>Jawa</b><span>9 koridor</span></button>
+        <button type="button" :aria-pressed="String(area === 'sumatera')" @click="area = 'sumatera'"><b>Sumatera</b><span>Batubara, Sumut, Sumbar</span></button>
+      </div>
+    </div>
+    <div class="sk-tabs" role="tablist" aria-label="Isi menu Skenario">
+      <button role="tab" :aria-selected="String(tab === 'sim')" @click="tab = 'sim'">Grafik perjalanan &amp; efek domino</button>
+      <button role="tab" :aria-selected="String(tab === 'jb')" @click="tab = 'jb'">KA jalan / batal</button>
     </div>
 
+    <div x-show="tab === 'sim'">
     <div class="card mt sk-ctl">
       <div class="sk-row">
         <label class="fld"><span>Koridor</span><select class="ctl" x-model="kor"><template x-for="c in cors" :key="c.id"><option :value="c.id" x-text="c.n" :selected="c.id === kor"></option></template></select></label>
@@ -18,16 +26,16 @@
         <div class="fld"><span>Aturan bila berebut petak</span><div class="seg">
           <button :aria-pressed="!prio" @click="prio = false" title="Urutan KA di setiap petak mengikuti GAPEKA; KA belakang selalu menunggu">Urutan tetap</button>
           <button :aria-pressed="prio" @click="prio = true" title="KA penumpang > batubara isi > lainnya: mesin boleh menukar urutan bila KA prioritas tertahan > 3 menit">Prioritas</button></div></div>
-        <label class="fld sk-chk" title="KA yang tiba saat semua jalur terminal terisi menunggu di sinyal masuk (kapasitas = jumlah jalur M_STASIUN, atau puncak GAPEKA bila lebih besar)"><span>Terminal</span><span><input type="checkbox" x-model="antre"> antrean jalur</span></label>
-        <div class="fld"><span>Batas di terminal (SOP ganda)</span><div class="seg" :title="sopReady ? 'SOP kontrak PROGRAM_KA per KA; KA ber-SOP ganda punya dua durasi' : 'SOP kontrak belum tersedia (DB Batubara belum disinkron): batas = WTT program'">
+        <label class="fld sk-chk" x-show="isBB" title="KA yang tiba saat semua jalur terminal terisi menunggu di sinyal masuk (kapasitas = jumlah jalur M_STASIUN, atau puncak GAPEKA bila lebih besar)"><span>Terminal</span><span><input type="checkbox" x-model="antre"> antrean jalur</span></label>
+        <div class="fld" x-show="isBB"><span>Batas di terminal (SOP ganda)</span><div class="seg" :title="sopReady ? 'SOP kontrak PROGRAM_KA per KA; KA ber-SOP ganda punya dua durasi' : 'SOP kontrak belum tersedia (DB Batubara belum disinkron): batas = WTT program'">
           <button :aria-pressed="sopMode === 'min'" @click="sopMode = 'min'" :disabled="!sopReady">Terpendek</button>
           <button :aria-pressed="sopMode === 'maks'" @click="sopMode = 'maks'" :disabled="!sopReady">Terpanjang</button></div></div>
-        <div class="fld"><span>Rangkaian bila terlambat</span><div class="seg">
+        <div class="fld" x-show="isBB"><span>Rangkaian bila terlambat</span><div class="seg">
           <button :aria-pressed="!tukar" @click="tukar = false" title="Rangkaian mengikuti PRG_SIKLUS: KA berikutnya ikut terlambat">Tetap</button>
           <button :aria-pressed="tukar" @click="tukar = true" title="Rangkaian lain (kelompok & relasi sama) yang siap paling awal di terminal yang sama mengisi slot">Tukar</button></div></div>
         <label class="fld sk-q"><span>Saring KA</span><input class="ctl sm" type="search" x-model.debounce.200ms="q" placeholder="Nomor atau nama KA, mis. Rajabasa" aria-label="Saring garis perjalanan menurut nomor atau nama KA"></label>
         <span class="spacer"></span>
-        <button class="btn sm" :class="realOn && 'primary'" @click="toggleReal()" title="Tampilkan jejak realisasi Rolink satu tanggal dan uji ketepatan model">Realisasi</button>
+        <button class="btn sm" x-show="isBB" :class="realOn && 'primary'" @click="toggleReal()" title="Tampilkan jejak realisasi Rolink satu tanggal dan uji ketepatan model">Realisasi</button>
         <button class="btn sm" @click="reset()" :disabled="!edits.length">Atur ulang</button>
         <button class="btn sm" @click="$store.app.copyLink()" title="Salin tautan skenario"><svg class="i"><use href="#i-link"/></svg>Tautan</button>
         <button class="btn sm" @click="png()"><svg class="i"><use href="#i-image"/></svg>PNG</button>
@@ -77,18 +85,19 @@
         <div class="card-h"><div><h3 x-text="'Grafik perjalanan · ' + (C ? C.n : '')"></h3>
           <p>Seret garis = geser slot · Shift + seret di stasiun = tahan · klik = pilih KA. Garis abu-abu = GAPEKA; merah = terdampak; oranye tebal = diubah.</p></div></div>
         <div class="sk-legend">
-          <span><i style="background:#F06A25"></i>Penumpang</span><span><i style="background:#1E1B5E"></i>Batubara isi</span><span><i class="dash" style="border-color:#7C89A8"></i>Kosong</span>
+          <span><i style="background:#F06A25"></i>Penumpang</span><span><i style="background:#1E1B5E"></i><span x-text="isBB ? 'Batubara isi' : 'Barang & lainnya'"></span></span><span x-show="isBB"><i class="dash" style="border-color:#7C89A8"></i>Kosong</span>
           <span><i style="background:#C0392B"></i>Terdampak</span><span><i style="background:#CBD2DC"></i>Rencana GAPEKA</span>
-          <span><b class="dot" style="background:#2563EB"></b>Headway</span><span><b class="dot" style="background:#9333EA"></b>Silang</span><span><b class="dot" style="background:#0E9F6E"></b>Siklus</span><span><b class="dot" style="background:#B45309"></b>Awak</span><span><b class="dot" style="background:#0891B2"></b>Antrean terminal</span>
-          <span><i class="tline" style="background:#1F8A2E"></i>Perputaran tersambung</span><span><i class="tline" style="background:#E0861A"></i>Jadwal &lt; SOP</span><span><i class="tline" style="background:#C0392B"></i>Tidak tersambung</span>
-          <span x-show="realOn"><i class="dash" style="border-color:#0E9F6E"></i>Realisasi Rolink</span><span><i class="bar1"></i>Petak jalur tunggal</span><span><b class="sq"></b>Stasiun melebihi jalur</span>
+          <span><b class="dot" style="background:#2563EB"></b>Headway</span><span><b class="dot" style="background:#9333EA"></b>Silang</span><span x-show="isBB"><b class="dot" style="background:#0E9F6E"></b>Siklus</span><span x-show="isBB"><b class="dot" style="background:#B45309"></b>Awak</span><span x-show="isBB"><b class="dot" style="background:#0891B2"></b>Antrean terminal</span>
+          <span x-show="isBB"><i class="tline" style="background:#1F8A2E"></i>Perputaran tersambung</span><span x-show="isBB"><i class="tline" style="background:#E0861A"></i>Jadwal &lt; SOP</span><span x-show="isBB"><i class="tline" style="background:#C0392B"></i>Tidak tersambung</span>
+          <span x-show="realOn"><i class="dash" style="border-color:#0E9F6E"></i>Realisasi Rolink</span><span><i class="bar1"></i>Petak jalur tunggal</span><span x-show="isBB"><b class="sq"></b>Stasiun melebihi jalur</span>
         </div>
         <div class="sk-wrap" x-ref="wrap" @pointerleave="tip = ''">
           <canvas x-ref="cv" @pointerdown="down($event)" @pointermove="move($event)" @pointerup="up()" @pointercancel="up()" role="img" :aria-label="'Grafik perjalanan koridor ' + (C ? C.n : '')"></canvas>
           <div class="sk-tip" x-show="tip" :style="'left:' + tipX + 'px;top:' + tipY + 'px'" x-text="tip"></div>
         </div>
-        <p class="note" x-show="Y && Y.miss" x-text="(Y ? Y.miss : 0) + ' petak koridor tanpa jarak di PRASARANA_PETAK — digambar 5 km (perkiraan), tanpa headway.'"></p>
-        <div class="card mt-s sk-turn"><div class="card-h"><div><h3>Pola perputaran rangkaian di terminal</h3>
+        <p class="note" x-show="Y && Y.miss" x-text="(Y ? Y.miss : 0) + ' petak tanpa jarak tercatat digambar 5 km (perkiraan).'"></p>
+        <p class="note" x-show="!isBB && BB">Koridor ini memakai km dari data petak. Jalur ganda/tunggal dari data petak; bila tidak tercatat, petak dianggap ganda jika jadwal GAPEKA memuat KA berlawanan arah di petak itu pada saat yang sama. Jarak waktu minimum antar KA searah diambil dari jadwal GAPEKA (perkiraan). Siklus rangkaian, awak, dan antrean terminal hanya tersedia di koridor batubara.</p>
+        <div class="card mt-s sk-turn" x-show="isBB"><div class="card-h"><div><h3>Pola perputaran rangkaian di terminal</h3>
             <p class="full" x-text="turnSum ? turnSum.all + ' perputaran (PRG_SIKLUS ' + KAI.gapeka.label(ver) + '): ' + turnSum.ok + ' tersambung · ' + turnSum.prog + ' jadwal lebih pendek dari SOP · ' + turnSum.putus + ' tidak tersambung' + (tukar ? ' · ' + turnSum.sw + ' ditukar' : '') + (sopReady ? ' · ' + turnSum.tanpa + ' tanpa SOP kontrak (pakai WTT program)' : ' · SOP kontrak belum tersedia: batas = WTT program') : ''"></p></div>
             <span class="spacer"></span><label class="sk-chk2"><input type="checkbox" x-model="turnAll"> tampilkan semua</label></div>
           <div class="card-b">
@@ -140,12 +149,47 @@
       <div class="card-b"><ul>
         <li><b>Model:</b> jaringan kejadian–kegiatan (propagasi kelambatan max-plus). Setiap datang/berangkat KA adalah kejadian; batas antar kejadian: waktu tempuh, berhenti, headway, persilangan jalur tunggal, siklus rangkaian, dan dinasan awak. Skenario tanpa perubahan = GAPEKA persis.</li>
         <li><b>Waktu tempuh minimum</b> = waktu tempuh petak (wp_menit) atau rencana bila lebih kecil; cadangan waktu di jadwal dipakai untuk mengejar keterlambatan. KA tidak berangkat lebih awal dari jadwal.</li>
-        <li><b>Headway & persilangan</b> dari PRASARANA_PETAK (Data_Prasarana_GAPEKA_2026): jalur ganda = headway_dipakai; jalur tunggal = waktu bebas blok (headway − wp, min 1 menit) dari kedatangan KA sebelumnya.</li>
-        <li><b>Siklus rangkaian</b> dari PRG_SIKLUS: batas waktu di terminal = SOP kontrak PROGRAM_KA (pra + inti + pasca) per KA isi pasangan itu — muat memakai KA isi yang berangkat, bongkar memakai KA isi yang datang; SOP ganda memakai durasi terpendek atau terpanjang (pilihan); KA tanpa SOP memakai WTT program. Bila DB Batubara belum disinkron, batas = WTT program terpendek di terminal. Pasangan yang tidak diubah dibatasi selisih rencananya (skenario kosong = GAPEKA). <b>Tukar rangkaian</b>: bila rangkaian program belum siap, rangkaian bebas dengan kelompok & relasi KA datang yang sama yang siap paling awal di terminal itu mengisi slot. <b>Awak</b>: Buku Dinasan O.20 GAPEKA 2025 (GAPEKA 2026 belum ada dinasan → tidak dihitung).</li>
-        <li><b>Jalur stasiun</b> (M_STASIUN): stasiun lintas hanya diperiksa. <b>Terminal</b> (peran terminal di M_STASIUN) dengan antrean aktif: KA yang tiba saat semua jalur terisi menunggu rangkaian yang paling cepat keluar; okupansi = KA berhenti + rangkaian dalam siklus. Kapasitas = jumlah jalur, atau puncak GAPEKA bila lebih besar (data jalur belum mencerminkan pola GAPEKA). Stasiun dengan jumlah jalur kosong/0 tidak diperiksa.</li>
+        <li x-show="!isBB"><b>Koridor non-batubara:</b> km dan jalur ganda/tunggal dari data petak aplikasi (jalur tidak tercatat: ganda bila jadwal memuat KA berlawanan arah di petak pada saat sama); jarak waktu minimum antar KA searah = jarak terkecil di jadwal GAPEKA, dibatasi persentil-10 koridor (perkiraan). Siklus rangkaian, awak, jalur stasiun, dan antrean terminal tidak dimodelkan.</li>
+        <li x-show="isBB"><b>Headway & persilangan</b> dari PRASARANA_PETAK (Data_Prasarana_GAPEKA_2026): jalur ganda = headway_dipakai; jalur tunggal = waktu bebas blok (headway − wp, min 1 menit) dari kedatangan KA sebelumnya.</li>
+        <li x-show="isBB"><b>Siklus rangkaian</b> dari PRG_SIKLUS: batas waktu di terminal = SOP kontrak PROGRAM_KA (pra + inti + pasca) per KA isi pasangan itu — muat memakai KA isi yang berangkat, bongkar memakai KA isi yang datang; SOP ganda memakai durasi terpendek atau terpanjang (pilihan); KA tanpa SOP memakai WTT program. Bila DB Batubara belum disinkron, batas = WTT program terpendek di terminal. Pasangan yang tidak diubah dibatasi selisih rencananya (skenario kosong = GAPEKA). <b>Tukar rangkaian</b>: bila rangkaian program belum siap, rangkaian bebas dengan kelompok & relasi KA datang yang sama yang siap paling awal di terminal itu mengisi slot. <b>Awak</b>: Buku Dinasan O.20 GAPEKA 2025 (GAPEKA 2026 belum ada dinasan → tidak dihitung).</li>
+        <li x-show="isBB"><b>Jalur stasiun</b> (M_STASIUN): stasiun lintas hanya diperiksa. <b>Terminal</b> (peran terminal di M_STASIUN) dengan antrean aktif: KA yang tiba saat semua jalur terisi menunggu rangkaian yang paling cepat keluar; okupansi = KA berhenti + rangkaian dalam siklus. Kapasitas = jumlah jalur, atau puncak GAPEKA bila lebih besar (data jalur belum mencerminkan pola GAPEKA). Stasiun dengan jumlah jalur kosong/0 tidak diperiksa.</li>
         <li><b>KLB</b>: salinan rute & waktu tempuh rencana KA pola, sekali jalan (hari-0). <b>Cari slot kosong</b> mencari geser tanpa benturan petak (headway/persilangan) terhadap hasil skenario saat ini.</li>
         <li>Simulasi 2 hari (hari ini + salinan esok) agar rambatan lewat siklus terlihat. Alat perencanaan "bagaimana jika", bukan pengatur perjalanan waktu-nyata.</li>
         <li x-text="'Sumber parameter: ' + (BB ? BB.db : '') + '. Jadwal: ' + KAI.gapeka.label(ver || '2025') + ' aplikasi ini (KA penumpang & batubara pada lintas yang sama).'"></li>
       </ul></div></details>
+    </div>
+
+    <div x-show="tab === 'jb'" class="mt" x-data="vJalanBatal">
+      <div class="card">
+        <div class="card-h"><div><h3 x-text="'KA jalan / batal · ' + (area === 'sumatera' ? 'Sumatera' : 'Jawa') + ' · ' + KAI.gapeka.label(gv)"></h3>
+          <p x-text="gv === '2026' ? 'GAPEKA 2026 berlaku 1 Des 2026; laporan KA berjalan & batal untuk GAPEKA 2026 belum ada.' : (D ? 'Laporan KA berjalan & batal · dicetak ' + KAI.fmt.day(D.cetak) + '; tanggal sesudahnya berstatus program' : 'Memuat laporan…')"></p></div>
+          <span class="spacer"></span><button class="btn sm" @click="csv()" :disabled="!rows.length">Excel</button></div>
+        <div class="card-b">
+          <div class="jb-ctl" x-show="gv !== '2026'">
+            <label class="fld"><span>Bulan</span><select class="ctl sm" x-model="ym"><template x-for="m in (D ? D.yms : [])" :key="m"><option :value="m" x-text="KAI.fmt.mon(m)" :selected="m === ym"></option></template></select></label>
+            <label class="fld"><span>Dari tanggal</span><select class="ctl sm" x-model="d0"><template x-for="d in days" :key="d"><option :value="d" x-text="KAI.fmt.day(d)" :selected="d === d0"></option></template></select></label>
+            <label class="fld"><span>Sampai</span><select class="ctl sm" x-model="d1"><template x-for="d in days" :key="d"><option :value="d" :disabled="d < d0" x-text="KAI.fmt.day(d)" :selected="d === d1"></option></template></select></label>
+            <div class="fld"><span>Status</span><div class="seg"><template x-for="o in [['semua','Semua'],['J','Jalan'],['B','Batal']]" :key="o[0]"><button :aria-pressed="String(jst === o[0])" @click="jst = o[0]" x-text="o[1]"></button></template></div></div>
+            <label class="fld"><span>Cari KA</span><input class="ctl sm" type="search" x-model.debounce.250ms="jq" placeholder="Nomor, nama, atau relasi"></label>
+          </div>
+          <div class="jb-ctl" x-show="gv === '2026'"><label class="fld"><span>Cari KA</span><input class="ctl sm" type="search" x-model.debounce.250ms="jq" placeholder="Nomor atau nama KA"></label></div>
+          <div class="jb-sum" x-show="gv !== '2026' && rows.length">
+            <div><b x-text="KAI.fmt.n(sum.nKa)"></b><span>KA</span></div>
+            <div class="j"><b x-text="KAI.fmt.n(sum.J)"></b><span>perjalanan jalan</span></div>
+            <div class="b"><b x-text="KAI.fmt.n(sum.B)"></b><span>perjalanan batal</span></div>
+            <div><b x-text="sum.J + sum.B ? KAI.fmt.d1(sum.B / (sum.J + sum.B) * 100) + '%' : '–'"></b><span>porsi batal</span></div>
+            <div x-show="sum.P"><b x-text="KAI.fmt.n(sum.P)"></b><span>berstatus program</span></div>
+          </div>
+          <div class="loading" x-show="jbBusy"><span class="spin"></span>Memuat laporan KA berjalan & batal…</div>
+          <div class="alert" x-show="jbErr" x-text="jbErr"></div>
+          <div class="mt-s" x-table="spec" @row-click="pick($event.detail)"></div>
+          <div class="jb-cal mt" x-show="jbSel">
+            <div class="jb-cal-h"><b x-text="jbSel ? 'KA ' + jbSel[0] + (jbSel[1] ? ' · ' + jbSel[1] : '') : ''"></b><span class="muted" x-text="jbSel && D ? (jbSel[2] || '') + ' · ' + KAI.fmt.mon(D.ym) : ''"></span><span class="spacer"></span><button class="btn sm ghost" @click="jbSel = null">Tutup</button></div>
+            <div class="jb-days"><template x-for="(c, i) in (jbSel ? jbSel[4].split('') : [])" :key="i"><span :class="c === 'J' ? 'j' : c === 'B' ? 'b' : 'n'" :title="KAI.fmt.day(day(i)) + ': ' + (c === 'J' ? 'jalan' : c === 'B' ? 'batal' : 'tidak dijadwalkan') + (day(i) > ((D && D.cetak) || '9') ? ' (program)' : '')" x-text="i + 1"></span></template></div>
+            <div class="legend"><span><i style="background:#1F8A2E"></i>Jalan</span><span><i style="background:#C0392B"></i>Batal</span><span><i style="background:#E2E8F0"></i>Tidak dijadwalkan</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </template>

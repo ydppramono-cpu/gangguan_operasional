@@ -36,17 +36,20 @@
           </div>
         </div>
         <div class="card">
-          <div class="card-h"><div><h3>Peringkat koridor menurut pendapatan</h3><p>Alokasi km = pendapatan KA × porsi km KA di koridor · klik baris untuk memilih</p></div></div>
-          <div class="card-b tbl-wrap" style="max-height:none">
-            <table class="tbl"><thead><tr><th>Koridor</th><th class="num">Pendapatan</th><th class="num">KA/hari</th><th class="num hide-sm">Gangguan prasarana</th></tr></thead><tbody>
+          <div class="card-h"><div><h3>Peringkat koridor menurut pendapatan</h3><p>Pendapatan 12 bulan KA yang melewati koridor · klik untuk memilih</p></div></div>
+          <div class="card-b">
+            <ol class="rt-rank">
               <template x-for="(c, i) in rank" :key="c.id">
-                <tr class="click" :class="c.id === id ? 'sel' : ''" @click="pick(c.id)">
-                   <td class="wrap"><b x-text="(i + 1) + '. ' + c.name"></b><div class="muted sm rt-sub" :title="KAI.fmt.n(c.paxA) + ' penumpang · ' + KAI.fmt.n(c.tonA) + ' ton'" x-text="KAI.fmt.n(c.len) + ' km · ' + KAI.fmt.n(c.paxA) + ' penumpang · ' + KAI.fmt.n(c.tonA) + ' ton'"></div></td>
-                  <td class="num bar-cell"><div class="b" :style="'width:' + (rankMax ? c.revA / rankMax * 100 : 0) + '%'"></div><span x-text="KAI.fmt.rp(c.revA)"></span></td>
-                  <td class="num" x-text="c.nDaily"></td><td class="num hide-sm" x-text="c.gPras"></td>
-                </tr>
+                <li><button type="button" :class="c.id === id ? 'on' : ''" :aria-pressed="String(c.id === id)" @click="pick(c.id)">
+                  <span class="rk-n" x-text="i + 1"></span>
+                  <span class="rk-b">
+                    <span class="rk-t"><b x-text="c.name"></b><em x-text="KAI.fmt.rp(c.revA)"></em></span>
+                    <span class="rk-bar"><i :style="'width:' + (rankMax ? Math.max(2, c.revA / rankMax * 100) : 0) + '%'"></i></span>
+                    <span class="rk-m" x-text="KAI.fmt.n(c.len) + ' km · ' + KAI.fmt.n(c.nDaily) + ' KA/hari · ' + KAI.fmt.n(c.gPras) + ' gangguan prasarana'"></span>
+                  </span>
+                </button></li>
               </template>
-            </tbody></table>
+            </ol>
           </div>
         </div>
       </div>

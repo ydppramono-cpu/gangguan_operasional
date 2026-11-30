@@ -45,7 +45,8 @@ window.KAIHelp = (function () {
     telusuri: [
       { sel: '.tabulator', t: 'Daftar kejadian', d: 'Semua kejadian sesuai filter. Urutkan kolom, cari, unduh, dan klik baris untuk rincian.' }
     ],
-    batubara: [
+    skenario: [
+      { sel: '.sk-area', t: 'Pilih area', d: 'Jawa (9 koridor) atau Sumatera (koridor batubara Sumsel, Sumut, Sumbar). Tab "KA jalan / batal" menampilkan status per KA per tanggal.' },
       { sel: '.sk-ctl', t: 'Atur skenario', d: 'Pilih koridor, jendela waktu, dan aturan bila KA berebut petak (urutan tetap seperti GAPEKA, atau prioritas penumpang > batubara isi > lainnya).' },
       { sel: '.sk-wrap', t: 'Geser garis KA', d: 'Seret garis untuk menggeser slot KA. Tahan Shift lalu seret di titik stasiun untuk menahan KA di stasiun itu. Garis abu-abu = GAPEKA; merah = KA yang ikut terlambat.' },
       { sel: '.sk-side', t: 'Efek domino', d: 'Jumlah KA terdampak, menit tambahan, KA penumpang terdampak, rambatan ke hari berikutnya, dan rantai sebab-akibat (headway, silang, siklus, awak).' },
@@ -101,7 +102,9 @@ window.KAIHelp = (function () {
       'Pendapatan terekspos = pendapatan KA yang terdampak menit kelambatan. Angkanya perkiraan, bukan kerugian riil.',
       'Sumber: pendapatan KA penumpang (Passenger) dan KA barang (Freight), jadwal GAPEKA terpilih.'
     ] },
-    { id: 'ws-batubara', h: 'Ruang kerja Batubara — Papan skenario GAPEKA', b: [
+    { id: 'ws-skenario', h: 'Menu Skenario — grafik perjalanan, efek domino, KA jalan/batal', b: [
+      'Pilih area <b>Jawa</b> atau <b>Sumatera</b>. Koridor Jawa, Sumut, dan Sumbar memakai km dan jalur ganda/tunggal dari data petak; jarak waktu minimum antar KA searah diambil dari jadwal GAPEKA (perkiraan). Siklus rangkaian, awak, antrean terminal, dan Realisasi hanya di koridor batubara.',
+      'Tab <b>KA jalan / batal</b>: nomor, nama KA, relasi, tanggal, dan status (jalan / batal) dari Laporan KA Berjalan & Batal; tanggal sesudah tanggal cetak berstatus program. GAPEKA 2026 (berlaku 1 Des 2026) belum punya laporan.',
       'Grafik perjalanan koridor batubara Sumsel (TMB–Tarahan, TMB–Kertapati, Sukacinta–Kertapati, Lubuk Linggau–Muara Enim) memuat KA batubara dan KA penumpang dari GAPEKA yang dipilih di switch kanan atas.',
       '<b>Seret</b> garis KA untuk menggeser slotnya; <b>Shift + seret</b> di titik stasiun untuk menahan KA di stasiun itu; atau isi formulir "Tambah perubahan" (tahan / geser / batal).',
       'Mesin menghitung rambatan lewat waktu tempuh petak, headway jalur ganda, persilangan jalur tunggal, siklus rangkaian (WTT program terpendek di terminal), nomor KA bersambung di batas Divre, dan dinasan awak (GAPEKA 2025).',

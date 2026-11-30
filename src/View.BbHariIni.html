@@ -44,7 +44,7 @@
           <div class="card kpi"><div class="lbl">Perjalanan KA</div><div class="val num" x-text="D.cov.pj ? KAI.fmt.n(D.run) : '–'"></div><div class="note" x-text="!D.cov.pj ? 'tidak tercatat' : D.batal ? D.batal + ' batal dari ' + D.n + ' terjadwal' : 'tidak ada yang batal'"></div></div>
           <div class="card kpi" :style="D.late.length ? '--kpi-c:var(--bad)' : '--kpi-c:var(--good)'"><div class="lbl">Terlambat melewati toleransi</div><div class="val num" x-text="D.cov.pj ? KAI.fmt.n(D.late.length) : '–'"></div><div class="note" x-text="D.cov.pj ? D.nLink + ' di antaranya punya catatan terminal, hambatan atau gangguan terkait' : 'tidak tercatat'"></div></div>
           <div class="card kpi" :style="D.wtt.length ? '--kpi-c:var(--warn)' : '--kpi-c:var(--good)'"><div class="lbl">Di terminal melewati SOP</div><div class="val num" x-text="D.cov.tm ? KAI.fmt.n(D.wtt.length) : '–'"></div><div class="note" x-text="D.cov.tm ? 'dari ' + D.nT + ' kegiatan muat/bongkar dimulai hari itu' : 'tidak tercatat'"></div></div>
-          <div class="card kpi" :style="D.H.length || D.G.length ? '--kpi-c:var(--warn)' : ''"><div class="lbl">Hambatan &amp; gangguan</div><div class="val num" x-text="D.cov.hb || D.cov.gg ? KAI.fmt.n(D.H.length + D.G.length) : '–'"></div><div class="note" x-text="(D.cov.hb ? D.H.length + ' hambatan terminal (' + KAI.fmt.n(D.hMenit) + ' menit)' : 'hambatan tidak tercatat') + ' · ' + (D.cov.gg ? D.G.length + ' gangguan KA batubara' : 'gangguan tidak tercatat')"></div></div>
+          <div class="card kpi" :style="D.H.length || D.G.length ? '--kpi-c:var(--warn)' : ''"><div class="lbl" x-text="D.cov.hb && D.cov.gg ? 'Hambatan & gangguan' : D.cov.gg ? 'Gangguan KA batubara' : D.cov.hb ? 'Hambatan terminal' : 'Hambatan & gangguan'"></div><div class="val num" x-text="D.cov.hb && D.cov.gg ? KAI.fmt.n(D.H.length + D.G.length) : D.cov.gg ? KAI.fmt.n(D.G.length) : D.cov.hb ? KAI.fmt.n(D.H.length) : '–'"></div><div class="note" x-text="(D.cov.hb ? D.H.length + ' hambatan terminal (' + KAI.fmt.n(D.hMenit) + ' menit)' : 'hambatan tidak tercatat') + ' · ' + (D.cov.gg ? D.G.length + ' gangguan KA batubara' : 'gangguan tidak tercatat')"></div></div>
         </div>
 
         <div class="mt">
@@ -65,7 +65,7 @@
                     <div class="muted" x-show="!r.tc.length" x-text="D.cov.tm ? 'Tidak ada kegiatan terminal KA ini (±1 hari).' : 'Data terminal belum mencakup tanggal ini.'"></div></div>
                   <div class="bb-step" :class="!r.hc.length && 'nil'"><div class="bb-step-h"><span class="n">3</span>Hambatan terminal</div>
                     <template x-for="(h, i) in r.hc.slice(0, 5)" :key="i"><div class="bb-step-i"><b x-text="h.lokasi + ' · ' + KAI.fmt.n(h.menit) + ' menit'"></b><span x-text="KAI.fmt.day(h.tanggal) + ' · ' + (h.nama_std || h.uraian || '') + (h.pic ? ' · PIC ' + h.pic : '')"></span></div></template>
-                    <div class="note" x-show="r.hc.length">Nomor KA tidak tercatat di REAL_HAMBATAN: dikaitkan lewat terminal, jenis kegiatan dan tanggal yang sama.</div>
+                    <div class="note" x-show="r.hc.length">Dikaitkan lewat terminal, jenis kegiatan dan tanggal yang sama (perkiraan).</div>
                     <div class="muted" x-show="r.hc.length > 5" x-text="'+' + (r.hc.length - 5) + ' hambatan lain'"></div>
                     <div class="muted" x-show="!r.hc.length" x-text="D.cov.hb ? 'Tidak ada hambatan di terminal & tanggal kegiatan KA ini.' : 'Data hambatan belum mencakup tanggal ini.'"></div></div>
                   <div class="bb-step" :class="!r.gc.length && 'nil'"><div class="bb-step-h"><span class="n">4</span>Gangguan</div>
@@ -82,15 +82,16 @@
                 <tr x-show="!D.wtt.length"><td colspan="6" class="muted">Tidak ada kegiatan terminal yang melewati SOP.</td></tr></tbody></table></div></div>
         </div>
 
-        <div class="grid g-2 mt">
-          <div class="card"><div class="card-h"><div><h3>Hambatan terminal</h3><p>REAL_HAMBATAN harian (tanpa rekap bulanan) · urut menit</p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('hambatan')">Semua hambatan</button></div>
+        <p class="note mt bb-empty-day" x-show="!D.H.length && !D.G.length" x-text="'Tanggal ini: ' + (D.cov.hb ? 'tidak ada hambatan terminal' : 'hambatan terminal tidak tercatat') + ' dan ' + (D.cov.gg ? 'tidak ada gangguan KA batubara.' : 'gangguan KA batubara tidak tercatat.')"></p>
+        <div class="grid g-2 mt" x-show="D.H.length || D.G.length">
+          <div class="card"><div class="card-h"><div><h3>Hambatan terminal</h3><p x-text="D.cov.hb ? 'Hambatan di terminal pada tanggal ini · urut menit' : 'Data hambatan belum mencakup tanggal ini'"></p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('hambatan')">Semua hambatan</button></div>
             <div class="card-b tbl-wrap"><table class="tbl sm" data-pg="8"><thead><tr><th>Lokasi</th><th>Hambatan</th><th>PIC</th><th class="num">Menit</th></tr></thead>
               <tbody><template x-for="(h, i) in D.H" :key="i"><tr><td x-text="h.lokasi"></td><td x-text="h.nama_std || h.uraian"></td><td x-text="h.pic || '–'"></td><td class="num" x-text="KAI.fmt.n(h.menit)"></td></tr></template>
-                <tr x-show="!D.H.length"><td colspan="4" class="muted">Tidak ada hambatan tercatat.</td></tr></tbody></table></div></div>
-          <div class="card"><div class="card-h"><div><h3>Gangguan KA batubara</h3><p>Gangguan_Induk, nomor KA terdaftar di M_KA · klik untuk rincian</p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('gangguan')">Semua gangguan</button></div>
+                <tr x-show="!D.H.length"><td colspan="4" class="muted" x-text="D.cov.hb ? 'Tidak ada hambatan pada tanggal ini.' : 'Tidak tercatat: data hambatan belum mencakup tanggal ini.'"></td></tr></tbody></table></div></div>
+          <div class="card"><div class="card-h"><div><h3>Gangguan KA batubara</h3><p>Gangguan yang menimpa KA batubara pada tanggal ini · klik untuk rincian</p></div><span class="spacer"></span><button class="btn sm" @click="goWhy('gangguan')">Semua gangguan</button></div>
             <div class="card-b tbl-wrap"><table class="tbl sm" data-pg="8"><thead><tr><th>KA</th><th>Judul</th><th>Lokasi</th><th class="num">Menit</th></tr></thead>
               <tbody><template x-for="r in D.G" :key="r.id"><tr class="click" @click="$store.app.openEvent(r.id)"><td><b x-text="r.ka"></b></td><td class="wrap" x-text="r.judul"></td><td x-text="r.lokasi || 'tidak tercatat'"></td><td class="num" x-text="KAI.fmt.n(r.menit)"></td></tr></template>
-                <tr x-show="!D.G.length"><td colspan="4" class="muted">Tidak ada gangguan KA batubara tercatat pada tanggal ini.</td></tr></tbody></table></div></div>
+                <tr x-show="!D.G.length"><td colspan="4" class="muted" x-text="D.cov.gg ? 'Tidak ada gangguan KA batubara pada tanggal ini.' : 'Tidak tercatat: data gangguan belum mencakup tanggal ini.'"></td></tr></tbody></table></div></div>
         </div>
       </div>
     </template>

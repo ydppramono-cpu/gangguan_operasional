@@ -5,12 +5,12 @@
     <div class="headline">
       <div style="flex:1">
         <h2 x-text="'Pendapatan terekspos ' + R.label + ': ' + KAI.fmt.rp(E.tot.rp)"></h2>
-        <p x-text="'KA penumpang ' + KAI.fmt.rp(E.tot.p) + ' · KA barang ' + KAI.fmt.rp(E.tot.b) + ' · Gross revenue at risk = menit KELKA ÷ 60 × rate pendapatan per jam bulan berjalan. Bukan kerugian akuntansi.'"></p>
+        <p x-text="'KA penumpang ' + KAI.fmt.rp(E.tot.p) + ' · KA barang ' + KAI.fmt.rp(E.tot.b) + '. Nilai perkiraan, bukan kerugian akuntansi.'"></p>
       </div>
-      <span class="tag" x-text="engine ? 'Rate bulanan · Passenger/Freight' : 'Rate tetap (cadangan)'"></span>
+      <span class="tag warn">perkiraan</span>
     </div>
     <p class="note story">Alur baca: <b>berapa</b> pendapatan terekspos dan tren bulanannya → <b>dari mana</b> (Pareto: jenis gangguan dengan menit terbanyak belum tentu ber-Rp terbesar) → <b>kejadian & kereta api</b> penyumbang terbesar.</p>
-    <p class="note warn-note" x-show="!engine">Data pendapatan bulanan belum tersedia — nilai di halaman ini <b>perkiraan</b> dengan rate tetap.</p>
+    <p class="note warn-note" x-show="!engine">Data pendapatan bulanan belum termuat — nilai sementara di halaman ini kasar dan akan diperbarui otomatis.</p>
 
     <div class="grid g-3 mt">
       <template x-for="c in cards" :key="c.id">
@@ -51,17 +51,19 @@
 
     <div class="grid g-2 mt">
       <div class="card">
-        <div class="card-h"><div><h3>Per kelas gangguan & wilayah</h3><p>Kelas = aturan K5 · klik untuk menelusuri</p></div></div>
-        <div class="card-b tbl-wrap">
-          <table class="tbl"><thead><tr><th>Kelas</th><th class="num">Kej.</th><th class="num">Menit</th><th class="num">Penumpang</th><th class="num">Barang</th><th class="num">Total</th><th class="num">%</th></tr></thead><tbody>
+        <div class="card-h"><div><h3>Per kelas gangguan & wilayah</h3><p>Klik baris untuk menelusuri kejadiannya</p></div></div>
+        <div class="card-b">
+          <h4 class="h-s">Kelas gangguan</h4>
+          <div class="tbl-wrap tbl-free"><table class="tbl"><thead><tr><th>Kelas</th><th class="num">Kejadian</th><th class="num">Menit</th><th class="num">Rp terekspos</th><th class="num">Porsi</th></tr></thead><tbody>
             <template x-for="x in E.byClass" :key="x.key"><tr class="click" @click="$store.app.go('telusuri', { ids: x.ids, label: 'Pendapatan terekspos · ' + x.key, period: 'all' })">
               <td><span class="legend" style="display:inline-flex"><i :style="'background:' + KAI.classColor(x.key)"></i></span> <span x-text="$store.app.classLabel(x.key).split(',')[0]"></span></td>
-              <td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num" x-text="KAI.fmt.rp(x.p)"></td><td class="num" x-text="KAI.fmt.rp(x.b)"></td>
-              <td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td><td class="num bar-cell"><div class="b" :style="'width:' + x.share * 100 + '%;background:#FDE3D3'"></div><span x-text="KAI.fmt.d1(x.share * 100)"></span></td></tr></template>
-          </tbody></table>
-          <table class="tbl mt-s"><thead><tr><th>Wilayah</th><th class="num">Kej.</th><th class="num">Menit</th><th class="num">Rp terekspos</th><th class="num">%</th></tr></thead><tbody>
-            <template x-for="x in E.byRegion.slice(0, 10)" :key="x.key"><tr class="click" @click="$store.app.open('wilayah', x.key)"><td x-text="x.key"></td><td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td><td class="num" x-text="KAI.fmt.d1(x.share * 100)"></td></tr></template>
-          </tbody></table>
+              <td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td>
+              <td class="num" :title="'KA penumpang ' + KAI.fmt.rp(x.p) + ' · KA barang ' + KAI.fmt.rp(x.b)"><b x-text="KAI.fmt.rp(x.rp)"></b></td><td class="num bar-cell"><div class="b" :style="'width:' + x.share * 100 + '%;background:' + KAI.classColor(x.key) + '33'"></div><span x-text="KAI.fmt.d1(x.share * 100) + '%'"></span></td></tr></template>
+          </tbody></table></div>
+          <h4 class="h-s mt">Wilayah</h4>
+          <div class="tbl-wrap tbl-free"><table class="tbl"><thead><tr><th>Wilayah</th><th class="num">Kejadian</th><th class="num">Menit</th><th class="num">Rp terekspos</th><th class="num">Porsi</th></tr></thead><tbody>
+            <template x-for="x in E.byRegion.slice(0, 12)" :key="x.key"><tr class="click" @click="$store.app.open('wilayah', x.key)"><td x-text="x.key"></td><td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td><td class="num bar-cell"><div class="b" :style="'width:' + x.share * 100 + '%;background:#FDE3D3'"></div><span x-text="KAI.fmt.d1(x.share * 100) + '%'"></span></td></tr></template>
+          </tbody></table></div>
         </div>
       </div>
       <div class="card">
@@ -84,8 +86,8 @@
       <div class="card">
         <div class="card-h"><div><h3>Per kereta api</h3><p>15 KA terbesar · klik untuk profil KA</p></div></div>
         <div class="card-b tbl-wrap"><table class="tbl">
-          <thead><tr><th>KA</th><th class="num">Kej.</th><th class="num">Menit</th><th class="num">Rp terekspos</th></tr></thead><tbody>
-          <template x-for="x in E.byKa" :key="x.key"><tr class="click" @click="$store.app.open('ka', String(x.key).split(' ')[0])"><td><b x-text="'KA ' + String(x.key).split(' ')[0]"></b><div class="note" x-text="kaName(x.key)"></div></td><td class="num" x-text="x.n"></td><td class="num" x-text="KAI.fmt.n(x.menit)"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td></tr></template>
+          <thead><tr><th>Kereta api</th><th class="num">Kejadian</th><th class="num">Rp terekspos</th></tr></thead><tbody>
+          <template x-for="x in E.byKa" :key="x.key"><tr class="click" @click="$store.app.open('ka', String(x.key).split(' ')[0])" :title="KAI.fmt.n(x.menit) + ' menit'"><td class="wrap"><b x-text="'KA ' + String(x.key).split(' ')[0]"></b> <span class="muted" x-text="kaName(x.key)"></span></td><td class="num" x-text="x.n"></td><td class="num"><b x-text="KAI.fmt.rp(x.rp)"></b></td></tr></template>
         </tbody></table></div>
       </div>
     </div>
@@ -129,18 +131,17 @@ document.addEventListener('alpine:init', function () {
             { name: 'Kumulatif Rp', type: 'line', yAxisIndex: 1, data: P.map(function (x) { return Math.round(x.cum * 1000) / 10; }), itemStyle: { color: '#E0861A' }, label: { show: P.length <= 10, position: 'top', formatter: function (p) { return String(p.value).replace('.', ',') + '%'; }, fontSize: 10 } }] };
       },
       get evSpec() {
-        var rp = {}, rt = {}; this.E.events.forEach(function (x) { rp[x.r.id] = x.rp; var q = KAI.data.rar && KAI.data.rar.rarOf(x.r); rt[x.r.id] = q ? q.rate : null; });
+        var rp = {}; this.E.events.forEach(function (x) { rp[x.r.id] = x.rp; });
         return KAITable.eventSpec('expo-ev', this.E.events.map(function (x) { return x.r; }), {
-          hide: ['sarana', 'kelasLabel'], extraRow: function (r) { return { rp: rp[r.id], rate: rt[r.id], jenisKa: KAI.cap((r.kaJenis || '').toLowerCase()) }; },
-          extra: [{ title: 'Jenis KA', field: 'jenisKa', width: 100 }, { title: 'Rate (Rp/jam)', field: 'rate', hozAlign: 'right', headerHozAlign: 'right', width: 120, formatter: function (c) { return c.getValue() == null ? '–' : KAI.fmt.n(Math.round(c.getValue())); } },
-            { title: 'Rp terekspos', field: 'rp', hozAlign: 'right', headerHozAlign: 'right', width: 132, formatter: function (c) { return '<b>' + KAI.fmt.rp(c.getValue()) + '</b>'; } }],
+          hide: ['sarana', 'kelasLabel'], extraRow: function (r) { return { rp: rp[r.id], jenisKa: KAI.cap((r.kaJenis || '').toLowerCase()) }; },
+          extra: [{ title: 'Jenis KA', field: 'jenisKa', width: 100 }, { title: 'Rp terekspos', field: 'rp', hozAlign: 'right', headerHozAlign: 'right', width: 132, formatter: function (c) { return '<b>' + KAI.fmt.rp(c.getValue()) + '</b>'; } }],
           sort: [{ column: 'rp', dir: 'desc' }] });
       },
       kaName: function (no) { var k = String(no).split(' ')[0], r = KAI.data.all.filter(function (x) { return x.ka === k && x.kaNama; })[0]; return r ? r.kaNama + ' · ' + (r.kaJenis || '').toLowerCase() : ''; },
       get cards() {
         var E = this.E, C = this.R.expoCmp, f = KAI.fmt;
         return [
-          { id: 't', label: 'Pendapatan terekspos (Gross RaR)', val: f.rp(E.tot.rp), raw: E.tot.rp, prev: C.prev.rp, yoy: C.yoy.rp, color: 'var(--c-alam)', note: 'YTD ' + f.rp(C.ytd.rp) + ' (' + KAI.delta(C.ytd.rp, C.ytdPrev.rp).text + ' vs YTD tahun lalu)' },
+          { id: 't', label: 'Pendapatan terekspos', val: f.rp(E.tot.rp), raw: E.tot.rp, prev: C.prev.rp, yoy: C.yoy.rp, color: 'var(--c-alam)', note: 'YTD ' + f.rp(C.ytd.rp) + ' (' + KAI.delta(C.ytd.rp, C.ytdPrev.rp).text + ' vs YTD tahun lalu)' },
           { id: 'p', label: 'KA penumpang', val: f.rp(E.tot.p), raw: E.tot.p, prev: C.prev.p, yoy: C.yoy.p, color: 'var(--kai-navy)', note: f.n(E.tot.nP) + ' kejadian · ' + f.n(E.tot.mP) + ' menit' },
           { id: 'b', label: 'KA barang', val: f.rp(E.tot.b), raw: E.tot.b, prev: C.prev.b, yoy: C.yoy.b, color: 'var(--kai-orange)', note: f.n(E.tot.nB) + ' kejadian · ' + f.n(E.tot.mB) + ' menit' }
         ];
@@ -151,14 +152,17 @@ document.addEventListener('alpine:init', function () {
         if (!E.tot.rp) return [{ tone: 'info', text: 'Tidak ada kejadian yang bisa dinilai pada pilihan ini.' }];
         if (E.paretoTop || (D && D.paretoAll[0])) { var a = D.paretoAll, byM = a.slice().sort(function (x, y) { return y.menit - x.menit; })[0];
           if (a[0] && byM && a[0].key !== byM.key) out.push({ tone: 'info', text: 'Menit terbanyak: ' + byM.key + ' (' + f.n(byM.menit) + ' menit), tetapi Rp terbesar: ' + a[0].key + ' (' + f.rp(a[0].rp) + ') — prioritaskan dengan Pareto Rp, bukan menit saja.' }); }
+        var C = this.R.expoCmp, R = this.R, nNow = (E.tot.nP || 0) + (E.tot.nB || 0), nY = (C.yoy.nP || 0) + (C.yoy.nB || 0);
+        if (C.yoy.rp && nY) { var r = E.tot.rp / C.yoy.rp; if (r < 0.5 || r > 2) out.push({ tone: r < 0.5 ? 'good' : 'warn', text: R.yoyP.short + ' tercatat ' + f.n(nY) + ' kejadian bernilai (' + f.rp(C.yoy.rp) + '), ' + R.P.short + ' ' + f.n(nNow) + ' kejadian (' + f.rp(E.tot.rp) + ').' }); }
+        if (C.yoy.b && E.tot.b && C.yoy.b / E.tot.b > 3) out.push({ tone: 'info', text: 'KA barang ' + R.yoyP.short + ' = ' + f.rp(C.yoy.b) + ' (' + f.n(C.yoy.nB || 0) + ' kejadian) vs ' + f.rp(E.tot.b) + ' sekarang (' + f.n(E.tot.nB || 0) + ' kejadian).' });
         out.push({ tone: E.top5share > 0.5 ? 'warn' : 'info', text: '5 kejadian terbesar = ' + f.d1(E.top5share * 100) + '% pendapatan terekspos' + (E.top5share > 0.5 ? ' — tren sangat dipengaruhi kejadian tunggal; cek kewajaran menit KELKA kejadian tersebut.' : '.') });
         return out;
       },
       exp: function () {
-        var rows = this.E.events.map(function (x) { return Object.assign({ rate: x.r && KAI.data.rar && KAI.data.rar.rarOf(x.r) ? Math.round(KAI.data.rar.rarOf(x.r).rate) : '', eksposur: Math.round(x.rp) }, x.r); });
-        var cols = [{ title: 'Kunci asal', field: 'id' }, { title: 'Tanggal', get: function (r) { return r.date || r.ym; } }, { title: 'Wilayah', field: 'wilayah' }, { title: 'Kelas', field: 'kelas' },
+        var rows = this.E.events.map(function (x) { return Object.assign({ eksposur: Math.round(x.rp) }, x.r); });
+        var cols = [{ title: 'Tanggal', get: function (r) { return r.date || r.ym; } }, { title: 'Wilayah', field: 'wilayah' }, { title: 'Kelas', field: 'kelas' },
           { title: 'Subgangguan', field: 'sub' }, { title: 'Judul', field: 'judul' }, { title: 'Lokasi', field: 'lokasi' }, { title: 'No KA', field: 'ka' }, { title: 'Nama KA', field: 'kaNama' }, { title: 'Jenis KA', field: 'kaJenis' },
-          { title: 'Menit KELKA', field: 'menit' }, { title: 'Rate (Rp/jam)', field: 'rate' }, { title: 'Pendapatan terekspos (Rp)', field: 'eksposur' }];
+          { title: 'Menit KELKA', field: 'menit' }, { title: 'Pendapatan terekspos (Rp, perkiraan)', field: 'eksposur' }];
         KAIExport.xlsx([{ name: 'Pendapatan terekspos', columns: cols, rows: rows }], 'Pendapatan_terekspos_' + this.R.P.short, this.$store.app.meta).catch(function (e) { Alpine.store('app').say(e.message, true); });
       }
     };

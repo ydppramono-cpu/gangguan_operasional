@@ -125,6 +125,22 @@ var Ops = (function () {
     }).filter(function (x) { return x.bulan.some(function (b) { return b.nJ > 0; }); });
     return { no: f ? f.no : String(no), cetak: c.cetak, frek: f, bulan: bulan, rute: rute(no), varian: vr };
   }
+  /**
+   * v3.27 menu Skenario: pola Jalan/Batal satu bulan untuk semua KA (tabel KA × tanggal).
+   * @return {{ym, yms, cetak, days, rows: [[no, nama, relasi, pulau, pola]]}} pola: J jalan · B batal · - tidak dijadwalkan.
+   */
+  function jalanBatal(ym) {
+    var c = load(); if (!c.yms.length) return { ym: '', yms: [], cetak: c.cetak, days: 0, rows: [] };
+    if (!ym) ym = c.yms[c.yms.length - 1];
+    if (c.yms.indexOf(ym) < 0) throw new Error('Bulan tidak tersedia di laporan KA berjalan & batal.');
+    var p = c.jb[ym], rows = [], days = 0;
+    Object.keys(p).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }).forEach(function (key) {
+      var f = c.fr[key], pola = p[key]; days = Math.max(days, pola.length);
+      if (!/[JB]/.test(pola)) return;
+      rows.push([f ? f.no : key, f ? f.nama : '', f ? f.relasi : '', Domain.pulauKa(key) || '', pola]);
+    });
+    return { ym: ym, yms: c.yms, cetak: c.cetak, days: days, rows: rows };
+  }
   function known(no) { var c = load(), key = k(no); if (c.fr[key]) return true; for (var i = 0; i < c.yms.length; i++) if (c.jb[c.yms[i]][key]) return true; return false; }
-  return { status: status, varian: varian, hjMap: hjMap, hariJ: hariJ, frek: frek, rute: rute, forRef: forRef, kaDetail: kaDetail, known: known, reguler: reguler, _load: load };
+  return { status: status, varian: varian, hjMap: hjMap, jalanBatal: jalanBatal, hariJ: hariJ, frek: frek, rute: rute, forRef: forRef, kaDetail: kaDetail, known: known, reguler: reguler, _load: load };
 })();

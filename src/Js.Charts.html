@@ -523,6 +523,14 @@ window.KAIChart = (function () {
             inst = echarts.init(el, 'kai', { renderer: 'canvas' });
             ro = new ResizeObserver(function () { inst && inst.resize(); }); ro.observe(el);
             inst.on('click', function (p) { el.dispatchEvent(new CustomEvent('chart-click', { detail: p, bubbles: true })); });
+            // v3.27 temuan dinamis: legenda & zoom grafik diteruskan ke pita temuan kartu (Js.Pita).
+            inst.on('legendselectchanged', function (p) { el.dispatchEvent(new CustomEvent('chart-legend', { detail: { selected: p.selected }, bubbles: true })); });
+            inst.on('datazoom', KAI.debounce(function () {
+              var o = inst.getOption(), xa = o.xAxis && o.xAxis[0], dz = o.dataZoom && o.dataZoom[0]; if (!xa || !xa.data || !dz) return;
+              var n = xa.data.length, s0 = dz.startValue != null ? dz.startValue : Math.round((dz.start || 0) / 100 * (n - 1)), s1 = dz.endValue != null ? dz.endValue : Math.round((dz.end == null ? 100 : dz.end) / 100 * (n - 1));
+              var cats = xa.data.slice(s0, s1 + 1).map(function (c) { return String(c && c.value != null ? c.value : c); });
+              el.dispatchEvent(new CustomEvent('chart-zoom', { detail: { cats: cats, all: cats.length >= n }, bubbles: true }));
+            }, 250));
             inst.setOption(opt);
           } else {
             inst.setOption(opt, { notMerge: true });

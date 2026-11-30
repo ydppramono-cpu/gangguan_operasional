@@ -215,10 +215,15 @@ document.addEventListener('alpine:init', function () {
       get compOpt() {
         var N = this.N; if (!N) return null;
         var cat = N.comp.map(function (c) { return c.n; });
-        return { tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return BBK.fmt.dur(v); } }, legend: { bottom: 0 },
-          grid: { left: 14, right: 24, top: 10, bottom: 40, containLabel: true }, yAxis: { type: 'category', data: cat, inverse: true }, xAxis: { type: 'value', axisLabel: { formatter: function (v) { return Math.round(v / 60) + ' jam'; } } },
+        // Sumbu jam bulat: langkah 1/2/3/4/6 jam sehingga label tidak melompat (0, 2, 3, 5 jam).
+        var mx = Math.max.apply(null, N.comp.map(function (c) { return Math.max(c.prog || 0, c.real || 0); }).concat([60])), step = [1, 2, 3, 4, 6, 12].filter(function (h) { return mx / (h * 60) <= 6; })[0] || 24;
+        var lt = function (c) { return c.d > 0; };
+        return { tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return v == null ? '–' : BBK.fmt.dur(v); } }, legend: { bottom: 0 },
+          grid: { left: 14, right: 24, top: 10, bottom: 40, containLabel: true }, yAxis: { type: 'category', data: cat, inverse: true },
+          xAxis: { type: 'value', interval: step * 60, max: Math.ceil(mx / (step * 60)) * step * 60, axisLabel: { formatter: function (v) { return Math.round(v / 60) + ' jam'; } } },
           series: [{ name: 'Program GAPEKA', type: 'bar', data: N.comp.map(function (c) { return Math.round(c.prog); }), itemStyle: { color: '#A8B3C7' }, barGap: '10%' },
-            { name: 'Realisasi', type: 'bar', data: N.comp.map(function (c) { return { value: Math.round(c.real), itemStyle: { color: c.d > 0 ? '#C0392B' : '#1F8A2E' } }; }) }] };
+            { name: 'Realisasi lebih lama dari program', type: 'bar', stack: 'real', data: N.comp.map(function (c) { return lt(c) ? Math.round(c.real) : null; }), itemStyle: { color: '#C0392B' } },
+            { name: 'Realisasi sesuai/lebih cepat', type: 'bar', stack: 'real', data: N.comp.map(function (c) { return lt(c) ? null : Math.round(c.real); }), itemStyle: { color: '#1F8A2E' } }] };
       },
       goWhy: function (tab) { this.$store.app.go('bb-siklus', { tab: tab }); }
     };

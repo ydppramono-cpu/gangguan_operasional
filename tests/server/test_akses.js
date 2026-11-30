@@ -8,7 +8,7 @@
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { run } = require('../emulator/emu.js');
 const SRC = path.resolve(__dirname, '../../src');
-const API = ['doGet', 'include', 'apiBootstrap', 'apiNarratives', 'apiRef', 'apiGapeka26', 'apiGapeka', 'apiStatus', 'apiReportAssets', 'apiKaOps', 'apiBatubara', 'apiBatubaraPart', 'apiRhiSarana'];
+const API = ['doGet', 'include', 'apiBootstrap', 'apiNarratives', 'apiRef', 'apiGapeka26', 'apiGapeka', 'apiStatus', 'apiReportAssets', 'apiKaOps', 'apiBatubara', 'apiBatubaraPart', 'apiRhiSarana', 'apiJalanBatal'];
 const ADMIN = ['setupOtomatis', 'syncNow', 'installTrigger', 'showStatus', 'bersihkanSisaV2', 'ujiKondisiBq', 'syncBatubaraNow', 'syncRhiSaranaNow', 'diagnostikNow', 'jplOsmNow'];
 const pub = [];
 fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).forEach(f => {

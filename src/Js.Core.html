@@ -212,9 +212,7 @@ window.KAI = window.KAI || {};
         var dt = dd.previousElementSibling, empty = !dd.querySelector('svg,canvas,img,input,button,.tag,.chip') && K.EMPTY_RE.test(dd.textContent || '');
         dd.classList.toggle('kv-empty', empty); if (dt && dt.tagName === 'DT') dt.classList.toggle('kv-empty', empty); if (empty) n++;
       });
-      var note = dl.nextElementSibling && dl.nextElementSibling.classList.contains('kv-hid') ? dl.nextElementSibling : null;
-      if (n && !note) { note = document.createElement('p'); note.className = 'kv-hid'; dl.after(note); }
-      if (note) { var tx = n ? n + ' isian tanpa data di sumber disembunyikan' : ''; if (note.textContent !== tx) note.textContent = tx; if (note.hidden !== !n) note.hidden = !n; }
+      void n;   // v3.27: jumlah isian kosong tidak ditampilkan (penyusun data tidak tampil di web app)
     });
   };
   if (typeof MutationObserver !== 'undefined') document.addEventListener('DOMContentLoaded', function () {

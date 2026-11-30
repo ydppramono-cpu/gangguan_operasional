@@ -39,20 +39,22 @@
                 <select class="ctl sm" x-model="pri"><option value="">Semua prioritas</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></div>
               <div class="card-b tbl-wrap">
                 <table class="tbl"><thead><tr>
-                  <template x-for="c in uptCols" :key="c[0]"><th :class="c[2] && 'num'" class="click" @click="sortBy(c[0])" x-text="c[1]"></th></template>
+                  <template x-for="c in uptCols" :key="c[0]"><th :class="c[2] && 'num'" class="click" :title="c[3] || null" :aria-sort="sortK === c[0] ? (sortD > 0 ? 'ascending' : 'descending') : null" @click="sortBy(c[0])"><span x-text="c[1]"></span><span class="sort-i" x-show="sortK === c[0]" x-text="sortD > 0 ? ' ▲' : ' ▼'"></span></th></template>
                 </tr></thead><tbody>
                   <template x-for="u in uptRows" :key="u.id"><tr>
                     <td><b x-text="u.id + ' ' + u.code"></b></td><td x-text="u.w"></td>
                     <td class="num"><b :style="'color:#' + gc(u.grade)" x-text="KAI.fmt.d1(u.hi)"></b> <small x-text="u.grade"></small></td><td class="num" :class="u.dhi < 0 ? 'bad-t' : 'good-t'" x-text="u.dhi == null ? '–' : (u.dhi > 0 ? '+' : '') + KAI.fmt.d1(u.dhi)"></td>
                     <td x-text="u.low ? u.low.label + ' ' + KAI.fmt.d1(u.low.v) : '–'"></td>
-                    <td class="num" x-text="u.g6.n ? u.g6.n + ' · ' + KAI.fmt.n(u.g6.menit) + ' (JR ' + u.g6.jr + '/sin ' + u.g6.sin + ')' : '–'"></td>
-                    <td class="num" x-text="u.wkp6.n + ' · ' + u.wkp6.over + ' · ' + KAI.fmt.n(u.wkp6.lebih) + ' · ' + KAI.fmt.n(u.wkp6.andil)"></td>
-                    <td x-text="u.topLok ? u.topLok.lokasi + ' (' + u.topLok.n + 'x, ' + KAI.fmt.n(u.topLok.menit) + ' menit)' : '–'"></td>
+                    <td class="num" :title="u.g6.n ? 'Jalan rel & wesel ' + u.g6.jr + ' · persinyalan/komunikasi ' + u.g6.sin : null" x-text="u.g6.n ? KAI.fmt.n(u.g6.n) : '–'"></td>
+                    <td class="num" x-text="u.g6.n ? KAI.fmt.n(u.g6.menit) : '–'"></td>
+                    <td class="num bar-cell" :title="u.wkp6.n + ' kegiatan WKP · KA terimbas ' + KAI.fmt.n(u.wkp6.andil) + ' menit'"><div class="b" :style="'width:' + (u.wkp6.n ? u.wkp6.over / u.wkp6.n * 100 : 0) + '%;background:#FDE3D3'"></div><span x-text="u.wkp6.n ? u.wkp6.over + ' dari ' + u.wkp6.n : '–'"></span></td>
+                    <td class="num" x-text="u.wkp6.lebih ? KAI.fmt.n(u.wkp6.lebih) : '–'"></td>
+                    <td class="wrap" x-text="u.topLok ? u.topLok.lokasi + ' · ' + u.topLok.n + ' kejadian' : '–'"></td>
                     <td><span class="chip" :class="u.pri === 'P1' ? 'bad' : u.pri === 'P2' ? 'warn' : ''" x-text="u.pri || '—'"></span></td>
                   </tr></template>
                 </tbody></table>
               </div>
-              <p class="note" style="padding:0 14px 12px">P1 = THI di bawah median KAI & ≥2 gangguan prasarana; P2 = THI di bawah median & WKP jalan rel melebihi program ≥5 kali; P3 = THI di bawah median; P4 = THI ≥ median & ≥2 gangguan. Gangguan prasarana = semua kelas prasarana; JR&wesel vs persinyalan/komunikasi. Lokasi → resor: PETA WILAYAH + GAPEKA (petak di batas dua resor diberikan ke stasiun pertama). WKP jalan rel = rel/las, wesel, bantalan/penambat, geometri (MTT/KPJR/listring); tanggal = kolom "Tanggal terverifikasi"; melebihi = realisasi &gt; program; andil dari kolom "KA terimbas".</p>
+              <p class="note" style="padding:0 14px 12px" x-text="'Rentang gangguan & WKP: ' + win + '. Arahkan kursor ke judul kolom untuk arti kolom dan aturan prioritas.'"></p>
             </div>
           </div>
     </template>
