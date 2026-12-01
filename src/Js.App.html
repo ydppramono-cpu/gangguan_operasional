@@ -6,7 +6,8 @@
  */
 KAI.data = { all: [], byId: {}, narr: {}, units: {}, ref: null, search: null };
 KAI.ROUTES = [
-  { id: 'pantau', title: 'Pusat pantau 24 jam', icon: 'i-signal', group: 'Laporan' },
+  { id: 'kelambatan', title: 'Kelambatan Daop/Divre', icon: 'i-signal', group: 'Laporan' },
+  { id: 'prioritas', title: 'Profil daerah prioritas', icon: 'i-pin', group: 'Laporan' },
   { id: 'ringkasan', title: 'Ringkasan eksekutif', icon: 'i-home', group: 'Laporan' },
   { id: 'tren', title: 'Tren, jam & matriks', icon: 'i-trend', group: 'Laporan' },
   { id: 'perlintasan', title: 'Perlintasan & JPL', icon: 'i-cross', group: 'Laporan' },
@@ -18,7 +19,7 @@ KAI.ROUTES = [
   { id: 'bb-hariini', title: 'Batubara hari ini', icon: 'i-route', group: 'Batubara' },
   { id: 'bb-capaian', title: 'Capaian angkutan batubara', icon: 'i-route', group: 'Batubara' },
   { id: 'bb-siklus', title: 'Penyebab: siklus, terminal, hambatan, gangguan', icon: 'i-route', group: 'Batubara' },
-  { id: 'skenario', title: 'Skenario perjalanan KA', icon: 'i-clock', group: 'Skenario' },
+  { id: 'jalanbatal', title: 'KA jalan / batal', icon: 'i-clock', group: 'Laporan' },
   { id: 'cari', title: 'Cari & profil', icon: 'i-search', group: 'Analisis', hide: true },     // lewat kotak cari di header
   { id: 'unduh', title: 'Unduh', icon: 'i-download', group: 'Analisis', hide: true },          // lewat tombol Unduh di header
   { id: 'metodologi', title: 'Metodologi & sumber', icon: 'i-info', group: 'Analisis' }
@@ -30,16 +31,14 @@ KAI.HIDDEN_ROUTES = { profil: 'Profil', kejadian: 'Detail kejadian', 'bb-profil'
  */
 KAI.WORKSPACES = [
   { id: 'ws-ringkasan', title: 'Ringkasan', icon: 'i-home', pages: [{ id: 'ringkasan', label: 'Eksekutif' }, { id: 'tren', label: 'Tren & pola' }] },
-  { id: 'ws-pantau', title: 'Pantau 24 jam', icon: 'i-signal', pages: [{ id: 'pantau', label: 'Pusat pantau' }] },
+  { id: 'ws-kelambatan', title: 'Kelambatan', icon: 'i-signal', pages: [{ id: 'kelambatan', label: 'Kelambatan Daop/Divre' }], hidden: ['prioritas'] },
   { id: 'ws-jaringan', title: 'Jaringan & prasarana', icon: 'i-map', pages: [{ id: 'wilayah', label: 'Wilayah & koridor' }, { id: 'perlintasan', label: 'Perlintasan & JPL' }] },
   { id: 'ws-armada', title: 'Armada', icon: 'i-train', pages: [{ id: 'sarana', label: 'Sarana & armada' }] },
   { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }, { id: 'manfaat', label: 'Manfaat per KA' }] },
-  { id: 'ws-telusuri', title: 'Telusuri', icon: 'i-list', pages: [{ id: 'telusuri', label: 'Telusuri kejadian' }] },
-  { id: 'ws-batubara', title: 'Batubara', icon: 'i-route', pages: [{ id: 'bb-hariini', label: 'Hari ini' }, { id: 'bb-capaian', label: 'Capaian' }, { id: 'bb-siklus', label: 'Penyebab' }] },
-  { id: 'ws-skenario', title: 'Skenario', icon: 'i-clock', pages: [{ id: 'skenario', label: 'Skenario perjalanan KA' }] }
+  { id: 'ws-telusuri', title: 'Telusuri', icon: 'i-list', pages: [{ id: 'telusuri', label: 'Telusuri kejadian' }, { id: 'jalanbatal', label: 'KA jalan / batal' }] },
+  { id: 'ws-batubara', title: 'Batubara', icon: 'i-route', pages: [{ id: 'bb-hariini', label: 'Hari ini' }, { id: 'bb-capaian', label: 'Capaian' }, { id: 'bb-siklus', label: 'Penyebab' }] }
 ];
-KAI.SK_KEYS = ['area', 'tab', 'kor', 'sk', 'skA', 'urut', 'aq', 'sop', 'tk', 'q', 'jb', 'jbs'];
-KAI.wsOf = function (route) { return KAI.WORKSPACES.filter(function (w) { return w.pages.some(function (p) { return p.id === route; }); })[0] || null; };
+KAI.wsOf = function (route) { return KAI.WORKSPACES.filter(function (w) { return w.pages.some(function (p) { return p.id === route; }) || (w.hidden || []).indexOf(route) >= 0; })[0] || null; };   // hidden = halaman tanpa tab sendiri (mis. profil daerah prioritas)
 /** Elemen filter yang berlaku per halaman (filter kontekstual). Halaman yang tidak tercantum: filterbar disembunyikan. */
 /**
  * Konteks global per halaman (v3.29: satu bilah untuk semua menu). p = periode, w = wilayah, cmp = pembanding, adv = jam & kelas;
@@ -49,9 +48,9 @@ KAI.FILTERS = {
   ringkasan: { p: 1, w: 1, cmp: 1, adv: 1 }, tren: { p: 1, w: 1, cmp: 1, adv: 1 }, wilayah: { p: 1, w: 1, cmp: 1, adv: 1 }, perlintasan: { p: 1, w: 1, cmp: 1, adv: 1 },
   sarana: { p: 1, w: 1, cmp: 1, adv: 1 }, eksposur: { p: 1, w: 1, cmp: 1, adv: 1 }, telusuri: { p: 1, w: 1, adv: 1 }, profil: { p: 1, w: 1, cmp: 1, adv: 1 },
   unduh: { p: 1, w: 1, adv: 1 },
-  pantau: { w: 1, note: 'Periode: 24 jam terakhir data, tidak mengikuti pilihan bulan' },
+  kelambatan: { p: 1, w: 1 }, prioritas: { p: 1 },
   manfaat: { p: 1, note: 'Wilayah tidak berlaku: pendapatan dicatat per KA' },
-  skenario: { w: 1, note: 'Periode tidak berlaku: jadwal GAPEKA terpilih' },
+  jalanbatal: { note: 'Periode & wilayah tidak berlaku: pilih bulan, tanggal, dan area di halaman' },
   'bb-hariini': { note: 'Angkutan batubara Sumatera Selatan · tanggal dipilih di halaman' },
   'bb-capaian': { note: 'Angkutan batubara Sumatera Selatan · bulan dipilih di halaman' },
   'bb-siklus': { note: 'Angkutan batubara Sumatera Selatan · periode dipilih di halaman' },
@@ -217,11 +216,10 @@ document.addEventListener('alpine:init', function () {
           if (params.tab && /^(peringkat|prasarana|rute|gangguan|rhi|armada|ringkasan|kesehatan|depo|unit)$/.test(params.tab)) { if (params.page === 'wilayah') self.vtab.wilayah = params.tab; if (params.page === 'sarana') self.vtab.sarana = params.tab; }
           if (params.fleet && /^(lok|ker|ger)$/.test(params.fleet)) self.vtab.fleet = params.fleet;
           // v3.27: Papan skenario keluar dari Batubara menjadi menu Skenario (Jawa/Sumatera). Tautan lama ?page=batubara → area Sumatera.
-          if (params.page === 'batubara') { params.page = 'skenario'; if (!params.area) params.area = 'sumatera'; }
+          if (params.page === 'batubara' || params.page === 'skenario') params.page = 'bb-hariini';   // menu Skenario dihapus v3.30
+          if (params.page === 'pantau') params.page = 'kelambatan';   // Pantau 24 jam diganti Kelambatan v3.30
           if (params.page && (KAI.ROUTES.some(function (r) { return r.id === params.page; }) || KAI.HIDDEN_ROUTES[params.page])) {
             self.route = params.page; self.params = params.t ? { type: params.t, id: params.id } : params.id ? { id: params.id } : {};
-            if (params.page === 'pantau' && params.kiosk === '1') self.params = { kiosk: 1 };   // layar Pusdal
-            if (params.page === 'skenario') { self.params = {}; KAI.SK_KEYS.forEach(function (k) { if (params[k]) self.params[k] = String(params[k]).slice(0, 600); }); }   // divalidasi di vSkenario
             self.entered = true;  // tautan langsung melewati landing
           }
           if (params.ym) self._wantYm = params.ym;
@@ -390,8 +388,6 @@ document.addEventListener('alpine:init', function () {
       urlQuery: function (route, params) {
         var f = this.f, q = { page: route || this.route }; params = params || (route ? {} : this.params) || {};
         if (params.type) { q.t = params.type; q.id = params.id; } else if (params.id) q.id = params.id;
-        if (q.page === 'pantau' && params.kiosk) { q.kiosk = '1'; return q; }
-        if (q.page === 'skenario') { KAI.SK_KEYS.forEach(function (k) { if (params[k]) q[k] = params[k]; }); return q; }
         if ((q.page === 'sarana' || q.page === 'wilayah') && this.vtab && this.vtab[q.page]) q.tab = this.vtab[q.page];
         if (f.mode === 'range' && f.from && f.to) { q.d0 = f.from; q.d1 = f.to; } else if (f.ym) q.ym = f.ym;
         if (f.wilayah.length) q.w = f.wilayah.join(',');
@@ -416,22 +412,6 @@ document.addEventListener('alpine:init', function () {
         setTimeout(function () { window.scrollTo(0, prev.y || 0); }, 30);
       },
       canBack: function () { return this.stack.length > 0 || this.route !== 'ringkasan'; },
-      /** v3.29 jejak lokasi (umum → spesifik): dua langkah terakhir sebelum halaman ini; klik = kembali tepat ke langkah itu. */
-      crumbs: function () {
-        var st = this.stack, out = [];
-        for (var i = Math.max(0, st.length - 2); i < st.length; i++) {
-          var e = st[i], t = e.route === 'profil' && KAI.profileTitle ? KAI.profileTitle(e.params || {}) : routeTitle(e.route);
-          if (e.route === 'telusuri' && e.params && e.params.label) t = 'Telusuri · ' + e.params.label;
-          out.push({ i: i, t: String(t || e.route) });
-        }
-        return out;
-      },
-      backTo: function (i) {
-        var self = this, e = self.stack[i]; if (!e) return;
-        self.stack = self.stack.slice(0, i);
-        KAI.transition(function () { self.route = e.route; self.params = e.params || {}; });
-        setTimeout(function () { window.scrollTo(0, e.y || 0); }, 30);
-      },
       open: function (type, id) { if (type === 'kejadian') return this.go('kejadian', { id: id }); this.go('profil', { type: type, id: id }); },
       openEvent: function (id) { this.go('kejadian', { id: id }); },
       openUnit: function (unit) { this.open('sarana', unit); },

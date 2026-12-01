@@ -103,6 +103,9 @@ document.addEventListener('alpine:init', function () {
       },
       /** Satu baris kartu (urut kelompok), label kelompok di tiap kartu. */
       get rail() { var out = []; this.groups.forEach(function (g) { g.cards.forEach(function (c) { out.push(Object.assign({ grp: g.n }, c)); }); }); return out; },
+      /** v3.30: tiga KPI inti di samping siklus rangkaian; sisanya di "Lihat semua KPI". */
+      get core() { var R = this.rail; return ['wtt_muat', 'wtt_bongkar', 'otp_brk'].map(function (id) { return R.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean); },
+      get rest() { var K = ['wtt_muat', 'wtt_bongkar', 'otp_brk']; return this.rail.filter(function (c) { return K.indexOf(c.id) < 0; }); },
       get answer() {
         var C = this.KW ? this.KW.cards : []; if (!C.length) return '';
         var bad = C.filter(function (c) { return c.st === 'bad'; }), warn = C.filter(function (c) { return c.st === 'warn'; }), w = bad[0] || warn[0];

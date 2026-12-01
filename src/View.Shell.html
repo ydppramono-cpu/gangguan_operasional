@@ -26,10 +26,6 @@
       <button class="btn ghost sm icon-btn burger" @click="innerWidth <= 1100 ? ($store.app.sidebarOpen = true) : $store.app.toggleMini()"
         :aria-label="innerWidth <= 1100 ? 'Buka menu' : ($store.app.sidebarMini ? 'Lebarkan menu samping' : 'Ciutkan menu samping')" :title="$store.app.sidebarMini ? 'Lebarkan menu' : 'Ciutkan menu'"><svg class="i"><use href="#i-menu"/></svg></button>
       <button class="btn sm ghost icon-btn back-btn" @click="$store.app.back()" :disabled="!$store.app.canBack()" aria-label="Kembali" title="Kembali (Alt+←)"><svg class="i"><use href="#i-back"/></svg></button>
-      <nav class="crumbs" aria-label="Jejak halaman" x-show="$store.app.stack.length">
-        <span class="crumbs-more" x-show="$store.app.stack.length > 2" aria-hidden="true">…</span>
-        <template x-for="c in $store.app.crumbs()" :key="c.i"><span class="crumb"><button @click="$store.app.backTo(c.i)" :title="'Kembali ke ' + c.t" x-text="c.t"></button><span class="sep" aria-hidden="true">›</span></span></template>
-      </nav>
       <h1 class="page-title" x-show="!(KAI.wsOf($store.app.route) && KAI.wsOf($store.app.route).pages.length > 1)" x-text="$store.app.routeTitle()"></h1>
       <!-- Sub-navigasi ruang kerja: halaman-halaman di ruang kerja yang sama -->
       <template x-if="KAI.wsOf($store.app.route) && KAI.wsOf($store.app.route).pages.length > 1">
@@ -212,7 +208,8 @@
     <div x-show="$store.app.phase === 'ready'">
         <?!= include('View.Ringkasan'); ?>
 
-        <?!= include('View.Pantau'); ?>
+        <?!= include('View.Kelambatan'); ?>
+
 
         <?!= include('View.Tren'); ?>
 
@@ -240,7 +237,7 @@
 
         <?!= include('View.Metodologi'); ?>
 
-        <?!= include('View.Skenario'); ?>
+        <?!= include('View.JalanBatal'); ?>
 
         <?!= include('View.BbHariIni'); ?>
         <?!= include('View.BbCapaian'); ?>

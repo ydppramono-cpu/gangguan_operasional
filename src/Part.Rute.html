@@ -26,11 +26,15 @@
 
       <div class="grid g-2-1 mt rt-top">
         <div class="card">
-          <div class="card-h"><div><h3 x-text="'Peta koridor · ' + C.name"></h3><p>Peta vektor tertanam (tanpa ubin, tanpa kunci API) · klik petak untuk rincian · Ctrl + gulir untuk zoom</p></div>
+          <div class="card-h"><div><h3 x-text="'Peta koridor · ' + C.name"></h3><p x-text="glFail ? 'Peta vektor cadangan (ubin peta tidak termuat) · klik petak untuk rincian · Ctrl + gulir untuk zoom' : 'Dasar OpenFreeMap + lapisan rel OpenRailwayMap · klik petak atau stasiun untuk rincian · Ctrl + gulir untuk zoom'"></p></div>
             <div class="seg" role="group" aria-label="Warna petak">
               <template x-for="m in mapModes" :key="m[0]"><button :aria-pressed="String(mapMode === m[0])" @click="mapMode = m[0]" x-text="m[1]"></button></template>
             </div></div>
-          <div class="card-b fill"><div class="chart rt-map" x-chart="mapOpt()" @chart-click="onMapClick($event.detail)"></div>
+          <!-- v3.30 peta MapLibre: basemap OpenFreeMap + lapisan rel OpenRailwayMap (jalur & emplasemen) + lapisan data koridor; gagal → peta vektor lama -->
+          <div class="card-b fill">
+            <template x-if="!glFail"><div class="rt-gl" x-railmap="mapSpec()" @railmap-click="onMapClick($event.detail)" @railmap-fail="glFail = true"></div></template>
+            <template x-if="glFail"><div class="chart rt-map" x-chart="mapOpt()" @chart-click="onMapClick($event.detail)"></div></template>
+            <label class="rt-orm" x-show="!glFail"><input type="checkbox" x-model="orm"> Lapisan rel OpenRailwayMap (jalur, emplasemen, sinyal)</label>
             <p class="note" x-show="mapBad().length" x-text="'Tidak digambar (koordinat stasiun diragukan, jarak lurus jauh melebihi panjang petak): ' + mapBad().map(function (b) { return b.a + '–' + b.b + ' (' + KAI.fmt.d1(b.km) + ' km petak, ' + b.lurus + ' km lurus)'; }).join(', ') + '.'"></p>
             <div class="legend rt-leg"><template x-for="l in mapLegend" :key="l[0]"><span><i :style="'background:' + l[1]"></i><span x-text="l[0]"></span></span></template></div>
           </div>

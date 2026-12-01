@@ -1,7 +1,6 @@
 <!-- View.Tren — tren bulanan & harian per kelas, pola jam & hari, matriks pembanding, dan Top 3 per kelas. -->
 <template x-if="$store.app.route === 'tren' && $store.app.R">
   <section class="view" x-data="vTren">
-    <?!= include('Part.Jawaban'); ?>
     <div class="grid g-2">
       <div class="card">
         <div class="card-h"><div><h3>Frekuensi gangguan per bulan</h3><p x-text="'Jumlah kejadian per kelas · ' + KAI.fmt.mon(R.trend.yms[0]) + '–' + KAI.fmt.mon(R.ym) + (KAIA.hoursOn(R.P) ? ' · jam terpilih' : '')"></p></div></div>

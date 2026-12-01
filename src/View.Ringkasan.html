@@ -8,7 +8,6 @@
       </div>
       <span class="tag" x-show="R.partial">Bulan berjalan · belum lengkap</span>
     </div>
-    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
 
     <div class="grid g-4 mt">
       <template x-for="c in cards" :key="c.id">
@@ -74,18 +73,6 @@
     <!-- Kartu per kelas dihapus (v3.17): angkanya sama dengan baris "Menit …" pada tabel di atas; baris itu kini dapat diklik. -->
 
 
-    <div class="card mt" x-show="hidden.length">
-      <div class="card-h"><div><h3>Yang tidak terlihat di grafik</h3><p x-text="'Pola tersembunyi s.d. ' + KAI.fmt.day(hiddenEnd) + ' dari aturan tetap (lihat Metodologi) · klik untuk bukti'"></p></div></div>
-      <div class="card-b hid-list">
-        <template x-for="h in hidden.slice(0, 9)" :key="h.key">
-          <button class="hid" :data-tone="h.tone" @click="openHidden(h)">
-            <span class="hid-t" x-text="TYPE[h.type]" :title="TIP[h.type]"></span><b x-text="h.head"></b><span class="hid-m" x-text="h.metric"></span>
-            <span class="hid-x" x-text="h.text"></span>
-          </button>
-        </template>
-      </div>
-    </div>
-
     <div class="card mt">
       <div class="card-h"><div><h3>Kejadian terbesar</h3><p x-text="'50 kejadian dengan kelambatan terlama · ' + R.label + ' · klik baris untuk detail'"></p></div>
         <button class="btn sm" @click="$store.app.go('telusuri', {})">Semua kejadian<svg class="i"><use href="#i-arrow"/></svg></button></div>
@@ -96,31 +83,9 @@
 </template>
 <script>
 document.addEventListener('alpine:init', function () {
-  var hidMemo = { k: '', v: [] };
   Alpine.data('vRingkasan', function () {
     return {
-      TYPE: { kendali: 'Di luar batas kendali', lintas: 'Beberapa kelas di satu titik — tangani bersama', senyap: 'Wilayah tanpa laporan — periksa pelaporan', rhi: 'Sinyal dini RHI lokomotif', titikBalik: 'Berubah nyata dalam 90 hari — bahan evaluasi kegiatan' },
-      TIP: { kendali: 'Bagan kendali c: kejadian bulan ini di atas rata-rata 12 bulan + 3 × akar rata-rata', lintas: 'Petak/stasiun yang dalam 90 hari terkena ≥ 2 kelas gangguan dan ≥ 3 kejadian', senyap: 'Rata-rata ≥ 3 kejadian per bulan tetapi 0 pada bulan ini', rhi: 'RHI turun ≥ 10 poin dalam 2 bulan data RHI terakhir', titikBalik: 'Uji binomial bersyarat 90 hari terakhir vs 90 hari sebelumnya, p < 0,05' },
       get R() { return this.$store.app.R; },
-      /** Hari akhir periode aktif (dibatasi data terakhir). */
-      get hiddenEnd() { var P = this.R.P, max = this.$store.app.dates.max; var e = P.kind === 'month' ? P.yms[P.yms.length - 1] + '-31' : P.to; return e > max ? max : e; },
-      /** v3.29 mesin temuan tersembunyi (Js.Temuan) — mengikuti wilayah terpilih; periode = jendela yang berakhir di akhir periode aktif. */
-      get hidden() {
-        var app = this.$store.app, W = app.f.wilayah || [], end = this.hiddenEnd, ref = KAI.data.ref, k = app.ver + '|' + end + '|' + W.join(',') + '|' + (ref ? 1 : 0);
-        if (hidMemo.k === k) return hidMemo.v;
-        var L = KAI.data.all || []; if (W.length) L = L.filter(function (r) { return W.indexOf(r.wilayah) >= 0; });
-        var v = KAITemuan.hidden(L, { ym: end.slice(0, 7), endDay: end, wilayahList: W.length ? W : app.wilayahList, lokLabel: function (r) { return r.lokasi || r.segKey || r.stCode; },
-          rhi: ref && ref.kondisi && !ref.kondisi.error ? ref.kondisi.rhi : null, kelasLabel: function (c) { return app.classLabel(c).split(',')[0]; } });
-        hidMemo = { k: k, v: v }; return v;
-      },
-      openHidden: function (h) {
-        var app = this.$store.app;
-        if (h.unit) return app.openUnit(h.unit);
-        if (h.segKey) return app.open('petak', h.segKey);
-        if (h.stCode && KAI.data.ref && KAI.data.ref.st[h.stCode]) return app.open('stasiun', h.stCode);
-        if (h.ids && h.ids.length) return app.go('telusuri', { ids: h.ids, label: h.head, period: 'all' });
-        if (h.type === 'senyap') app.say('Tidak ada kejadian untuk ditampilkan — periksa kelengkapan input Gangguan_Induk wilayah ini.');
-      },
       get cards() {
         var R = this.R, A = this.$store.app, f = KAI.fmt;
         return [

@@ -4,16 +4,12 @@
   <section class="view" x-data="vMeta">
     <div class="grid g-2 flow">
       <div class="card">
-        <div class="card-h"><div><h3>Alur umum ke spesifik & temuan tersembunyi</h3></div></div>
+        <div class="card-h"><div><h3>Kelambatan, daerah prioritas & evaluasi kegiatan</h3></div></div>
         <div class="card-b">
           <dl class="kv">
-            <dt>Tangga 4 lantai</dt><dd>Jawaban (Ringkasan seluruh KAI) → Topik (Tren, Wilayah, Perlintasan, Armada, Pendapatan, Pantau, Manfaat) → Objek (profil wilayah, petak, stasiun, unit, KA) → Kejadian. Pilihan periode, wilayah, kelas, dan jam di bilah atas berlaku di semua menu; menu yang tidak memakainya menulis hal itu di ujung bilah.</dd>
-            <dt>Klik grafik</dt><dd>Bila yang diklik adalah wilayah, kelas, bulan, atau jam: "Saring semua menu". Bila grafik punya rincian: "Buka rincian" (turun satu lantai). Pita temuan di bawah grafik selalu ikut fokus.</dd>
-            <dt>Di luar batas kendali</dt><dd>Bagan kendali c (Poisson): kejadian bulan ini &gt; rata-rata 12 bulan sebelumnya + 3 × √rata-rata, dan minimal 3 kejadian.</dd>
-            <dt>Beberapa kelas di satu titik</dt><dd>Petak/stasiun yang dalam 90 hari terkena ≥ 2 kelas gangguan dan ≥ 3 kejadian.</dd>
-            <dt>Wilayah tanpa laporan</dt><dd>Rata-rata ≥ 3 kejadian per bulan (12 bulan) tetapi 0 kejadian pada bulan ini — periksa kelengkapan input sebelum menyimpulkan perbaikan.</dd>
-            <dt>Sinyal dini RHI</dt><dd>RHI lokomotif turun ≥ 10 poin dalam 2 bulan data RHI terakhir; disebut juga jumlah kejadiannya dalam 60 hari.</dd>
-            <dt>Berubah nyata / evaluasi kegiatan</dt><dd>Uji binomial bersyarat dua sisi (paparan sama): 90 hari terakhir vs 90 hari sebelumnya, p &lt; 0,05 dan minimal 5 kejadian. Di setiap profil, "Evaluasi kegiatan" memakai uji yang sama untuk jendela sebelum dan sesudah tanggal kegiatan yang diisi pengguna (dipotong pada data terakhir).</dd>
+            <dt>Peringkat Daop/Divre</dt><dd>Per bulan dan kumulatif Januari s.d. bulan terpilih, berdasarkan frekuensi (jumlah kejadian) atau total menit; peringkat seri = nilai sama mendapat peringkat sama. Rumus sama dengan slide peringkat laporan PPT.</dd>
+            <dt>Daerah prioritas</dt><dd>Gabungan 3 kelambatan terbesar, 3 frekuensi terbanyak, dan wilayah yang menitnya ≥ 2× bulan lalu dan ≥ 5% kelambatan KAI; tiga teratas tampil sebagai tombol di menu Kelambatan. Sama dengan bagian Profil Daerah Prioritas laporan PPT.</dd>
+            <dt>Evaluasi kegiatan</dt><dd>Di setiap profil: uji binomial bersyarat dua sisi (paparan sama) untuk jendela sebelum dan sesudah tanggal kegiatan yang diisi pengguna (dipotong pada data terakhir); bermakna bila p &lt; 0,05 dan minimal 5 kejadian.</dd>
           </dl>
         </div>
       </div>
@@ -39,6 +35,7 @@
             <dt>Kejadian berat</dt><dd x-text="'Kelambatan ≥ ' + cfg.heavy + ' menit (scorecard); Top 3 memakai ≥ ' + cfg.top + ' menit.'"></dd>
             <dt>Lokasi</dt><dd>Petak jalan bila tercatat dan dikenali GAPEKA, selain itu stasiun.</dd>
             <dt>Perlintasan</dt><dd>Tertemper kendaraan, kendaraan mogok, palang tertabrak, rombongan pejabat, perlintasan ramai. Temperan orang/hewan dihitung terpisah.</dd>
+            <dt>Peta</dt><dd>Dasar peta © OpenFreeMap, © OpenMapTiles, © kontributor OpenStreetMap (ODbL); lapisan rel © OpenRailwayMap (CC-BY-SA 2.0). Bila ubin tidak termuat, dipakai peta vektor cadangan dari data OpenStreetMap yang disimpan aplikasi.</dd>
             <dt>Unit sarana</dt><dd>Nomor sarana pertama per kejadian, dicocokkan ke Referensi Sarana.</dd>
             <dt>Pendapatan terekspos</dt><dd>Pendapatan terekspos = menit kelambatan ÷ 60 × pendapatan per jam kereta api terkait. Perkiraan, bukan kerugian akuntansi.</dd>
             <dt>RHI</dt><dd>Healthy index resmi sarana (Healthy ≥ 85, Monitor 70–85, Declining 55–70, Poor &lt; 55, Critical), nilai hari terakhir data.</dd>

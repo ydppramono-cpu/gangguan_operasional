@@ -1,0 +1,108 @@
+<script>
+/**
+ * Js.Peta — v3.30 peta rel interaktif (MapLibre GL JS 5, UMD, dimuat saat perlu) — Rp0, tanpa kunci API:
+ *   basemap   : OpenFreeMap "positron" (ubin vektor OSM, gratis tanpa batas & tanpa cookie) — © OpenFreeMap © OpenMapTiles © kontributor OSM
+ *   lapisan rel: ubin raster OpenRailwayMap "standard" (jalur utama/cabang, emplasemen & sepur simpang, stasiun) — gaya CC-BY-SA 2.0;
+ *               kebijakan ORM: aplikasi publik, gratis, tanpa registrasi (web app ini) boleh memakai; pemakaian besar dapat diblokir.
+ *   lapisan data: GeoJSON petak koridor (warna = mode peta) + stasiun, dapat diklik → event 'railmap-click' {key} | {code}.
+ * Gagal memuat pustaka / WebGL tidak ada → event 'railmap-fail' (halaman kembali ke peta vektor ECharts lama).
+ * Basemap gagal (diblokir jaringan) → latar polos; lapisan rel & data tetap tampil.
+ * Pemakaian: <div x-railmap="spec()" @railmap-click="…" @railmap-fail="…"></div>
+ *   spec = { lines: [{ key, coords: [[lon,lat]…], color, width, dashed }], points: [{ lon, lat, name, code, anchor }], orm: true|false }
+ */
+(function () {
+  'use strict';
+  var VER = '5.24.1';
+  var JS = ['https://cdn.jsdelivr.net/npm/maplibre-gl@' + VER + '/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@' + VER + '/dist/maplibre-gl.js'];
+  var CSS = ['https://cdn.jsdelivr.net/npm/maplibre-gl@' + VER + '/dist/maplibre-gl.css', 'https://unpkg.com/maplibre-gl@' + VER + '/dist/maplibre-gl.css'];
+  var BASE = 'https://tiles.openfreemap.org/styles/positron';
+  var ORM = 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png';
+  var ORM_ATTR = 'Lapisan rel: <a href="https://www.openrailwaymap.org/" target="_blank" rel="noopener">OpenRailwayMap</a> (CC-BY-SA 2.0)';
+  var PLAIN = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#EEF0F4' } }] };
+  var loading = null;
+
+  function css(i) {
+    if (document.querySelector('link[data-maplibre]')) return;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS[i || 0]; l.setAttribute('data-maplibre', '1');
+    l.onerror = function () { if (!i) { l.remove(); css(1); } }; document.head.appendChild(l);
+  }
+  function webgl() { try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')) || !!c.getContext('webgl'); } catch (e) { return false; } }
+  /** Muat MapLibre sekali (dua CDN). */
+  function load() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (loading) return loading;
+    if (!webgl()) return Promise.reject(new Error('WebGL tidak tersedia di peramban ini'));
+    css(0);
+    loading = KAI.loadScript(JS[0]).catch(function () { return KAI.loadScript(JS[1]); }).then(function () {
+      if (!window.maplibregl) throw new Error('MapLibre tidak termuat'); return window.maplibregl;
+    });
+    loading.catch(function () { loading = null; });
+    return loading;
+  }
+  function gj(spec) {
+    var F = [];
+    (spec.lines || []).forEach(function (l) { if (l.coords && l.coords.length > 1) F.push({ type: 'Feature', properties: { key: l.key, color: l.color, width: l.width || 4, dashed: l.dashed ? 1 : 0 }, geometry: { type: 'LineString', coordinates: l.coords } }); });
+    var P = (spec.points || []).filter(function (p) { return p.lon != null && p.lat != null; }).map(function (p) { return { type: 'Feature', properties: { name: p.name, code: p.code, anchor: p.anchor ? 1 : 0 }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } }; });
+    return { lines: { type: 'FeatureCollection', features: F }, pts: { type: 'FeatureCollection', features: P } };
+  }
+  function bboxOf(spec) {
+    var x0 = 180, y0 = 90, x1 = -180, y1 = -90, n = 0;
+    (spec.lines || []).forEach(function (l) { (l.coords || []).forEach(function (c) { n++; if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }); });
+    return n ? [[x0, y0], [x1, y1]] : [[95, -11], [141, 6]];
+  }
+  function addLayers(map, spec) {
+    var D = gj(spec);
+    if (!map.getSource('orm')) map.addSource('orm', { type: 'raster', tiles: [ORM], tileSize: 256, maxzoom: 19, attribution: ORM_ATTR });
+    if (!map.getLayer('orm')) map.addLayer({ id: 'orm', type: 'raster', source: 'orm', paint: { 'raster-opacity': 0.85 }, layout: { visibility: spec.orm === false ? 'none' : 'visible' } });
+    if (!map.getSource('kai-l')) map.addSource('kai-l', { type: 'geojson', data: D.lines }); else map.getSource('kai-l').setData(D.lines);
+    if (!map.getSource('kai-p')) map.addSource('kai-p', { type: 'geojson', data: D.pts }); else map.getSource('kai-p').setData(D.pts);
+    if (!map.getLayer('kai-case')) map.addLayer({ id: 'kai-case', type: 'line', source: 'kai-l', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['+', ['get', 'width'], 3], 'line-opacity': 0.9 } });
+    if (!map.getLayer('kai-line')) map.addLayer({ id: 'kai-line', type: 'line', source: 'kai-l', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': ['case', ['==', ['get', 'dashed'], 1], ['literal', [2, 1.5]], ['literal', [1, 0]]] } });
+    if (!map.getLayer('kai-st')) map.addLayer({ id: 'kai-st', type: 'circle', source: 'kai-p', paint: { 'circle-radius': ['case', ['==', ['get', 'anchor'], 1], 5, 3], 'circle-color': '#ffffff', 'circle-stroke-color': '#17223B', 'circle-stroke-width': ['case', ['==', ['get', 'anchor'], 1], 1.8, 1] } });
+    if (!map.getLayer('kai-lbl') && map.getStyle().glyphs) map.addLayer({ id: 'kai-lbl', type: 'symbol', source: 'kai-p', filter: ['==', ['get', 'anchor'], 1],
+      layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#17223B', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } });
+  }
+
+  document.addEventListener('alpine:init', function () {
+    Alpine.directive('railmap', function (el, d, u) {
+      var map = null, dead = false, last = null, fitted = '', tip = null;
+      function fail(e) { if (dead) return; el.dispatchEvent(new CustomEvent('railmap-fail', { detail: String((e && e.message) || e || ''), bubbles: true })); }
+      function apply(spec) {
+        if (!map || !spec) return;
+        var go = function () {
+          try { addLayers(map, spec); } catch (e) { return; }
+          if (map.getLayer('orm')) map.setLayoutProperty('orm', 'visibility', spec.orm === false ? 'none' : 'visible');
+          var key = (spec.fitKey || '') + '|' + (spec.lines || []).length;
+          if (key !== fitted) { fitted = key; map.fitBounds(bboxOf(spec), { padding: 32, duration: 0, maxZoom: 13 }); }
+        };
+        if (map.isStyleLoaded()) go(); else map.once('idle', go);
+      }
+      load().then(function (gl) {
+        if (dead) return;
+        el.classList.add('rm-on');
+        var styleFailed = false;
+        map = new gl.Map({ container: el, style: BASE, bounds: last ? bboxOf(last) : undefined, fitBoundsOptions: { padding: 32 }, attributionControl: { compact: true },
+          cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Tekan Ctrl + gulir untuk memperbesar peta', 'CooperativeGesturesHandler.MacHelpText': 'Tekan ⌘ + gulir untuk memperbesar peta', 'CooperativeGesturesHandler.MobileHelpText': 'Pakai dua jari untuk menggeser peta' } });
+        map.addControl(new gl.NavigationControl({ showCompass: false }), 'top-right');
+        map.addControl(new gl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+        map.on('error', function (ev) {
+          // basemap OpenFreeMap tidak terjangkau → ganti latar polos sekali; lapisan rel & data tetap
+          var src = ev && ev.sourceId; if (!styleFailed && !src && !map.isStyleLoaded()) { styleFailed = true; map.setStyle(PLAIN); map.once('styledata', function () { apply(last); }); }
+        });
+        map.on('load', function () { apply(last); });
+        map.on('click', 'kai-line', function (e) { var f = e.features && e.features[0]; if (f) el.dispatchEvent(new CustomEvent('railmap-click', { detail: { key: f.properties.key }, bubbles: true })); });
+        map.on('click', 'kai-st', function (e) { var f = e.features && e.features[0]; if (f) el.dispatchEvent(new CustomEvent('railmap-click', { detail: { code: f.properties.code, name: f.properties.name }, bubbles: true })); });
+        ['kai-line', 'kai-st'].forEach(function (id) {
+          map.on('mouseenter', id, function (e) { map.getCanvas().style.cursor = 'pointer'; var f = e.features && e.features[0]; if (f && last && last.tip) { tip = tip || new gl.Popup({ closeButton: false, closeOnClick: false, maxWidth: '280px' }); tip.setLngLat(e.lngLat).setHTML(last.tip(f.properties)).addTo(map); } });
+          map.on('mousemove', id, function (e) { if (tip) tip.setLngLat(e.lngLat); });
+          map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; if (tip) tip.remove(); });
+        });
+        if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (map) map.resize(); }); ro.observe(el); el._rmRo = ro; }
+      }).catch(fail);
+      u.effect(function () { var spec = u.evaluate(d.expression); last = spec; apply(spec); });
+      u.cleanup(function () { dead = true; if (el._rmRo) el._rmRo.disconnect(); if (tip) tip.remove(); if (map) { map.remove(); map = null; } });
+    });
+  });
+  window.KAIPeta = { load: load, ORM: ORM, BASE: BASE };
+})();
+</script>

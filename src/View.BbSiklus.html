@@ -14,7 +14,7 @@
       <div class="card"><div class="card-h"><div><h3>Delapan tahap siklus terhadap batas</h3><p x-text="'Gabungan relasi terpilih · ' + $store.bb.f.stat.replace('mean','rata-rata') + ' per tahap · garis hitam = batas SOP kontrak / program · merah = melewati batas'"></p></div></div>
         <div class="card-b fill"><div class="chart" x-chart="tab === 'tahap' ? stageOpt : null"></div></div></div>
       <div class="card mt"><div class="card-h"><div><h3>Tahap mana yang melewati batas, di relasi mana</h3><p>Selisih menit terhadap batas (merah = lewat, hijau = di bawah) · relasi diurut menurut hari tertahan · klik relasi untuk profil</p></div></div>
-        <div class="card-b tbl-wrap"><table class="tbl bb-heat"><thead><tr><th>Relasi</th><template x-for="s in heat.st" :key="s.id"><th class="num" x-text="s.n"></th></template><th class="num">Lewat / siklus</th><th class="num">Siklus</th></tr></thead>
+        <div class="card-b tbl-wrap"><table class="tbl bb-heat"><thead><tr><th class="c-rel">Relasi</th><template x-for="s in heat.st" :key="s.id"><th class="num c-st" x-text="s.n"></th></template><th class="num c-sum">Lewat / siklus</th><th class="num c-sum">Siklus</th></tr></thead>
           <tbody><template x-for="(o, i) in heat.rels" :key="o.rel"><tr class="click" @click="$store.bb.open('relasi', o.rel)"><td><b x-text="o.rel"></b></td>
             <template x-for="(v, j) in heat.cells[i]" :key="j"><td class="num" :style="'background:' + heatBg(v)" x-text="v == null ? '–' : (v > 0 ? '+' : '') + v"></td></template>
             <td class="num"><b x-text="BBK.fmt.dur(o.lewat)"></b></td><td class="num" x-text="KAI.fmt.n(o.nKa)"></td></tr></template></tbody></table></div></div>

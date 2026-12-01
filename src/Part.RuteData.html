@@ -7,7 +7,7 @@ document.addEventListener('alpine:init', function () {
   function hh(v) { return KAIRoute.fmt(v); }
   Alpine.data('vRute', function () {
     return {
-      id: 'utara', segKey: '', mapMode: 'ggn', kaF: 'all', kaQ: '', kaLimit: 9999, buf: 5,
+      id: 'utara', segKey: '', mapMode: 'ggn', glFail: false, orm: true, kaF: 'all', kaQ: '', kaLimit: 9999, buf: 5,
       mapModes: [['ggn', 'Gangguan'], ['ka', 'KA/hari'], ['thi', 'THI'], ['jalur', 'Ganda/tunggal']],
       init: function () { try { var s = KAI.store.get('rute1'); if (s && s.id) this.id = s.id; } catch (e) { } },
       get B() {
@@ -125,7 +125,28 @@ document.addEventListener('alpine:init', function () {
           ]
         };
       },
-      onMapClick: function (p) { if (p && p.data && p.data.key) this.pickSeg(p.data.key); else if (p && p.seriesId === 'st') this.$store.app.open('stasiun', p.data.code); },
+      /** Spesifikasi peta MapLibre (Js.Peta): garis petak berwarna sesuai mode + stasiun; data sama dengan mapOpt (peta vektor cadangan). */
+      mapSpec: function () {
+        var R = KAI.data.ref, C = this.C, D = this.D, self = this; if (!R || !R.peta || !C || !D) return null;
+        var G = KAIRoute.corridorGeo(R, C), byKey = {}; D.S.forEach(function (x) { byKey[x.key] = x; });
+        var max = Math.max.apply(null, D.S.map(function (x) { var v = self.segVal(x); return v == null ? 0 : v; }).concat([1]));
+        return {
+          orm: this.orm, fitKey: this.id,
+          lines: G.lines.map(function (l) { return { key: l.key, coords: l.coords, color: self.segColor(byKey[l.key], max), width: self.segKey === l.key ? 7 : 4 }; })
+            .concat(G.gap.map(function (l) { return { key: l.key, coords: l.coords, color: self.segColor(byKey[l.key], max), width: 3, dashed: true }; })),
+          points: D.ST.filter(function (s) { return s.lat != null; }).map(function (s) { return { lon: s.lon, lat: s.lat, name: s.name, code: s.code, anchor: s.anchor }; }),
+          tip: function (pr) {
+            if (pr.code) return '<b>' + KAI.esc(pr.name) + '</b> (' + KAI.esc(pr.code) + ')';
+            var x = byKey[pr.key]; if (!x) return '';
+            return '<b>' + KAI.esc(x.nmA + ' – ' + x.nmB) + '</b><br>' + KAI.fmt.d1(x.km) + ' km · ' + KAI.esc((x.track || '–').toLowerCase()) + ' · ' + x.nTrip + ' KA/hari<br>Gangguan prasarana ' + x.gN + (x.thi ? ' · THI ' + KAI.fmt.d1(x.thi.hi) : '');
+          }
+        };
+      },
+      onMapClick: function (p) {
+        if (p && p.key) return this.pickSeg(p.key);                                   // MapLibre
+        if (p && p.code) return this.$store.app.open('stasiun', p.code);
+        if (p && p.data && p.data.key) this.pickSeg(p.data.key); else if (p && p.seriesId === 'st') this.$store.app.open('stasiun', p.data.code);
+      },
       /** Lapisan diagram lintas (v3.25 "Profil rute berlapis"): urutan = baris; bisa dinyalakan/dimatikan. */
       LAY: [['reg', 'Daop/Divre'], ['jalur', 'Jalur ganda/tunggal'], ['el', 'Elektrifikasi (OSM)'], ['br', 'Jembatan & terowongan (OSM)'], ['ka', 'KA/hari'], ['ggn', 'Gangguan prasarana'],
         ['wkp', 'WKP'], ['thi', 'THI petak'], ['jpl', 'JPL'], ['nat', 'Kerentanan alam'], ['sec', 'Rawan keamanan']],

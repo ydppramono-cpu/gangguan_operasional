@@ -1,0 +1,124 @@
+<!-- View.JalanBatal — KA jalan / batal per tanggal (v3.30: dipindah dari menu Skenario yang dihapus ke ruang kerja Telusuri).
+     Sumber: Laporan Rekapitulasi KA Berjalan dan Batal (apiJalanBatal → Ops.jalanBatal). GAPEKA 2026 = "Belum ada laporan". -->
+<template x-if="$store.app.route === 'jalanbatal'">
+  <section class="view">
+    <div x-data="vJalanBatal">
+      <div class="card">
+        <div class="card-h"><div><h3 x-text="'KA jalan / batal · ' + (area === 'semua' ? 'Jawa dan Sumatera' : area === 'sumatera' ? 'Sumatera' : 'Jawa') + ' · ' + KAI.gapeka.label(gv)"></h3>
+          <p x-text="gv === '2026' ? 'GAPEKA 2026 berlaku 1 Des 2026; laporan KA berjalan & batal untuk GAPEKA 2026 belum ada.' : (D ? 'Laporan KA berjalan & batal · dicetak ' + KAI.fmt.day(D.cetak) + '; tanggal sesudahnya berstatus program' : 'Memuat laporan…')"></p></div>
+          <span class="spacer"></span><button class="btn sm" @click="csv()" :disabled="!rows.length">Excel</button></div>
+        <div class="card-b">
+          <div class="jb-ctl"><div class="fld"><span>Area</span><div class="seg"><template x-for="o in [['semua','Semua'],['jawa','Jawa'],['sumatera','Sumatera']]" :key="o[0]"><button :aria-pressed="String(area === o[0])" @click="area = o[0]" x-text="o[1]"></button></template></div></div></div>
+          <div class="jb-ctl" x-show="gv !== '2026'">
+            <label class="fld"><span>Bulan</span><select class="ctl sm" x-model="ym"><template x-for="m in (D ? D.yms : [])" :key="m"><option :value="m" x-text="KAI.fmt.mon(m)" :selected="m === ym"></option></template></select></label>
+            <label class="fld"><span>Dari tanggal</span><select class="ctl sm" x-model="d0"><template x-for="d in days" :key="d"><option :value="d" x-text="KAI.fmt.day(d)" :selected="d === d0"></option></template></select></label>
+            <label class="fld"><span>Sampai</span><select class="ctl sm" x-model="d1"><template x-for="d in days" :key="d"><option :value="d" :disabled="d < d0" x-text="KAI.fmt.day(d)" :selected="d === d1"></option></template></select></label>
+            <div class="fld"><span>Status</span><div class="seg"><template x-for="o in [['semua','Semua'],['J','Jalan'],['B','Batal']]" :key="o[0]"><button :aria-pressed="String(jst === o[0])" @click="jst = o[0]" x-text="o[1]"></button></template></div></div>
+            <label class="fld"><span>Cari KA</span><input class="ctl sm" type="search" x-model.debounce.250ms="jq" placeholder="Nomor, nama, atau relasi"></label>
+          </div>
+          <div class="jb-ctl" x-show="gv === '2026'"><label class="fld"><span>Cari KA</span><input class="ctl sm" type="search" x-model.debounce.250ms="jq" placeholder="Nomor atau nama KA"></label></div>
+          <div class="jb-sum" x-show="gv !== '2026' && rows.length">
+            <div><b x-text="KAI.fmt.n(sum.nKa)"></b><span>KA</span></div>
+            <div class="j"><b x-text="KAI.fmt.n(sum.J)"></b><span>perjalanan jalan</span></div>
+            <div class="b"><b x-text="KAI.fmt.n(sum.B)"></b><span>perjalanan batal</span></div>
+            <div><b x-text="sum.J + sum.B ? KAI.fmt.d1(sum.B / (sum.J + sum.B) * 100) + '%' : '–'"></b><span>porsi batal</span></div>
+            <div x-show="sum.P"><b x-text="KAI.fmt.n(sum.P)"></b><span>berstatus program</span></div>
+          </div>
+          <div class="loading" x-show="jbBusy"><span class="spin"></span>Memuat laporan KA berjalan & batal…</div>
+          <div class="alert" x-show="jbErr" x-text="jbErr"></div>
+          <div class="mt-s" x-table="spec" @row-click="pick($event.detail)"></div>
+          <div class="jb-cal mt" x-show="jbSel">
+            <div class="jb-cal-h"><b x-text="jbSel ? 'KA ' + jbSel[0] + (jbSel[1] ? ' · ' + jbSel[1] : '') : ''"></b><span class="muted" x-text="jbSel && D ? (jbSel[2] || '') + ' · ' + KAI.fmt.mon(D.ym) : ''"></span><span class="spacer"></span><button class="btn sm ghost" @click="jbSel = null">Tutup</button></div>
+            <div class="jb-days"><template x-for="(c, i) in (jbSel ? jbSel[4].split('') : [])" :key="i"><span :class="c === 'J' ? 'j' : c === 'B' ? 'b' : 'n'" :title="KAI.fmt.day(day(i)) + ': ' + (c === 'J' ? 'jalan' : c === 'B' ? 'batal' : 'tidak dijadwalkan') + (day(i) > ((D && D.cetak) || '9') ? ' (program)' : '')" x-text="i + 1"></span></template></div>
+            <div class="legend"><span><i style="background:#1F8A2E"></i>Jalan</span><span><i style="background:#C0392B"></i>Batal</span><span><i style="background:#E2E8F0"></i>Tidak dijadwalkan</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+<script>
+document.addEventListener('alpine:init', function () {
+  Alpine.data('vJalanBatal', function () {
+    var cache = {};
+    return {
+      area: 'semua', jbBusy: false, jbErr: '', D: null, ym: '', d0: '', d1: '', jst: 'semua', jq: '', G26: null, jbSel: null,
+      init: function () {
+        var self = this, p = this.$store.app.params || {};
+        if (/^\d{4}-\d{2}$/.test(p.jb || '')) this.ym = p.jb;
+        if (/^(semua|J|B)$/.test(p.jbs || '')) this.jst = p.jbs;
+        this.fetch();
+        this.$watch('ym', function () { self.fetch(); });
+        this.$watch('$store.app.gapeka', function () { self.jbSel = null; if (self.gv === '2026') self.load26(); });
+        if (this.gv === '2026') this.load26();
+      },
+      get gv() { return this.$store.app.gapeka || KAI.gapeka.initial(); },
+      fetch: function () {
+        var self = this, key = this.ym || '_';
+        if (cache[key]) { this.setD(cache[key]); return; }
+        this.jbBusy = true; this.jbErr = '';
+        KAI.api('apiJalanBatal', this.ym).then(function (r) { return KAI.gunzipJson(r.gz); }).then(function (d) { cache[d.ym] = d; cache[key] = d; self.jbBusy = false; self.setD(d); })
+          .catch(function (e) { self.jbBusy = false; self.jbErr = e.message || String(e); });
+      },
+      setD: function (d) {
+        this.D = d; if (!this.ym) this.ym = d.ym;
+        var last = d.ym + '-' + ('0' + d.days).slice(-2), cut = d.cetak && d.cetak.slice(0, 7) === d.ym ? d.cetak : last;
+        if (!this.d0 || this.d0.slice(0, 7) !== d.ym) { this.d0 = cut; this.d1 = cut; }
+      },
+      load26: function () {
+        var self = this; if (this.G26) return;
+        KAIG.load(KAI.api, KAI.gunzipJson, '2026').then(function (G) { self.G26 = G; });
+      },
+      pulauOf: function (code) { var R = KAI.data.ref, s = R && R.st[code]; return s ? (/^Divre/.test(s.region) ? 'Sumatera' : 'Jawa') : ''; },
+      inArea: function (pulau) { return this.area === 'semua' || !pulau || pulau === (this.area === 'sumatera' ? 'Sumatera' : 'Jawa'); },
+      day: function (i) { return this.D.ym + '-' + ('0' + (i + 1)).slice(-2); },
+      get days() { if (!this.D) return []; var o = []; for (var i = 0; i < this.D.days; i++) o.push(this.day(i)); return o; },
+      get rows() {
+        var self = this, D = this.D, q = String(this.jq || '').trim().toLowerCase(), out = [];
+        if (this.gv === '2026') {
+          if (!this.G26) return [];
+          this.G26.ka.forEach(function (k) {
+            var p0 = k.pts[0] && String(k.pts[0][0]).toUpperCase().replace(/[^A-Z0-9]/g, ''), pu = self.pulauOf(p0);
+            if (!self.inArea(pu)) return; if (q && String(k.no).toLowerCase().indexOf(q) !== 0 && String(k.nama || '').toLowerCase().indexOf(q) < 0) return;
+            out.push({ id: k.no, no: k.no, nama: k.nama || '', relasi: k.relasi || '', tgl: '', status: 'Belum ada laporan' });
+          });
+          return out;
+        }
+        if (!D || !this.d0) return [];
+        var i0 = +this.d0.slice(8) - 1, i1 = +this.d1.slice(8) - 1, cut = D.cetak || '9999';
+        D.rows.forEach(function (r) {
+          if (!self.inArea(r[3])) return;
+          if (q && String(r[0]).toLowerCase().indexOf(q) !== 0 && String(r[1]).toLowerCase().indexOf(q) < 0 && String(r[2]).toLowerCase().indexOf(q) < 0) return;
+          for (var i = i0; i <= i1; i++) {
+            var c = r[4].charAt(i); if (c !== 'J' && c !== 'B') continue;
+            if (self.jst !== 'semua' && self.jst !== c) continue;
+            var tgl = self.day(i), prog = tgl > cut;
+            out.push({ id: r[0] + '|' + tgl, no: r[0], nama: r[1], relasi: r[2], tgl: tgl, status: (c === 'J' ? 'Jalan' : 'Batal') + (prog ? ' (program)' : ''), pola: r[4] });
+          }
+        });
+        return out;
+      },
+      get sum() {
+        var R = this.rows, n = { J: 0, B: 0, P: 0, ka: {} };
+        R.forEach(function (r) { if (/^Jalan/.test(r.status)) n.J++; else if (/^Batal/.test(r.status)) n.B++; if (/program/.test(r.status)) n.P++; n.ka[r.no] = 1; });
+        n.nKa = Object.keys(n.ka).length; return n;
+      },
+      get spec() {
+        return { index: 'id', pageSize: 25, data: this.rows, initialSort: [{ column: 'no', dir: 'asc' }], empty: this.gv === '2026' && !this.G26 ? 'Memuat daftar KA GAPEKA 2026…' : 'Tidak ada KA pada saringan ini.',
+          columns: [
+            { title: 'Nomor KA', field: 'no', width: 110, sorter: function (a, b) { return String(a).localeCompare(String(b), 'id', { numeric: true }); }, formatter: function (c) { return '<b>' + KAI.esc(c.getValue()) + '</b>'; } },
+            { title: 'Nama KA', field: 'nama', minWidth: 160, formatter: function (c) { return c.getValue() ? KAI.esc(c.getValue()) : '<span class="muted">tidak tercatat</span>'; } },
+            { title: 'Relasi', field: 'relasi', minWidth: 120 },
+            { title: 'Tanggal', field: 'tgl', width: 130, formatter: function (c) { return c.getValue() ? KAI.fmt.day(c.getValue()) : '–'; } },
+            { title: 'Status', field: 'status', width: 170, formatter: function (c) { var v = c.getValue(); return '<span class="jb-st ' + (/^Jalan/.test(v) ? 'j' : /^Batal/.test(v) ? 'b' : 'n') + (/program/.test(v) ? ' p' : '') + '">' + KAI.esc(v) + '</span>'; } }
+          ] };
+      },
+      pick: function (r) { this.jbSel = this.gv === '2026' ? null : (this.D.rows.filter(function (x) { return x[0] === r.no; })[0] || null); },
+      csv: function () {
+        var R = this.rows; KAIExport.xlsx([{ name: 'KA jalan batal', columns: [{ title: 'Nomor KA', field: 'no' }, { title: 'Nama KA', field: 'nama' }, { title: 'Relasi', field: 'relasi' }, { title: 'Tanggal', field: 'tgl' }, { title: 'Status', field: 'status' }], rows: R }],
+          'KA_jalan_batal_' + (this.gv === '2026' ? 'GAPEKA2026' : this.d0 + '_' + this.d1), this.$store.app.meta).catch(function (e) { Alpine.store('app').say(e.message, true); });
+      }
+    };
+  });
+});
+</script>

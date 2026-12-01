@@ -13,7 +13,6 @@
             <p x-text="win.label + ' · sumber tab ' + (jenis === 'P' ? 'Passenger' : 'Freight') + ', program operasi 2026, GAPEKA, Gangguan_Induk'"></p>
           </div>
         </div>
-    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
 
         <div class="mf-ctl">
           <div class="seg" role="group" aria-label="Jenis KA"><button :aria-pressed="jenis === 'P'" @click="jenis = 'P'">KA penumpang</button><button :aria-pressed="jenis === 'B'" @click="jenis = 'B'">KA barang</button></div>

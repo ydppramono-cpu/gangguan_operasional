@@ -5,23 +5,33 @@
     <div class="headline mt" x-show="KW">
       <div style="flex:1"><h2>Capaian angkutan batubara</h2><p x-text="answer"></p></div>
     </div>
-    <div class="bb-band mt" x-show="$store.bb.north">
+    <!-- v3.30: 4 KPI inti (siklus rangkaian, WTT muat, WTT bongkar, OTP berangkat); sisanya dilipat — tanpa karosel -->
+    <div class="bb-band mt" x-show="$store.bb.north || core.length">
       <div class="bb-band-h">KPI utama</div>
-      <div class="bb-kpis"><div class="bb-kpi bb-kpi-main" @click="$store.app.go('bb-hariini')" title="Buka Hari ini">
-        <span class="bb-dot" :style="'background:' + stc($store.bb.north && $store.bb.north.d > 0 ? ($store.bb.north.pct > 15 ? 'bad' : 'warn') : 'ok')"></span>
-        <div class="lbl">Siklus rangkaian per putaran (realisasi)</div>
-        <div class="val" x-text="$store.bb.north ? BBK.fmt.dur($store.bb.north.real) : '–'"></div>
-        <div class="tgt" x-text="$store.bb.north ? 'Program ' + BBK.fmt.dur($store.bb.north.prog) + ' · ' + ($store.bb.north.pct > 0 ? '+' : '') + KAI.fmt.d1($store.bb.north.pct) + '%' : ''"></div>
-        <div class="sub" x-text="$store.bb.north && $store.bb.north.worst ? 'Selisih terbesar: ' + $store.bb.north.worst.n.toLowerCase() : 'Semua komponen dalam program'"></div>
-      </div></div>
-    </div>
-
-    <div class="card mt" x-show="groups.length">
-      <div class="card-h"><div><h3>KPI wajib</h3><p>Terminal · Perjalanan · Peredaran &amp; stasiun — geser ke samping atau pakai tombol panah · arahkan kursor ke kartu untuk definisi</p></div></div>
-      <div class="card-b bb-rail-wrap" x-data="{ sc(d) { $refs.rail.scrollBy({ left: d * 250, behavior: 'smooth' }); } }">
-        <button type="button" class="bb-rail-btn l" aria-label="Geser ke kiri" @click="sc(-1)">‹</button>
-        <div class="bb-rail" x-ref="rail" role="list">
-          <template x-for="(c, i) in rail" :key="c.id">
+      <div class="bb-kpis" role="list">
+        <div class="bb-kpi bb-kpi-main" role="listitem" x-show="$store.bb.north" @click="$store.app.go('bb-hariini')" title="Buka Hari ini">
+          <span class="bb-dot" :style="'background:' + stc($store.bb.north && $store.bb.north.d > 0 ? ($store.bb.north.pct > 15 ? 'bad' : 'warn') : 'ok')"></span>
+          <div class="grp">Peredaran</div>
+          <div class="lbl">Siklus rangkaian per putaran (realisasi)</div>
+          <div class="val" x-text="$store.bb.north ? BBK.fmt.dur($store.bb.north.real) : '–'"></div>
+          <div class="tgt" x-text="$store.bb.north ? 'Program ' + BBK.fmt.dur($store.bb.north.prog) + ' · ' + ($store.bb.north.pct > 0 ? '+' : '') + KAI.fmt.d1($store.bb.north.pct) + '%' : ''"></div>
+          <div class="sub" x-text="$store.bb.north && $store.bb.north.worst ? 'Selisih terbesar: ' + $store.bb.north.worst.n.toLowerCase() : 'Semua komponen dalam program'"></div>
+        </div>
+        <template x-for="c in core" :key="c.id">
+            <div class="bb-kpi" role="listitem" :title="c.def || ''">
+              <span class="bb-dot" :style="'background:' + stc(c.st)"></span>
+              <div class="grp" x-text="c.grp"></div>
+              <div class="lbl" x-text="c.l"></div>
+              <div class="val"><span x-text="c.v"></span><small x-text="c.u || ''"></small></div>
+              <div class="tgt" x-text="c.t"></div>
+              <div class="sub" x-text="c.s"></div>
+            </div>
+        </template>
+      </div>
+      <details class="bb-more" x-show="rest.length">
+        <summary x-text="'Lihat semua KPI (' + rest.length + ' lainnya) · arahkan kursor ke kartu untuk definisi'"></summary>
+        <div class="bb-kpis bb-kpis-more" role="list">
+          <template x-for="c in rest" :key="c.id">
             <div class="bb-kpi" role="listitem" :title="c.def || ''">
               <span class="bb-dot" :style="'background:' + stc(c.st)"></span>
               <div class="grp" x-text="c.grp"></div>
@@ -32,8 +42,7 @@
             </div>
           </template>
         </div>
-        <button type="button" class="bb-rail-btn r" aria-label="Geser ke kanan" @click="sc(1)">›</button>
-      </div>
+      </details>
     </div>
 
     <div class="grid g-2 mt" x-show="KW">

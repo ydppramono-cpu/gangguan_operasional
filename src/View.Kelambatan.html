@@ -1,0 +1,162 @@
+<!-- View.Kelambatan — v3.30 menu Kelambatan Daop/Divre (menggantikan Pantau 24 jam) + halaman Profil daerah prioritas (tanpa menu sendiri).
+     Satu sumber dengan laporan PPT: KAIReport.build({ opts: { only: 'kelambatan' } }) → slide peringkat (frekuensi & menit) dan slide
+     Profil Daerah Prioritas #1–#3; di sini dirender sebagai HTML (bukan diketik ulang), jadi angka, insight, dan rekomendasi sama persis. -->
+<template x-if="$store.app.route === 'kelambatan' && $store.app.R">
+  <section class="view kl" x-data="vKelambatan">
+    <div class="headline">
+      <div style="flex:1">
+        <h2 x-text="S ? S.title : 'Menyusun peringkat…'"></h2>
+        <p x-text="intro"></p>
+      </div>
+    </div>
+
+    <div class="kl-bar mt">
+      <div class="seg kl-sw" role="group" aria-label="Dasar peringkat">
+        <button :aria-pressed="key === 'n'" @click="key = 'n'">Frekuensi gangguan</button>
+        <button :aria-pressed="key === 'menit'" @click="key = 'menit'">Menit kelambatan</button>
+      </div>
+      <div class="kl-prio" x-show="M && M.prioritas.length">
+        <span class="kl-prio-l">Daerah prioritas</span>
+        <template x-for="(p, i) in (M ? M.prioritas : [])" :key="p.w">
+          <button class="kl-pbtn" @click="openPrio(i)" :title="p.why.map(function (x) { return x.t; }).join(' · ')">
+            <b x-text="'#' + (i + 1)"></b><span x-text="KAIRW.romW(p.w)"></span><small x-text="p.why.map(function (x) { return x.t; }).join(' · ')"></small>
+          </button>
+        </template>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <div class="card-b kl-tbl-wrap"><div class="kl-tbl" x-html="tableHtml"></div></div>
+      <div class="card-f" x-text="noteTxt"></div>
+    </div>
+
+    <div class="kl-ir mt" x-show="duo">
+      <div class="kl-ins"><b>Insight</b><p x-text="duo ? duo.a : ''"></p></div>
+      <div class="kl-rec"><b>Rekomendasi</b><p x-text="duo ? duo.b : ''"></p></div>
+    </div>
+  </section>
+</template>
+
+<template x-if="$store.app.route === 'prioritas' && $store.app.R">
+  <section class="view kl" x-data="vPrioritas">
+    <div class="kl-bar">
+      <button class="btn sm" @click="$store.app.go('kelambatan')"><svg class="i"><use href="#i-back"/></svg>Kembali ke Kelambatan</button>
+      <div class="seg" role="tablist" aria-label="Daerah prioritas">
+        <template x-for="(p, i) in (M ? M.prioritas : [])" :key="p.w"><button role="tab" :aria-selected="String(i === idx)" :aria-pressed="i === idx" @click="idx = i" x-text="'#' + (i + 1) + ' ' + KAIRW.romW(p.w)"></button></template>
+      </div>
+    </div>
+    <template x-if="!S"><div class="card mt"><div class="card-b"><p class="empty">Belum ada daerah prioritas untuk periode ini.</p></div></div></template>
+    <template x-if="S">
+      <div>
+        <div class="headline mt"><div style="flex:1"><h2 x-text="S.title.replace(/^\d+\.\s*/, '')"></h2><p x-html="lead"></p></div></div>
+        <div class="kpis kl-cards mt">
+          <template x-for="(c, i) in items('card')" :key="i">
+            <div class="kpi" style="--kpi-c:var(--kai-navy)"><span x-text="c.label"></span><b x-text="c.value"></b><em :style="'color:#' + (c.subColor || '5B6475')" x-text="c.sub"></em></div>
+          </template>
+        </div>
+        <div class="grid g-2 mt">
+          <div class="card"><div class="card-h"><div><h3 x-text="(items('band')[0] || {}).text"></h3></div></div>
+            <div class="card-b fill"><div class="chart xs" x-chart="compOpt()"></div></div></div>
+          <div class="card"><div class="card-h"><div><h3 x-text="(items('band')[1] || {}).text"></h3></div></div>
+            <div class="card-b fill kl-tfill"><div x-html="tblHtml(items('table')[0])"></div></div></div>
+        </div>
+        <div class="kl-boxes mt">
+          <template x-for="(b, i) in items('textbox')" :key="i">
+            <div class="kl-box" :style="'--acc:#' + (b.accent || '1C3A6E')"><h3 x-text="b.head"></h3><p x-html="KAIRW.cite(b.text)"></p></div>
+          </template>
+        </div>
+        <div class="kl-ir mt" x-show="ir">
+          <div class="kl-ins"><b>Insight</b><p x-html="KAIRW.cite(ir ? ir.ins : '')"></p></div>
+          <div class="kl-rec"><b>Rekomendasi</b><p x-html="KAIRW.cite(ir ? ir.rec : '')"></p></div>
+        </div>
+        <ol class="kl-src mt" x-show="srcs.length"><template x-for="x in srcs" :key="x.n"><li :value="x.n"><span x-text="x.apa || x.short"></span> <a x-show="x.url" :href="x.url" target="_blank" rel="noopener">tautan</a></li></template></ol>
+      </div>
+    </template>
+  </section>
+</template>
+<script>
+document.addEventListener('alpine:init', function () {
+  /** Perender item model laporan (Js.Report) ke HTML — teks diloloskan (escape), warna dari model. */
+  window.KAIRW = {
+    romW: function (w) { return String(w).replace(/^Divre (\d)$/, function (m, d) { return 'Divre ' + ['', 'I', 'II', 'III', 'IV'][+d]; }); },
+    runs: function (t) {
+      if (Array.isArray(t)) return t.map(function (r) { var st = (r.color ? 'color:#' + r.color + ';' : '') + (r.bold ? 'font-weight:600;' : ''); return st ? '<span style="' + st + '">' + KAI.esc(r.text) + '</span>' : KAI.esc(r.text); }).join('');
+      return KAI.esc(t == null ? '' : String(t));
+    },
+    /** Nomor rujukan [n] jadi superskrip kecil (daftar sumber ada di bawah halaman). */
+    cite: function (t) { return KAIRW.runs(t).replace(/\[(\d+)\]/g, '<sup class="kl-cite">[$1]</sup>'); },
+    cell: function (c, th) {
+      var tag = th ? 'th' : 'td';
+      if (c == null) return '<' + tag + '></' + tag + '>';
+      if (typeof c !== 'object') return '<' + tag + '>' + KAI.esc(String(c)) + '</' + tag + '>';
+      var st = (c.fill ? 'background:#' + c.fill + ';' : '') + (c.color ? 'color:#' + c.color + ';' : '') + (c.bold ? 'font-weight:600;' : '') + (c.align ? 'text-align:' + c.align + ';' : '');
+      var inner = c.runs ? c.runs.map(function (r, i) { return '<span class="' + (i === 0 && c.runs.length > 1 ? 'kl-rk' : 'kl-v') + '"' + (r.color ? ' style="color:#' + r.color + '"' : '') + '>' + KAI.esc(String(r.text).trim()) + '</span>'; }).join('') : KAI.esc(String(c.t == null ? '' : c.t));
+      return '<' + tag + (st ? ' style="' + st + '"' : '') + '>' + inner + '</' + tag + '>';
+    },
+    table: function (it, hiRows, wrap) {
+      if (!it) return '';
+      var rows = it.rows, h = rows[0], b = rows.slice(1);
+      return '<table class="kl-t' + (wrap ? ' wrap' : '') + '"><thead><tr>' + h.map(function (c) { return KAIRW.cell(typeof c === 'object' && c ? Object.assign({}, c, { fill: null }) : c, true); }).join('') + '</tr></thead><tbody>' +
+        b.map(function (r) { var name = typeof r[0] === 'object' ? r[0].t : r[0], on = hiRows && hiRows.indexOf(name) >= 0; return '<tr' + (on ? ' class="on"' : '') + '>' + r.map(function (c) { return KAIRW.cell(c); }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    }
+  };
+  var memo = { k: '', v: null };
+  /** Model laporan mode "kelambatan" (sama dengan PPT) — ikut periode, kelas & jam; peringkat selalu 13 wilayah. */
+  KAI.kelambatanModel = function () {
+    var app = Alpine.store('app'), R = app.R; if (!R || !window.KAIReport) return null;
+    var k = app.ver + '|' + R.label + '|' + app.f.kelas.join(',') + '|' + (app.refReady ? 1 : 0);
+    if (memo.k === k) return memo.v;
+    var recs = (KAI.data.all || []).filter(function (r) { return !app.f.kelas.length || app.f.kelas.indexOf(r.kelas) >= 0; });
+    var ctx = { R: R, meta: Object.assign({ componentRule: app.config && app.config.componentRule }, app.meta), recs: recs, ref: KAI.data.ref, narr: KAI.data.narr || {}, wilayah: [], opts: { only: 'kelambatan', appendix: false } };
+    var m = null; try { m = KAIReport.build(ctx); } catch (e) { console.error(e); }
+    memo = { k: k, v: m }; return m;
+  };
+  function slides(M) { return M ? M.slides.filter(function (s) { return s.kind === 'content'; }) : []; }
+
+  Alpine.data('vKelambatan', function () {
+    return {
+      key: 'n',
+      init: function () { var p = this.$store.app.params || {}; if (p.key === 'menit') this.key = 'menit'; },
+      get M() { return KAI.kelambatanModel(); },
+      get S() { var L = slides(this.M); return L[this.key === 'n' ? 0 : 1] || null; },
+      get intro() { var S = this.S; if (!S) return ''; var t = S.items.filter(function (x) { return x.type === 'text'; })[0]; return t ? (typeof t.text === 'string' ? t.text : t.text.map(function (r) { return r.text; }).join('')) : ''; },
+      get tableHtml() { var S = this.S; return S ? KAIRW.table(S.items.filter(function (x) { return x.type === 'table'; })[0], (this.$store.app.f.wilayah || []).map(KAIRW.romW)) : ''; },
+      get duo() {
+        var S = this.S, d = S ? S.items.filter(function (x) { return x.type === 'duo'; })[0] : null; if (!d) return null;
+        // kalimat yang merujuk "slide" PPT disesuaikan untuk web (isi rekomendasi tetap sama)
+        return { a: d.a, b: String(d.b).replace('dibahas di slide lokasi & profil wilayah sorotan berikutnya', 'dibahas di Profil daerah prioritas (tombol di atas tabel)') };
+      },
+      get noteTxt() { var S = this.S; if (!S) return ''; var n = S.items.filter(function (x) { return x.type === 'text' && x.italic; }); return n.length ? (typeof n[n.length - 1].text === 'string' ? n[n.length - 1].text : '') : ''; },
+      openPrio: function (i) { this.$store.app.go('prioritas', { i: i }); }
+    };
+  });
+
+  Alpine.data('vPrioritas', function () {
+    return {
+      idx: 0,
+      init: function () { var p = this.$store.app.params || {}; if (p.i >= 0 && p.i <= 2) this.idx = +p.i; },
+      get M() { return KAI.kelambatanModel(); },
+      get S() { var L = slides(this.M); return L[2 + this.idx] || null; },
+      items: function (t) { var S = this.S; return S ? S.items.filter(function (x) { return x.type === t; }) : []; },
+      // baris pembuka slide tanpa warna PPT (latar kepala halaman navy); label huruf kapital diganti kalimat biasa
+      get lead() { var t = this.items('text')[0]; if (!t) return ''; var a = Array.isArray(t.text) ? t.text.map(function (r) { return r.text; }).join('') : String(t.text); return KAI.esc(a.replace(/^PROFIL WILAYAH SOROTAN\s*\|\s*/, 'Profil wilayah sorotan · ')); },
+      get ir() { return this.items('insrec')[0] || null; },
+      get srcs() {
+        var S = this.S, M = this.M; if (!S || !M) return [];
+        var ns = S.cites.filter(function (n, i, a) { return n && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; });
+        return ns.map(function (n) { var x = M.sources[n - 1] || {}; return { n: n, apa: x.apa, short: x.short, url: x.url }; });
+      },
+      tblHtml: function (it) { return KAIRW.table(it, null, true); },
+      compOpt: function () {
+        var c = this.items('chart')[0]; if (!c) return null;
+        return {
+          legend: { bottom: 0, type: 'scroll' }, tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+          xAxis: { type: 'value', name: 'Menit', axisLabel: { formatter: function (v) { return KAI.fmt.n(v); } } },
+          yAxis: { type: 'category', data: c.cats.map(KAIRW.romW) },
+          series: c.series.map(function (s) { return { type: 'bar', stack: 'k', name: s.name, data: s.values, barMaxWidth: 28, itemStyle: { color: '#' + s.color } }; })
+        };
+      }
+    };
+  });
+});
+</script>

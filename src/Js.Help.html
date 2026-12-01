@@ -45,23 +45,10 @@ window.KAIHelp = (function () {
     telusuri: [
       { sel: '.tabulator', t: 'Daftar kejadian', d: 'Semua kejadian sesuai filter. Urutkan kolom, cari, unduh, dan klik baris untuk rincian.' }
     ],
-    pantau: [
-      { sel: '.pt-board', t: 'Status 24 jam', d: 'Lampu sinyal membandingkan jumlah kejadian 24 jam terakhir dengan 28 hari sebelumnya: hijau = tidak lebih dari median, kuning = di atas median, merah = di atas persentil-90.' },
-      { sel: '.pt-alerts', t: 'Peringatan', d: 'Titik dan KA berulang dalam 7 hari, wilayah di atas kebiasaannya, dan kelambatan ≥ 120 menit. Klik untuk melihat kejadian buktinya.' },
-      { sel: '.pt-wil', t: 'Papan wilayah', d: 'Setiap Daop/Divre dibanding kebiasaannya sendiri. Tombol "Layar Pusdal" menyembunyikan menu untuk TV ruang kendali.' }
-    ],
-    manfaat: [
-      { sel: '.mf-ctl', t: 'Pilih jenis & periode', d: 'KA penumpang dihitung per nomor (tab Passenger), KA barang per nama (tab Freight). Periode = bulan pendapatan yang sudah lengkap.' },
-      { sel: '.kpis', t: 'Manfaat finansial & non-finansial', d: 'Pendapatan, penumpang/ton, perjalanan dijalankan, dan gangguan pada KA yang sama. Rp terekspos adalah perkiraan.' },
-      { sel: '.tabulator', t: 'Per KA', d: 'Klik baris untuk membuka profil KA pada tab Manfaat. Tanda – berarti penyebut (hari jalan atau km) tidak tercatat.' }
-    ],
-    skenario: [
-      { sel: '.sk-area', t: 'Pilih area', d: 'Jawa (9 koridor) atau Sumatera (koridor batubara Sumsel, Sumut, Sumbar). Tab "KA jalan / batal" menampilkan status per KA per tanggal.' },
-      { sel: '.sk-ctl', t: 'Atur skenario', d: 'Pilih koridor, jendela waktu, dan aturan bila KA berebut petak (urutan tetap seperti GAPEKA, atau prioritas penumpang > batubara isi > lainnya).' },
-      { sel: '.sk-wrap', t: 'Geser garis KA', d: 'Seret garis untuk menggeser slot KA. Tahan Shift lalu seret di titik stasiun untuk menahan KA di stasiun itu. Garis abu-abu = GAPEKA; merah = KA yang ikut terlambat.' },
-      { sel: '.sk-side', t: 'Efek domino', d: 'Jumlah KA terdampak, menit tambahan, KA penumpang terdampak, rambatan ke hari berikutnya, dan rantai sebab-akibat (headway, silang, siklus, awak).' },
-      { sel: '.sk-add', t: 'KLB & slot kosong', d: 'Pilih KLB, isi nomor KA pola, lalu "Cari slot kosong": jam berangkat tanpa benturan petak yang sudah diverifikasi simulasi. "Simpan sebagai A" untuk membandingkan dua skenario.' },
-      { sel: '.sk-asumsi', t: 'Baca asumsinya', d: 'Hasil adalah simulasi dari GAPEKA + data prasarana DB Batubara, bukan realisasi. Tombol Realisasi menguji model terhadap jejak Rolink.' }
+    kelambatan: [
+      { sel: '.kl-sw', t: 'Frekuensi atau menit', d: 'Saklar mengganti dasar peringkat: jumlah kejadian (frekuensi) atau total menit kelambatan. Rumus sama dengan slide peringkat di laporan PPT.' },
+      { sel: '.kl-tbl', t: 'Peringkat per bulan', d: 'Angka tebal = peringkat (1 = paling bermasalah), angka kecil = nilainya. Kolom terakhir = perubahan peringkat dari bulan sebelumnya.' },
+      { sel: '.kl-prio', t: 'Daerah prioritas', d: 'Tiga tombol membuka profil daerah prioritas dengan aturan yang sama seperti laporan PPT.' }
     ],
     'bb-hariini': [
       { sel: '.bb-north', t: 'KPI utama', d: 'Siklus rangkaian per putaran (muat → isi → bongkar → kosong): realisasi dibanding program GAPEKA. Batang merah = komponen yang lebih lama dari program; tombol membawa ke penyebabnya.' },
@@ -112,23 +99,9 @@ window.KAIHelp = (function () {
       'Pendapatan terekspos = pendapatan KA yang terdampak menit kelambatan. Angkanya perkiraan, bukan kerugian riil.',
       'Sumber: pendapatan KA penumpang (Passenger) dan KA barang (Freight), jadwal GAPEKA terpilih.'
     ] },
-    { id: 'ws-pantau', h: 'Pantau 24 jam — ruang kendali Pusdal', b: [
-      'Jendela 24 jam berakhir pada <b>kejadian terakhir yang tercatat</b> (bukan jam dinding), karena data masuk lewat input tim; jeda input ditampilkan di papan.',
-      'Pembanding = 28 hari penuh sebelum jendela. Peringatan memakai aturan tetap yang tertulis di kartu Peringatan. <b>Layar Pusdal</b> (atau tautan ?page=pantau&kiosk=1) menyembunyikan menu, menjaga layar tetap menyala, dan memuat data baru otomatis.'
-    ] },
-    { id: 'ws-manfaat', h: 'Manfaat per KA — finansial dan non-finansial', b: [
-      'Finansial: pendapatan (Passenger/Freight), Rp per perjalanan dan per KA-km (hari jalan Laporan KA Jalan/Batal 2026, km Laporan Frekuensi), Rp per ton, Rp terekspos gangguan (perkiraan).',
-      'Non-finansial: penumpang dan komposisi kelas, ton dan komoditas, stasiun dilayani, KA-km, perjalanan dijalankan, menit gangguan per 100 perjalanan. Bulan tanpa hari jalan tidak dipakai sebagai penyebut.'
-    ] },
-    { id: 'ws-skenario', h: 'Menu Skenario — grafik perjalanan, efek domino, KA jalan/batal', b: [
-      'Pilih area <b>Jawa</b> atau <b>Sumatera</b>. Koridor Jawa, Sumut, dan Sumbar memakai km dan jalur ganda/tunggal dari data petak; jarak waktu minimum antar KA searah diambil dari jadwal GAPEKA (perkiraan). Siklus rangkaian, awak, antrean terminal, dan Realisasi hanya di koridor batubara.',
-      'Tab <b>KA jalan / batal</b>: nomor, nama KA, relasi, tanggal, dan status (jalan / batal) dari Laporan KA Berjalan & Batal; tanggal sesudah tanggal cetak berstatus program. GAPEKA 2026 (berlaku 1 Des 2026) belum punya laporan.',
-      'Grafik perjalanan koridor batubara Sumsel (TMB–Tarahan, TMB–Kertapati, Sukacinta–Kertapati, Lubuk Linggau–Muara Enim) memuat KA batubara dan KA penumpang dari GAPEKA yang dipilih di switch kanan atas.',
-      '<b>Seret</b> garis KA untuk menggeser slotnya; <b>Shift + seret</b> di titik stasiun untuk menahan KA di stasiun itu; atau isi formulir "Tambah perubahan" (tahan / geser / batal).',
-      'Mesin menghitung rambatan lewat waktu tempuh petak, headway jalur ganda, persilangan jalur tunggal, siklus rangkaian (WTT program terpendek di terminal), nomor KA bersambung di batas Divre, dan dinasan awak (GAPEKA 2025).',
-      'Skenario tersimpan di tautan (tombol Tautan) — tidak ada yang ditulis ke basis data. Semua hasil berlabel simulasi.',
-      '<b>Antrean terminal</b> (bawaan aktif): KA yang tiba saat semua jalur terminal terisi menunggu di sinyal masuk. <b>KLB</b>: salinan KA pola yang digeser; <b>Cari slot kosong</b> memberi jam berangkat tanpa benturan petak. <b>Simpan sebagai A</b> membandingkan dua skenario berdampingan.',
-      '<b>Realisasi</b>: jejak Rolink (REAL_JEJAK) satu tanggal digambar putus-putus hijau, dan model diuji: simpangan pertama tiap KA dimasukkan, lalu waktu simulasi dibandingkan dengan jam realisasi di stasiun berikutnya.'
+    { id: 'ws-kelambatan', h: 'Kelambatan Daop/Divre & daerah prioritas', b: [
+      'Tabel peringkat 13 wilayah per bulan (Januari s.d. bulan terpilih) dan kumulatif, dengan saklar <b>Frekuensi</b> ⇄ <b>Menit</b>. Peringkat seri = nilai sama mendapat peringkat sama — sama dengan laporan PPT.',
+      '<b>Daerah prioritas #1–#3</b> = gabungan 3 kelambatan terbesar, 3 frekuensi terbanyak, dan gangguan yang naik ≥ 2× dari bulan lalu (≥ 5% kelambatan KAI), diambil tiga teratas. Profilnya sama dengan slide Profil Daerah Prioritas di PPT.'
     ] },
     { id: 'ws-bb-capaian', h: 'Batubara — Capaian & Siklus', b: [
       'Pengganti aplikasi WTT lama, disusun sebagai alur: Hari ini → Capaian → Penyebab → Skenario. Data disinkronkan otomatis dari DB Batubara (hanya baca) tiap 15 menit bila berubah.',

@@ -2,7 +2,6 @@
      Mesin: KAIS (Js.Sarana). Sumber: SAP, Buku Dukungan Sarana GAPEKA 2025, RHI lokomotif, Gangguan_Induk. KRL/KRD belum dihitung. -->
 <template x-if="$store.app.route === 'sarana' && $store.app.R">
   <section class="view" x-data="vSarana">
-    <?!= include('Part.Jawaban'); ?>
     <template x-if="!$store.app.refReady"><div class="card"><div class="card-b"><div class="skel" style="height:320px"></div><p class="note">Memuat Referensi Sarana, Buku Dukungan Sarana, dan RHI…</p></div></div></template>
     <template x-if="$store.app.refReady && S">
       <div>

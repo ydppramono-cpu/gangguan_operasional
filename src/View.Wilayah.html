@@ -1,7 +1,6 @@
 <!-- View.Wilayah — lokasi paling sering & paling lama per Daop/Divre, komposisi kelas, peringkat lintas. -->
 <template x-if="$store.app.route === 'wilayah' && $store.app.R">
   <section class="view" x-data="vWilayah">
-    <?!= include('Part.Jawaban'); ?>
     <div class="tabs" role="tablist" aria-label="Wilayah & koridor">
       <button role="tab" :aria-selected="$store.app.vtab.wilayah === 'peringkat'" @click="$store.app.vtab.wilayah = 'peringkat'">Peringkat wilayah & koridor</button>
       <button role="tab" :aria-selected="$store.app.vtab.wilayah === 'prasarana'" @click="$store.app.vtab.wilayah = 'prasarana'">Kondisi prasarana · THI × WKP × gangguan</button>

@@ -1,7 +1,6 @@
 <!-- View.Profil — profil entitas hasil pencarian: stasiun, petak, wilayah (Daop/Divre), lintas, KA, JPL, sarana. -->
 <template x-if="$store.app.route === 'profil' && $store.app.R">
   <section class="view" x-data="vProfil">
-    <div x-data="{ J: null }"><?!= include('Part.Tangga'); ?></div>
     <template x-if="!$store.app.refReady"><div class="card"><div class="card-b"><div class="skel" style="height:260px"></div><p class="note">Data referensi sedang dimuat…</p></div></div></template>
     <template x-if="$store.app.refReady && !M.ok"><div class="card"><div class="card-b"><h2 style="margin-top:0">Tidak ditemukan</h2><p x-text="M.msg"></p><button class="btn" @click="$store.app.go('cari', {})">Cari lagi</button></div></div></template>
     <template x-if="$store.app.refReady && M.ok">

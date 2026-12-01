@@ -148,6 +148,14 @@ window.KAIReport = (function () {
     function isLoco(r) { return r.kelas === 'sarana' && (/lok/i.test(r.jenis || '') || /lokomotif|\blok\b/i.test((r.sub || '') + ' ' + (r.judul || '')) || (r.sarana || []).some(function (n) { return /^(CC|BB)\d/.test(n); })); }
 
     /* ======================= SAMPUL & DAFTAR ISI ======================= */
+    /* v3.30 mode web "kelambatan": hanya slide peringkat (frekuensi & menit) + profil daerah prioritas #1–#3 — model yang SAMA
+       dengan PPT, dirender sebagai HTML oleh View.Kelambatan / View.Prioritas (paritas angka & teks dijamin satu sumber). */
+    if (O.only === 'kelambatan') {
+      L = KAIA.sel(recs, R.P); K = { n: L.length, menit: sumM(L) };
+      rankTableSlide('n', true); rankTableSlide('menit', false);
+      var sorW = sorotanOf().slice(0, 3); sorW.forEach(function (o, i) { sorotanSlide(o, i); });
+      return { slides: S, sources: SRC.list, mode: 'kai', prioritas: sorW, title: 'Kelambatan Daop/Divre · ' + R.P.base };
+    }
     var chip = mode === 'wilayah' ? regionLong(regions[0]) + ' · ' + monYY(R.ym) : R.P.base + (regions.length ? ' · ' + (regions.length > 3 ? regions.length + ' wilayah' : regions.join(', ')) : '');
     S.push({ kind: 'cover', chip: chip, items: [], cites: [] });
     var TOC = { kind: 'toc', sub: 'Laporan Gangguan Operasional · ' + (mode === 'wilayah' ? regionLong(regions[0]) : R.P.base + (R.scopeLabel ? ' · ' + R.scopeLabel : '')), entries: [], items: [], cites: [] };
