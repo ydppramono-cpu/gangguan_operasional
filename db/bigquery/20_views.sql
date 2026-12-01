@@ -158,7 +158,7 @@ SELECT
 FROM `${PROJECT}.kai_raw.thi`
 WHERE COALESCE(NULLIF(TRIM(wilayah),""), NULLIF(TRIM(periode),""), NULLIF(TRIM(bulan),"")) IS NOT NULL;
 
-CREATE OR REPLACE VIEW `${PROJECT}.kai.rhi` OPTIONS(description="Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app)") AS
+CREATE OR REPLACE VIEW `${PROJECT}.kai.rhi` OPTIONS(description="Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; sejak 1 Des 2026 di berkas RHI Lokomotif Harian per tahun; kolom W:AC ekspor format baru tidak dipakai)") AS
 SELECT
   NULLIF(TRIM(jenis_sarana), "") AS jenis_sarana,
   `${PROJECT}.kai.tgl`(tgl_data) AS tgl_data, tgl_data AS tgl_data_teks,

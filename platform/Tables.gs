@@ -452,7 +452,7 @@ var PLATFORM_TABLES = [
  },
  {
   "name": "thi",
-  "ss": "1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM",
+  "ss": "1adpNoohn_uWhy6qYGH8FCcX0ejXUMFwkmpHtGxjICXQ",
   "sheet": "THI",
   "range": "THI!A:AY",
   "skip": 1,
@@ -717,11 +717,11 @@ var PLATFORM_TABLES = [
  },
  {
   "name": "rhi",
-  "ss": "1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM",
+  "ss": "1ii7JyhemffAclQHCze8P6K56J64ylyfvYjy102Jd2t8",
   "sheet": "RHI",
   "range": "RHI!A:V",
   "skip": 1,
-  "desc": "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app)",
+  "desc": "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; sejak 1 Des 2026 di berkas RHI Lokomotif Harian per tahun; kolom W:AC ekspor format baru tidak dipakai)",
   "cols": [
    [
     "jenis_sarana",
@@ -837,7 +837,7 @@ var PLATFORM_TABLES = [
  },
  {
   "name": "wkp",
-  "ss": "1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM",
+  "ss": "1OEUCvcPYobtJsCQ2Ow5IELuOH6haUjoMQOwNuMC1IeA",
   "sheet": "WKP",
   "range": "WKP!A:AB",
   "skip": 1,

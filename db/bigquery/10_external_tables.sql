@@ -100,7 +100,7 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.freight` (
   tarif_rata_rata_rp_ton STRING OPTIONS(description="Tarif Rata-rata (Rp/Ton)")
 ) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "Freight!A:I", skip_leading_rows = 1, description = "Pendapatan & volume barang per Nama KA/komoditas per bulan");
 
--- thi: Track Health Index per wilayah/resor/petak per bulan (DB!THI)
+-- thi: Track Health Index per wilayah/resor/petak per bulan (THI!THI)
 CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.thi` (
   wilayah STRING OPTIONS(description="Wilayah"),
   periode STRING OPTIONS(description="Periode"),
@@ -153,9 +153,9 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.thi` (
   dasar_pemetaan STRING OPTIONS(description="Dasar pemetaan"),
   halaman_peta_wilayah_1_pdf STRING OPTIONS(description="Halaman PETA WILAYAH(1).pdf"),
   pembagi_indeks_sumber STRING OPTIONS(description="Pembagi indeks sumber")
-) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "THI!A:AY", skip_leading_rows = 1, description = "Track Health Index per wilayah/resor/petak per bulan");
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1adpNoohn_uWhy6qYGH8FCcX0ejXUMFwkmpHtGxjICXQ"], sheet_range = "THI!A:AY", skip_leading_rows = 1, description = "Track Health Index per wilayah/resor/petak per bulan");
 
--- rhi: Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app) (DB!RHI)
+-- rhi: Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; sejak 1 Des 2026 di berkas RHI Lokomotif Harian per tahun; kolom W:AC ekspor format baru tidak dipakai) (RHILOK26!RHI)
 CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.rhi` (
   jenis_sarana STRING OPTIONS(description="jenis_sarana"),
   tgl_data STRING OPTIONS(description="tgl_data"),
@@ -179,9 +179,9 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.rhi` (
   kategori_gold STRING OPTIONS(description="kategori_gold"),
   is_rhi_lengkap STRING OPTIONS(description="is_rhi_lengkap"),
   versi_formula STRING OPTIONS(description="versi_formula")
-) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "RHI!A:V", skip_leading_rows = 1, description = "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app)");
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1ii7JyhemffAclQHCze8P6K56J64ylyfvYjy102Jd2t8"], sheet_range = "RHI!A:V", skip_leading_rows = 1, description = "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; sejak 1 Des 2026 di berkas RHI Lokomotif Harian per tahun; kolom W:AC ekspor format baru tidak dipakai)");
 
--- wkp: Window time / WKP (program & realisasi) per wilayah (DB!WKP)
+-- wkp: Window time / WKP (program & realisasi) per wilayah (WKP!WKP)
 CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.wkp` (
   nomor_sumber STRING OPTIONS(description="Nomor sumber"),
   tanggal STRING OPTIONS(description="Tanggal"),
@@ -211,7 +211,7 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.wkp` (
   wilayah_terkoreksi STRING OPTIONS(description="Wilayah terkoreksi"),
   kode_aturan STRING OPTIONS(description="Kode aturan"),
   kode_aturan_penelusuran STRING OPTIONS(description="Kode aturan penelusuran")
-) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "WKP!A:AB", skip_leading_rows = 1, description = "Window time / WKP (program & realisasi) per wilayah");
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1OEUCvcPYobtJsCQ2Ow5IELuOH6haUjoMQOwNuMC1IeA"], sheet_range = "WKP!A:AB", skip_leading_rows = 1, description = "Window time / WKP (program & realisasi) per wilayah");
 
 -- gapeka25_list_ka: LIST KA GAPEKA 2025 (perjalanan, relasi, jadwal ringkas, susunan) (GAPEKA25!LIST KA)
 CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.gapeka25_list_ka` (

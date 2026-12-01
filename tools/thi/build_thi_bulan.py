@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/thi/build_thi_bulan.py — tambahan THI satu bulan (ekspor "THI_all_resor_<ym>.csv", tingkat Petak) untuk tab THI basis data utama.
+tools/thi/build_thi_bulan.py — tambahan THI satu bulan (ekspor "THI_all_resor_<ym>.csv", tingkat Petak) untuk spreadsheet "KAI | THI Jalan Rel" (02_DB/02_Kondisi_Prasarana; lihat registri Dataset kunci thi).
 
 Masukan : CSV ekspor (kolom: resor, Periode, Bulan, Tingkat, Unit, Healthy Index … Catatan) + CSV peta bulan sebelumnya
           (Wilayah, kunci_resor, kunci_unit, lalu 8 kolom pemetaan tab THI: Kode UPT JR … Pembagi indeks sumber; diekspor dari tab THI).

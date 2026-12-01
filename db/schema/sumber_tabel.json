@@ -27,6 +27,18 @@
   "SAR": {
    "id": "115j4MRjEKeUkKULyGGhF2pQ4l_OSGhnyBYmZE-pqSc0",
    "nama": "KAI | Referensi Sarana Gangguan 2025–2026"
+  },
+  "THI": {
+   "id": "1adpNoohn_uWhy6qYGH8FCcX0ejXUMFwkmpHtGxjICXQ",
+   "nama": "KAI | THI Jalan Rel (petak, resor, scope) — 02_DB/02_Kondisi_Prasarana"
+  },
+  "WKP": {
+   "id": "1OEUCvcPYobtJsCQ2Ow5IELuOH6haUjoMQOwNuMC1IeA",
+   "nama": "KAI | WKP Window Time (REKAP WINDOW TIME) — 02_DB/02_Kondisi_Prasarana"
+  },
+  "RHILOK26": {
+   "id": "1ii7JyhemffAclQHCze8P6K56J64ylyfvYjy102Jd2t8",
+   "nama": "KAI | RHI Lokomotif Harian 2026 — 02_DB/03_Kondisi_Sarana_RHI"
   }
  },
  "tables": [
@@ -184,7 +196,7 @@
   },
   {
    "name": "thi",
-   "ss": "DB",
+   "ss": "THI",
    "sheet": "THI",
    "skip": 1,
    "desc": "Track Health Index per wilayah/resor/petak per bulan",
@@ -255,10 +267,10 @@
   },
   {
    "name": "rhi",
-   "ss": "DB",
+   "ss": "RHILOK26",
    "sheet": "RHI",
    "skip": 1,
-   "desc": "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app)",
+   "desc": "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; sejak 1 Des 2026 di berkas RHI Lokomotif Harian per tahun; kolom W:AC ekspor format baru tidak dipakai)",
    "headers": [
     "jenis_sarana",
     "tgl_data",
@@ -303,7 +315,7 @@
   },
   {
    "name": "wkp",
-   "ss": "DB",
+   "ss": "WKP",
    "sheet": "WKP",
    "skip": 1,
    "desc": "Window time / WKP (program & realisasi) per wilayah",

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-tools/rhi/build_rhi_bulan.py — tambahan RHI satu bulan (format ekspor baru, mulai November 2026) untuk spreadsheet yang sudah ada.
+tools/rhi/build_rhi_bulan.py — tambahan RHI satu bulan (format ekspor baru, mulai November 2026) untuk berkas per domain di 02_DB/03_Kondisi_Sarana_RHI:
+  lokomotif → "KAI | RHI Lokomotif Harian <tahun>" (registri rhi_lok); kereta & gerbong → "KAI | RHI Kereta & Gerbong Ringkas <tahun>"
+  (registri rhi_kg, tab STG_KB/STG_GB/STG_DEPO saja). Sejak 1 Des 2026 kereta harian per unit TIDAK lagi ke Sheets (batas 10 juta sel) → arsip csv.gz.
 
 Format ekspor baru (22 kolom, per jenis satu berkas, TANPA jenis_sarana/dipo/daop/versi_formula/is_rhi_lengkap/kategori_gold/real_condition_index):
   nomor_sarana, tipe_sarana, tgl_data, perawatan_jangkar, tgl_jangkar, reliability_index, maintainability_index, availability_index, rams_index,

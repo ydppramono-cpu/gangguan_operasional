@@ -1,6 +1,6 @@
 /**
  * 29_RhiSarana.gs — RHI kereta & gerbong dari spreadsheet "KAI | RHI Sarana" (keputusan pemilik 25 Nov 2026).
- * ID spreadsheet di Script Properties RHI_DB_ID (bukan di kode). Hanya dibaca.
+ * Sumber: registri (34_Registri.gs, kunci rhi_kg: "KAI | RHI Kereta & Gerbong Ringkas <tahun>") → cadangan Script Property RHI_DB_ID. Hanya dibaca.
  * Sumber tab (dibangkitkan tools/rhi/build_rhi.py): RHI_Kereta_Bulanan, RHI_Gerbong_Bulanan — satu baris = satu unit satu bulan,
  * status_harian = satu huruf per tanggal (H/M/D/P/C/-). Kereta harian lengkap (tab RHI_Kereta) tidak dibaca web app (berat; untuk tim/DBeaver).
  * Lokomotif tetap dari tab RHI basis data utama (15_Kondisi.gs).
@@ -39,18 +39,24 @@ var RhiS = (function () {
   }
 
   function sync(force) {
-    var id = cfg_('RHI_DB_ID');
-    if (!id) return { ok: true, changed: false, message: 'RHI_DB_ID belum diisi; RHI kereta & gerbong belum tampil.' };
-    var upd = DriveApp.getFileById(id).getLastUpdated().getTime(), old = pointer();
-    if (!force && old && old.sourceUpdatedMs >= upd) return { ok: true, changed: false };
-    var ss = SpreadsheetApp.openById(id), rows = [], counts = {};
-    TABS.forEach(function (t) { var sh = ss.getSheetByName(t), v = sh ? sh.getDataRange().getValues() : []; var r = rowsOf(v); counts[t] = r.length; rows = rows.concat(r); });
+    // Sumber: registri (kunci rhi_kg, partisi per tahun) → bila belum ada, Script Property RHI_DB_ID (lokasi lama).
+    var src = Registri.sources('rhi_kg');
+    if (!src) { var id = cfg_('RHI_DB_ID'); if (id) src = [{ id: id, tabs: TABS, tahun: '' }]; }
+    if (!src) return { ok: true, changed: false, message: 'Registri rhi_kg dan RHI_DB_ID belum diisi; RHI kereta & gerbong belum tampil.' };
+    var upd = 0; src.forEach(function (s) { upd = Math.max(upd, DriveApp.getFileById(s.id).getLastUpdated().getTime()); });
+    var old = pointer();
+    if (!force && old && old.sourceUpdatedMs >= upd && old.src === src.map(function (s) { return s.id; }).join(',')) return { ok: true, changed: false };
+    var rows = [], counts = {}, names = [];
+    src.forEach(function (s) {
+      var ss = SpreadsheetApp.openById(s.id); names.push(ss.getName());
+      TABS.forEach(function (t) { var sh = ss.getSheetByName(t), v = sh ? sh.getDataRange().getValues() : []; var r = rowsOf(v); counts[t] = (counts[t] || 0) + r.length; rows = rows.concat(r); });
+    });
     if (old && old.n && rows.length < old.n * 0.8) throw new Error('Baris RHI kereta/gerbong turun dari ' + old.n + ' ke ' + rows.length + '; snapshot lama dipertahankan.');
     var version = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss');
     var b64 = Store.gzB64({ v: version, cols: COLS, rows: rows });
     var file = Store.writeBlob('rhikg-' + version + '.b64', b64); Store.cachePut('rhikg:' + version, b64);
     var p = { schema: SCHEMA, version: version, built: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), sourceUpdatedMs: upd,
-      sourceUpdated: Utilities.formatDate(new Date(upd), TZ, 'yyyy-MM-dd HH:mm'), file: file, n: rows.length, counts: counts, db: ss.getName() };
+      sourceUpdated: Utilities.formatDate(new Date(upd), TZ, 'yyyy-MM-dd HH:mm'), file: file, n: rows.length, counts: counts, db: names.join(' + '), src: src.map(function (s) { return s.id; }).join(',') };
     props().setProperty('RHI_POINTER', JSON.stringify(p));
     if (old && old.file) { try { DriveApp.getFileById(old.file).setTrashed(true); } catch (e) { /* abaikan */ } }
     return { ok: true, changed: true, version: version, counts: counts };

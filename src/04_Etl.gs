@@ -81,6 +81,8 @@ function sourceUpdatedAt_() {
   var t = DriveApp.getFileById(cfg_('SOURCE_SPREADSHEET_ID')).getLastUpdated().getTime();
   var x = cfg_('EXTRA_SPREADSHEET_ID');
   if (x) { try { t = Math.max(t, DriveApp.getFileById(x).getLastUpdated().getTime()); } catch (e) { } }
+  // THI/WKP/RHI lokomotif di spreadsheet per domain (registri): perubahannya juga memicu sinkron.
+  t = Math.max(t, Registri.updatedMs(['thi', 'wkp', 'rhi_lok']));
   return t;
 }
 

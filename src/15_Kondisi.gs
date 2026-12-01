@@ -1,5 +1,6 @@
 /**
- * 15_Kondisi.gs — kondisi prasarana & sarana dari tab THI, RHI, WKP (spreadsheet sumber yang sama dengan Gangguan_Induk).
+ * 15_Kondisi.gs — kondisi prasarana & sarana THI, RHI lokomotif, WKP: spreadsheet per domain di registri (34_Registri.gs),
+ * cadangan = tab lama di basis data utama.
  * Fungsi murni (bisa diuji di luar GAS). Hasil dikirim ke browser sebagai ref.kondisi:
  *   thi  [wilayah, ym, tingkat ('Resor'|'Scope'), resorId, unit, HI, gradeHI, CI, gradeCI, material, konstruksi, geometri,
  *         rel, pelat, penambat, wesel, balas, bantalan, badan, drainase, lingkungan, MI, gradeMI, inspeksi, ppj, mir, wmr,
@@ -16,15 +17,20 @@ var KONDISI_SHEETS = { thi: 'THI', rhi: 'RHI', wkp: 'WKP' };
 var KONDISI_SKIP = { list_maintenance_realisasi: 1, list_maintenance_seharusnya: 1 };   // kolom teks panjang di ujung kanan (RHI format baru, Nov 2026) yang tidak dibaca
 var WKP_MONTHS = 13; // bulan WKP yang dikirim ke browser (bulan laporan + 12 bulan sebelumnya)
 
+var KONDISI_REG = { thi: 'thi', rhi: 'rhi_lok', wkp: 'wkp' };   // kunci registri (34_Registri.gs) per tabel kondisi
+
+/** Baca THI/RHI/WKP: dari spreadsheet per domain di registri (partisi digabung); bila belum ada → tab lama basis data utama. */
 function readKondisi_() {
-  var ss = SpreadsheetApp.openById(cfg_('SOURCE_SPREADSHEET_ID')), out = {};
+  var out = {}, main = null;
   Object.keys(KONDISI_SHEETS).forEach(function (k) {
-    var sh = ss.getSheetByName(KONDISI_SHEETS[k]);
-    if (!sh) { out[k] = []; return; }
-    // RHI: sejak Nov 2026 tab punya kolom teks panjang daftar perawatan di ujung kanan yang tidak dipakai web app → tidak dibaca.
-    var w = sh.getLastColumn(), h = w ? sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }) : [], cut = w;
-    while (cut > 0 && KONDISI_SKIP[h[cut - 1]]) cut--;
-    out[k] = cut < w && cut > 0 ? sh.getRange(1, 1, sh.getLastRow(), cut).getValues() : sh.getDataRange().getValues();
+    var src = Registri.sources(KONDISI_REG[k]);
+    if (src) {
+      out[k] = gabungPartisi_(src.map(function (s) { return readTabTrim_(SpreadsheetApp.openById(s.id), s.tabs[0]); }));
+      if (out[k].length) return;
+      console.warn('Registri ' + k + ' kosong; kembali ke tab basis data utama.');
+    }
+    main = main || SpreadsheetApp.openById(cfg_('SOURCE_SPREADSHEET_ID'));
+    out[k] = readTabTrim_(main, KONDISI_SHEETS[k]) || [];
   });
   return out;
 }

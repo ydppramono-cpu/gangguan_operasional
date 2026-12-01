@@ -93,9 +93,9 @@ function bandingKondisi_(a, b) {
 
 /** Judul kolom sheet asli vs skema (sumber_tabel.json). Kolom skema yang tidak ada di sheet membuat hasil berbeda. */
 function bqCekJudul_() {
-  var ss = SpreadsheetApp.openById(cfg_('SOURCE_SPREADSHEET_ID'));
+  var raw = readKondisi_();
   return Object.keys(KONDISI_SHEETS).map(function (k) {
-    var sh = ss.getSheetByName(KONDISI_SHEETS[k]), h = sh ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
+    var h = (raw[k] && raw[k][0] || []).map(String);
     var sk = BQ_KOLOM[k].map(function (c) { return c[1]; });
     return { tabel: k, hilang: sk.filter(function (x) { return h.indexOf(x) < 0; }), tambahan: h.filter(function (x) { return x && sk.indexOf(x) < 0; }) };
   });

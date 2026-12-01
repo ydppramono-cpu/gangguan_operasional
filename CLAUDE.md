@@ -56,10 +56,14 @@ Menu **Kelambatan** (`View.Kelambatan`, ruang kerja `ws-kelambatan`): saklar fre
 KA jalan/batal pindah ke Telusuri (`View.JalanBatal`, saklar area sendiri). Batubara Capaian: 4 KPI inti (siklus rangkaian, WTT muat, WTT bongkar, OTP berangkat) + "Lihat semua KPI" (tanpa karosel). Tabel "Tahap mana…" lebar kolom seragam (`.bb-heat`).
 
 ## Pembaruan data bulanan (mulai data November 2026, 1 Des 2026)
-Alat (keluaran di luar repo, unggah ke Drive → salin tab ke spreadsheet tujuan → copyPaste → hapus tab staging; cadangkan dulu ke `02_DB_Database/Cadangan…`):
+Alat (keluaran di luar repo, unggah ke Drive → salin tab ke spreadsheet tujuan per domain (lihat registri tab Dataset) → copyPaste → hapus tab staging; cadangkan dulu ke `02_DB_Database/99_Cadangan`):
 - THI `THI_all_resor_<ym>.csv` (hanya tingkat Petak) → `tools/thi/build_thi_bulan.py` (peta Wilayah/UPT/ID petak disalin dari bulan sebelumnya, cocok wajib 100%; Pembagi indeks = 1). Tingkat Resor/Scope TIDAK dihitung dari petak (nilai resor resmi ≠ rata-rata petak) → tampilan THI per resor tetap bulan terakhir yang tersedia.
 - RHI format ekspor baru (tanpa jenis/dipo/daop/versi_formula) → `tools/rhi/build_rhi_bulan.py` (dipo/daop dari tanggal terakhir unit di berkas sebelumnya, tercatat di tab Keterangan; lokomotif ke tab RHI + 7 kolom baru W:AC; kereta harian + bulanan + depo ke `rhi_sarana`). Server tidak membaca kolom `list_maintenance_*` (`KONDISI_SKIP`).
 - WKP dari `REKAP WINDOW TIME .xlsx` (TEMPAT INPUT) → `tools/wkp/build_wkp_update.py` (baris sumber baru ditambahkan, baris yang isinya berubah ditimpa A:T; U:AB tidak disentuh).
+
+## v3.31 — basis data per domain + registri (keputusan pemilik 1 Des 2026)
+Satu dataset = satu rumah. `02_DB_Database/`: 01_Gangguan (DB utama: Gangguan_Induk, Hambatan_Jasum, Passenger, Freight) · 02_Kondisi_Prasarana (`KAI | THI Jalan Rel`, `KAI | WKP Window Time`) · 03_Kondisi_Sarana_RHI (`KAI | RHI Lokomotif Harian <tahun>`, `KAI | RHI Kereta & Gerbong Ringkas <tahun>`, arsip csv.gz; kereta/gerbong harian per unit hanya csv.gz) · 04_Referensi_GAPEKA_Master · 05_Batubara · 06_Diagnostik_Log · 99_Cadangan.
+Registri `KAI | Registri Data & Katalog Aset Web App` (00_ADMIN, Script Property `REGISTRY_DB_ID`): tab Dataset (kunci tertutup thi/wkp/rhi_lok/rhi_kg, partisi per tahun digabung `gabungPartisi_`), Katalog (semua aset + folder tujuan), Folder, Panduan. `34_Registri.gs` (`Registri`, `readTabTrim_`) → `readKondisi_`, `RhiS.sync`, `sourceUpdatedAt_`; registri kosong/rusak → lokasi lama. `35_RapikanDrive.gs` (editor): `rapikanDriveUjiKering/Jalankan`, `bersihkanSnapshotV2`, `hapusTabLamaKondisi`, `cekRegistri`. Uji `npm run test:registri`. Konektor Claude hanya bisa memindah berkas buatannya → perapian lewat fungsi pemilik.
 
 ## Lima kunci penghubung data
 kode stasiun · petak `A-B` · nomor KA · nomor sarana (dinormalkan tanpa spasi) · kode UPT Resor JR (`4.22`). Master stasiun gabungan: `db/csv/master_stasiun.csv`.

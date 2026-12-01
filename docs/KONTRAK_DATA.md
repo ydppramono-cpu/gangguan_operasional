@@ -133,3 +133,16 @@ Kode spreadsheet: `DB` = KAI | Basis Data Gangguan dan Hambatan 2025–2026, `GA
 | Web app | `29_RhiSarana.gs`: `RhiS.sync` (tiap putaran ETL bila berubah; baris turun > 20% ditolak; bulan ganda ditolak) → `apiRhiSarana()` dimuat browser saat perlu (`Js.RhiKG`). `syncRhiSaranaNow()` editor. |
 | Status | HEALTHY ≥ 85 · MONITOR 70–85 · DECLINING 55–70 · POOR < 55 · CRITICAL (teramati 39,4; ambang bawah tidak tertulis di sumber). "Di bawah 70" = Declining + Poor + Critical. |
 | BigQuery | Skema `rhi` di `db/schema/sumber_tabel.json` diperbarui ke 22 kolom (`tools/gen_schema.py`); agregat `rhi_bulanan`/`rhi_status_terakhir` memakai `healthy_index` dan menghitung Poor/Critical. |
+
+## Lokasi dataset sejak v3.31 (1 Des 2026)
+Satu dataset = satu rumah; lokasi resmi dicatat di registri `KAI | Registri Data & Katalog Aset Web App` (00_ADMIN, Script Property `REGISTRY_DB_ID`, tab Dataset).
+
+| Kunci registri | Berkas | Tab | Partisi | Pembaca |
+|---|---|---|---|---|
+| thi | KAI \| THI Jalan Rel (02_Kondisi_Prasarana) | THI | satu berkas (±0,25 juta sel/bulan) | 15_Kondisi.gs |
+| wkp | KAI \| WKP Window Time (02_Kondisi_Prasarana) | WKP | satu berkas | 15_Kondisi.gs |
+| rhi_lok | KAI \| RHI Lokomotif Harian <tahun> (03_Kondisi_Sarana_RHI) | RHI | per tahun (±5,7 juta sel/tahun) | 15_Kondisi.gs |
+| rhi_kg | KAI \| RHI Kereta & Gerbong Ringkas <tahun> | RHI_Kereta_Bulanan; RHI_Gerbong_Bulanan; RHI_Harian_Depo | per tahun (±0,43 juta sel/bulan) | 29_RhiSarana.gs |
+
+Kereta & gerbong harian per unit (±1,5 juta dan ±6 juta sel/bulan) tidak disimpan di Sheets → arsip `rhi_<jenis>_<bulan>.csv.gz` di 03_Kondisi_Sarana_RHI; status & HI harian per unit tetap tersedia di kolom `status_harian`/`hi_harian` tab bulanan.
+Registri kosong atau rusak → web app membaca lokasi lama (tab THI/RHI/WKP basis data utama, `RHI_DB_ID`).

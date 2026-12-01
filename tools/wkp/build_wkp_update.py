@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/wkp/build_wkp_update.py — perbarui tab WKP basis data utama dari "REKAP WINDOW TIME .xlsx" (tab TEMPAT INPUT) terbaru.
+tools/wkp/build_wkp_update.py — perbarui tab WKP spreadsheet "KAI | WKP Window Time" (02_DB/02_Kondisi_Prasarana; registri kunci wkp) dari "REKAP WINDOW TIME .xlsx" (tab TEMPAT INPUT) terbaru.
 
 Tab WKP = salinan baris TEMPAT INPUT (baris sumber 4 …, baris yang seluruhnya kosong dilewati), kolom A:T, ditambah kolom
 penelusuran U:AB (Tanggal/Wilayah terverifikasi, terkoreksi, kode aturan) hasil penelusuran sebelumnya.
