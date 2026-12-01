@@ -155,7 +155,7 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.thi` (
   pembagi_indeks_sumber STRING OPTIONS(description="Pembagi indeks sumber")
 ) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "THI!A:AY", skip_leading_rows = 1, description = "Track Health Index per wilayah/resor/petak per bulan");
 
--- rhi: Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026) (DB!RHI)
+-- rhi: Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app) (DB!RHI)
 CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.rhi` (
   jenis_sarana STRING OPTIONS(description="jenis_sarana"),
   tgl_data STRING OPTIONS(description="tgl_data"),
@@ -179,7 +179,7 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.rhi` (
   kategori_gold STRING OPTIONS(description="kategori_gold"),
   is_rhi_lengkap STRING OPTIONS(description="is_rhi_lengkap"),
   versi_formula STRING OPTIONS(description="versi_formula")
-) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "RHI!A:V", skip_leading_rows = 1, description = "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026)");
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1HmlF2DL4KeHGVSO87aQAKu86dbfrnZohkCA7SsaL3OM"], sheet_range = "RHI!A:V", skip_leading_rows = 1, description = "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app)");
 
 -- wkp: Window time / WKP (program & realisasi) per wilayah (DB!WKP)
 CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.wkp` (

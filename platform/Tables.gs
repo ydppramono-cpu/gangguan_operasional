@@ -721,7 +721,7 @@ var PLATFORM_TABLES = [
   "sheet": "RHI",
   "range": "RHI!A:V",
   "skip": 1,
-  "desc": "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026)",
+  "desc": "Rolling stock Health Index lokomotif harian per sarana (ekspor 22 kolom, sejak 25 Nov 2026; mulai Nov 2026 tab punya 7 kolom tambahan W:AC dari ekspor format baru yang tidak dipakai web app)",
   "cols": [
    [
     "jenis_sarana",

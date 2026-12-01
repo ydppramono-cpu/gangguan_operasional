@@ -55,6 +55,12 @@ Dihapus: menu Pantau 24 jam (Js.Pantau/View.Pantau), menu Skenario (Js.Skenario,
 Menu **Kelambatan** (`View.Kelambatan`, ruang kerja `ws-kelambatan`): saklar frekuensi ↔ menit, tabel peringkat Daop/Divre per bulan + kumulatif + Δ peringkat, insight & rekomendasi — model = `KAIReport.build({opts:{only:'kelambatan'}})` (sama persis dengan slide PPT; `KAI.kelambatanModel` memo). Tombol #1–#3 → halaman tersembunyi `prioritas` (aturan `sorotanOf` PPT: 3 menit ∪ 3 frekuensi ∪ berulang; tab + tombol Kembali). Penyaji HTML slide: `window.KAIRW`.
 KA jalan/batal pindah ke Telusuri (`View.JalanBatal`, saklar area sendiri). Batubara Capaian: 4 KPI inti (siklus rangkaian, WTT muat, WTT bongkar, OTP berangkat) + "Lihat semua KPI" (tanpa karosel). Tabel "Tahap mana…" lebar kolom seragam (`.bb-heat`).
 
+## Pembaruan data bulanan (mulai data November 2026, 1 Des 2026)
+Alat (keluaran di luar repo, unggah ke Drive → salin tab ke spreadsheet tujuan → copyPaste → hapus tab staging; cadangkan dulu ke `02_DB_Database/Cadangan…`):
+- THI `THI_all_resor_<ym>.csv` (hanya tingkat Petak) → `tools/thi/build_thi_bulan.py` (peta Wilayah/UPT/ID petak disalin dari bulan sebelumnya, cocok wajib 100%; Pembagi indeks = 1). Tingkat Resor/Scope TIDAK dihitung dari petak (nilai resor resmi ≠ rata-rata petak) → tampilan THI per resor tetap bulan terakhir yang tersedia.
+- RHI format ekspor baru (tanpa jenis/dipo/daop/versi_formula) → `tools/rhi/build_rhi_bulan.py` (dipo/daop dari tanggal terakhir unit di berkas sebelumnya, tercatat di tab Keterangan; lokomotif ke tab RHI + 7 kolom baru W:AC; kereta harian + bulanan + depo ke `rhi_sarana`). Server tidak membaca kolom `list_maintenance_*` (`KONDISI_SKIP`).
+- WKP dari `REKAP WINDOW TIME .xlsx` (TEMPAT INPUT) → `tools/wkp/build_wkp_update.py` (baris sumber baru ditambahkan, baris yang isinya berubah ditimpa A:T; U:AB tidak disentuh).
+
 ## Lima kunci penghubung data
 kode stasiun · petak `A-B` · nomor KA · nomor sarana (dinormalkan tanpa spasi) · kode UPT Resor JR (`4.22`). Master stasiun gabungan: `db/csv/master_stasiun.csv`.
 

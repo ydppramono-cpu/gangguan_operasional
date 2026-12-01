@@ -13,13 +13,18 @@
  * terhadap ambang healthy_status; nilai mentah > 100 tidak pernah dipakai.
  */
 var KONDISI_SHEETS = { thi: 'THI', rhi: 'RHI', wkp: 'WKP' };
+var KONDISI_SKIP = { list_maintenance_realisasi: 1, list_maintenance_seharusnya: 1 };   // kolom teks panjang di ujung kanan (RHI format baru, Nov 2026) yang tidak dibaca
 var WKP_MONTHS = 13; // bulan WKP yang dikirim ke browser (bulan laporan + 12 bulan sebelumnya)
 
 function readKondisi_() {
   var ss = SpreadsheetApp.openById(cfg_('SOURCE_SPREADSHEET_ID')), out = {};
   Object.keys(KONDISI_SHEETS).forEach(function (k) {
     var sh = ss.getSheetByName(KONDISI_SHEETS[k]);
-    out[k] = sh ? sh.getDataRange().getValues() : [];
+    if (!sh) { out[k] = []; return; }
+    // RHI: sejak Nov 2026 tab punya kolom teks panjang daftar perawatan di ujung kanan yang tidak dipakai web app → tidak dibaca.
+    var w = sh.getLastColumn(), h = w ? sh.getRange(1, 1, 1, w).getValues()[0].map(function (x) { return String(x).trim(); }) : [], cut = w;
+    while (cut > 0 && KONDISI_SKIP[h[cut - 1]]) cut--;
+    out[k] = cut < w && cut > 0 ? sh.getRange(1, 1, sh.getLastRow(), cut).getValues() : sh.getDataRange().getValues();
   });
   return out;
 }
