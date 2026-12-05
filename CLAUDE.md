@@ -59,6 +59,7 @@ KA jalan/batal pindah ke Telusuri (`View.JalanBatal`, saklar area sendiri). Batu
 Alat (keluaran di luar repo, unggah ke Drive → salin tab ke spreadsheet tujuan per domain (lihat registri tab Dataset) → copyPaste → hapus tab staging; cadangkan dulu ke `02_DB_Database/99_Cadangan`):
 - THI `THI_all_resor_<ym>.csv` (hanya tingkat Petak) → `tools/thi/build_thi_bulan.py` (peta Wilayah/UPT/ID petak disalin dari bulan sebelumnya, cocok wajib 100%; Pembagi indeks = 1). Tingkat Resor/Scope TIDAK dihitung dari petak (nilai resor resmi ≠ rata-rata petak) → tampilan THI per resor tetap bulan terakhir yang tersedia.
 - RHI format ekspor baru (tanpa jenis/dipo/daop/versi_formula) → `tools/rhi/build_rhi_bulan.py` (dipo/daop dari tanggal terakhir unit di berkas sebelumnya, tercatat di tab Keterangan; lokomotif ke tab RHI + 7 kolom baru W:AC; kereta harian + bulanan + depo ke `rhi_sarana`). Server tidak membaca kolom `list_maintenance_*` (`KONDISI_SKIP`).
+- Passenger/Freight bulan penuh (tab ekspor `Passenger_<mm-yyyy>`/`Freight_<mm-yyyy>`) & BAM/BAB batubara (`freight_bam_bab_*.csv` → REAL_TERMINAL, no_bam baru saja, sejak bulan berjalan) & sumber Rolink/SIPOKA → `tools/impor/staging_bulanan.py` (pendapatan: baris bulan sama DIGANTI, tab ekspor mentah dihapus setelah masuk; cadangan dulu).
 - WKP dari `REKAP WINDOW TIME .xlsx` (TEMPAT INPUT) → `tools/wkp/build_wkp_update.py` (baris sumber baru ditambahkan, baris yang isinya berubah ditimpa A:T; U:AB tidak disentuh).
 
 ## v3.31 — basis data per domain + registri (keputusan pemilik 1 Des 2026)
