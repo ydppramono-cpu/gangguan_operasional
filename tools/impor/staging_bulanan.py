@@ -11,7 +11,7 @@ Subperintah:
       Baris bulan yang sama di tab lama DIGANTI (bukan ditambah) agar tidak ganda.
   bambab --csv A.csv [B.csv …] --tabel REAL_TERMINAL.json --out DIR
       Ekspor freight_bam_bab (no_bam unik). Baris yang no_bam-nya belum ada di REAL_TERMINAL → STG_BAMBAB (21 kolom REAL_TERMINAL):
-        id_bam=no_bam, id_bab=no_bab, relasi=stasiun_muat-stasiun_bongkar (kosong bila BAB belum ada), waktu "YYYY-MM-DD HH:MM",
+        id_bam=no_bam, id_bab=no_bab, relasi=stasiun_muat-stasiun_bongkar (BAB belum ada → relasi_peta: realisasi lama nomor KA sama / stasiun muat), waktu "YYYY-MM-DD HH:MM",
         muat/bongkar = selesai − mulai (menit, bila keduanya ada). datang/berangkat & pra/pasca (dari Rolink perjalanan) KOSONG.
   sumber --rolink R.csv --sipoka-sarana S.csv --out DIR
       stg_sumber_gangguan.xlsx: ROLINK_GANGGUAN, SIPOKA_GANGGUAN_SARANA (apa adanya, ditambah kunci & SHA-256 baris), KETERANGAN.
@@ -83,8 +83,28 @@ def mins(a, b):
     return int(round(d)) if d >= 0 else None
 
 
+def relasi_peta(tab):
+    """Relasi BAM tanpa BAB (v3.31.1): relasi terbanyak nomor KA yang sama di REAL_TERMINAL lama
+    (nomor berakhiran P → nomor dasar / dasar+F), lalu relasi terbanyak stasiun muat. Web app memakai relasi
+    untuk saringan; relasi kosong membuat halaman Batubara gagal tampil (8 Des 2026)."""
+    from collections import Counter, defaultdict
+    h = tab[0]; i = {c: h.index(c) for c in ('no_ka', 'relasi', 'stasiun_muat')}
+    byka, byst = defaultdict(Counter), defaultdict(Counter)
+    for r in tab[1:]:
+        if len(r) > i['relasi'] and r[i['relasi']]:
+            byka[str(r[i['no_ka']])][r[i['relasi']]] += 1; byst[r[i['stasiun_muat']]][r[i['relasi']]] += 1
+
+    def f(ka, sm):
+        for k in ([ka] + ([ka[:-1], ka[:-1] + 'F'] if ka.endswith('P') else [])):
+            if byka[k]:
+                v = byka[k].most_common(1)[0][0]
+                if v.startswith(sm): return v
+        return byst[sm].most_common(1)[0][0] if byst[sm] else ''
+    return f
+
+
 def bambab(a):
-    have = set(r[0] for r in vals(a.tabel)[1:] if r)
+    tab = vals(a.tabel); have = set(r[0] for r in tab[1:] if r); rel_of = relasi_peta(tab)
     rows, seen = [], set()
     for p in a.csv:
         for b in csv.DictReader(open(p, encoding='utf-8-sig')):
@@ -93,7 +113,7 @@ def bambab(a):
             seen.add(k)
             if k in have: continue
             sb = b['stasiun_bongkar'].strip()
-            rows.append([k, b['no_bab'].strip(), b['no_ka'].strip(), b['nama_ka'].strip(), (b['stasiun_muat'].strip() + '-' + sb) if sb else '',
+            rows.append([k, b['no_bab'].strip(), b['no_ka'].strip(), b['nama_ka'].strip(), (b['stasiun_muat'].strip() + '-' + sb) if sb else rel_of(b['no_ka'].strip(), b['stasiun_muat'].strip()),
                          b['stasiun_muat'].strip(), sb, '', hm(b['tgl_mulai_muat']), hm(b['tgl_selesai_muat']), '', '', hm(b['tgl_mulai_bongkar']),
                          hm(b['tgl_selesai_bongkar']), '', None, mins(b['tgl_mulai_muat'], b['tgl_selesai_muat']), None, None,
                          mins(b['tgl_mulai_bongkar'], b['tgl_selesai_bongkar']), None])

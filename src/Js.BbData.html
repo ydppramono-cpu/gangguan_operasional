@@ -215,7 +215,7 @@ window.BBK = (function () {
     if (!K.has('REAL_TERMINAL')) return null;
     return K.rows('REAL_TERMINAL').filter(function (r) {
       var d = r.mulai_muat || r.mulai_bongkar; if (!K.monthOk(d, f)) return false;
-      var rel = r.relasi.replace(/\d+$/, '');
+      var rel = String(r.relasi || '').replace(/\d+$/, '');   // BAM tanpa BAB pasangan: relasi bisa kosong
       if (f.sm && r.stasiun_muat !== f.sm) return false; if (f.sb && r.stasiun_bongkar !== f.sb) return false;
       if (!K.divOkSt(r.stasiun_muat, f) && !K.divOkSt(r.stasiun_bongkar, f)) return false;
       var k = K.ka('GAPEKA 2025', r.no_ka);
