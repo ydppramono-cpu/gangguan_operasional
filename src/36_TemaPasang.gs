@@ -33,6 +33,7 @@ function temaInject_(html) {
 
 /** Periksa dari editor (▶ Jalankan). Menyebut langkah yang gagal. */
 function cekTema() {
+  pemilik_();                                            // fungsi editor: tolak pemanggil anonim
   var ok = [], err = [];
   temaInfo_ = {};
   var p = temaBagian_();

@@ -26,7 +26,36 @@
     </div>
 
     <div class="card mt">
-      <div class="card-b kl-tbl-wrap"><div class="kl-tbl" x-html="tableHtml"></div></div>
+      <!-- v3.32: tabel peringkat interaktif + alur peringkat (angka = model PPT yang sama; data terstruktur di item tabel .data) -->
+      <div class="kl-tools">
+        <div class="seg" role="tablist" aria-label="Tampilan peringkat">
+          <button role="tab" :aria-selected="String(vw === 'tabel')" :aria-pressed="vw === 'tabel'" @click="vw = 'tabel'">Tabel</button>
+          <button role="tab" :aria-selected="String(vw === 'alur')" :aria-pressed="vw === 'alur'" @click="vw = 'alur'">Alur peringkat</button>
+        </div>
+        <div class="seg" role="group" aria-label="Isi sel" x-show="vw === 'tabel'">
+          <button :aria-pressed="mode === 'rn'" @click="mode = 'rn'">Peringkat dan nilai</button>
+          <button :aria-pressed="mode === 'v'" @click="mode = 'v'">Nilai saja</button>
+          <button :aria-pressed="mode === 'd'" @click="mode = 'd'">Perubahan dari bulan lalu</button>
+        </div>
+        <span class="kl-hint" x-text="vw === 'tabel' ? 'Klik judul kolom untuk mengurutkan; klik sel untuk melihat kejadiannya.' : 'Arahkan kursor ke garis untuk menyorot; klik garis untuk melihat kejadian bulan itu.'"></span>
+      </div>
+      <div class="card-b kl-tbl-wrap" x-show="vw === 'tabel'">
+        <div class="kl-tbl kl-int" x-html="tableHtml" @click="onTbl($event)" @keydown.enter.prevent="onTbl($event)" @mouseover="onHover($event)" @mouseleave="onHover(null)"></div>
+      </div>
+      <div class="card-b" x-show="vw === 'alur'"><div class="chart kl-bump" x-chart="bumpOpt()" @chart-click="onBump($event.detail)"></div></div>
+      <div class="kl-det" x-show="det" x-transition.opacity>
+        <div class="kl-det-h">
+          <b x-text="det ? det.title : ''"></b><span class="muted" x-text="det ? det.sub : ''"></span>
+          <span class="sp"></span>
+          <button class="btn sm" x-show="det && det.ids.length" @click="$store.app.go('telusuri', { ids: det.ids, label: det.title, period: 'all' })">Buka semua di Telusuri</button>
+          <button class="btn sm ghost" @click="sel = null" aria-label="Tutup rincian">Tutup</button>
+        </div>
+        <table class="kl-dt">
+          <thead><tr><th>Tanggal</th><th>Kejadian</th><th>Lokasi</th><th class="num">Menit</th></tr></thead>
+          <tbody><template x-for="r in (det ? det.rows : [])" :key="r.id"><tr class="click" tabindex="0" @click="$store.app.openEvent(r.id)" @keydown.enter="$store.app.openEvent(r.id)"><td x-text="KAI.fmt.date(r)"></td><td class="wrap" x-text="r.sub || r.judul || 'Tidak tercatat'"></td><td x-text="r.lokasi || r.petak || r.stasiun || '–'"></td><td class="num" x-text="KAI.fmt.n(r.menit)"></td></tr></template></tbody>
+        </table>
+        <p class="muted sm" x-show="det && det.more" x-text="det ? det.more : ''"></p>
+      </div>
       <div class="card-f" x-text="noteTxt"></div>
     </div>
 
@@ -120,7 +149,108 @@ document.addEventListener('alpine:init', function () {
       get M() { return KAI.kelambatanModel(); },
       get S() { var L = slides(this.M); return L[this.key === 'n' ? 0 : 1] || null; },
       get intro() { var S = this.S; if (!S) return ''; var t = S.items.filter(function (x) { return x.type === 'text'; })[0]; return t ? (typeof t.text === 'string' ? t.text : t.text.map(function (r) { return r.text; }).join('')) : ''; },
-      get tableHtml() { var S = this.S; return S ? KAIRW.table(S.items.filter(function (x) { return x.type === 'table'; })[0], (this.$store.app.f.wilayah || []).map(KAIRW.romW)) : ''; },
+      vw: 'tabel', mode: 'rn', srt: { c: 'cum', dir: 1 }, sel: null,
+      get T() { var S = this.S; return S ? S.items.filter(function (x) { return x.type === 'table'; })[0] : null; },
+      /** Tabel interaktif: urutan, isi sel (peringkat/nilai/perubahan), sorot silang, sel terpilih. Warna sel tetap dari model (lewat KAIRW.cell). */
+      get tableHtml() {
+        var T = this.T; if (!T) return ''; var D = T.data; if (!D) return KAIRW.table(T, (this.$store.app.f.wilayah || []).map(KAIRW.romW));
+        var self = this, key = D.key, isN = key === 'n', f = KAI.fmt, unit = isN ? ' kejadian' : ' menit', mode = this.mode, sel = this.sel;
+        var on = (this.$store.app.f.wilayah || []), head = T.rows[0], nm = D.yms.length;
+        var body = T.rows.slice(1).map(function (r, i) { return { r: r, d: D.rows[i] }; });
+        var c = this.srt.c, dir = this.srt.dir;
+        body.sort(function (a, b) {
+          var x, y;
+          if (c === 'w') { x = a.d.label; y = b.d.label; return dir * (x < y ? -1 : x > y ? 1 : 0); }
+          if (c === 'cum') { x = a.d.cum.rk; y = b.d.cum.rk; } else if (c === 'd') { x = -a.d.d; y = -b.d.d; } else { x = a.d.cells[c].rk; y = b.d.cells[c].rk; }
+          return dir * (x - y) || a.d.cum.rk - b.d.cum.rk;
+        });
+        function th(label, col, extra) {
+          var act = self.srt.c === col, as = act ? (self.srt.dir > 0 ? 'ascending' : 'descending') : 'none';
+          var t = typeof label === 'object' && label ? label.t : label;
+          return '<th aria-sort="' + as + '" data-j="' + col + '"><button type="button" class="kl-sort" data-sort="' + col + '" title="Urutkan menurut ' + KAI.esc(t) + '">' + KAI.esc(t) + '<i class="kl-ar">' + (act ? (self.srt.dir > 0 ? '▲' : '▼') : '') + '</i></button>' + (extra || '') + '</th>';
+        }
+        var h = '<table class="kl-t kl-ti"><thead><tr>' + th(head[0], 'w') + '<th class="kl-trend-h">Tren peringkat</th>' +
+          D.yms.map(function (ym, j) { return th(head[j + 1], j); }).join('') + th(head[nm + 1], 'cum') + th(head[nm + 2], 'd') + '</tr></thead><tbody>';
+        body.forEach(function (o) {
+          var r = o.r, d = o.d, w = d.w, rowOn = on.indexOf(w) >= 0 || on.map(KAIRW.romW).indexOf(d.label) >= 0;
+          var cls = [rowOn ? 'on' : '', sel && sel.w === w ? 'kl-rowsel' : ''].filter(Boolean).join(' ');
+          h += '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + KAIRW.cell(r[0]).replace('<td', '<td data-w="' + KAI.esc(w) + '" data-j="w" tabindex="0" title="Klik untuk menyorot ' + KAI.esc(d.label) + ' di alur peringkat"');
+          h += '<td class="kl-trend" aria-hidden="true">' + self.spark(d) + '</td>';
+          d.cells.forEach(function (x, j) {
+            var cc = r[j + 1], prev = j > 0 ? d.cells[j - 1] : null, v = x[key], dv = prev ? v - prev[key] : null;
+            if (mode === 'v') cc = Object.assign({}, cc, { runs: null, t: f.n(v) });
+            else if (mode === 'd') cc = Object.assign({}, cc, { runs: null, t: dv == null ? '–' : (dv > 0 ? '+' : dv < 0 ? '−' : '±') + f.n(Math.abs(dv)) });
+            var tot = D.tot[j][key], por = tot ? Math.round(v / tot * 100) : 0;
+            var tip = d.label + ' · ' + KAIA.MONTHS[+x.ym.slice(5, 7) - 1] + ' ' + x.ym.slice(0, 4) + '\nPeringkat ' + x.rk + ' dari ' + D.rows.length + ' (' + (isN ? 'frekuensi' : 'menit kelambatan') + ')\n' +
+              f.n(x.n) + ' kejadian · ' + f.n(x.menit) + ' menit · ' + por + '% dari total bulan ini' + (prev ? '\nDibanding bulan sebelumnya: ' + (dv > 0 ? '+' : dv < 0 ? '−' : '±') + f.n(Math.abs(dv)) + unit + ', peringkat ' + prev.rk + ' → ' + x.rk : '') + '\nKlik untuk melihat kejadiannya';
+            var tcls = sel && sel.w === w && sel.j === j ? 'kl-cellsel' : '';
+            h += KAIRW.cell(cc).replace('<td', '<td data-w="' + KAI.esc(w) + '" data-j="' + j + '" tabindex="0" role="button" title="' + KAI.esc(tip) + '"' + (tcls ? ' class="' + tcls + '"' : ''));
+          });
+          var cc2 = r[nm + 1]; if (mode !== 'rn') cc2 = Object.assign({}, cc2, { runs: null, t: f.n(d.cum[key]) });
+          h += KAIRW.cell(cc2).replace('<td', '<td data-w="' + KAI.esc(w) + '" data-j="cum" tabindex="0" role="button" title="' + KAI.esc(d.label + ' · kumulatif: peringkat ' + d.cum.rk + ', ' + f.n(d.cum.n) + ' kejadian · ' + f.n(d.cum.menit) + ' menit\nKlik untuk melihat kejadiannya') + '"' + (sel && sel.w === w && sel.j === 'cum' ? ' class="kl-cellsel"' : ''));
+          h += KAIRW.cell(r[nm + 2]);
+          h += '</tr>';
+        });
+        return h + '</tbody></table>';
+      },
+      /** Garis mini peringkat per bulan (1 = atas). */
+      spark: function (d) {
+        var n = d.cells.length, W = 72, H = 20, R = this.T.data.rows.length;
+        if (n < 2) return '';
+        var pts = d.cells.map(function (x, i) { return (i * (W - 4) / (n - 1) + 2).toFixed(1) + ',' + (2 + (x.rk - 1) * (H - 4) / Math.max(1, R - 1)).toFixed(1); });
+        var last = pts[pts.length - 1].split(',');
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><polyline points="' + pts.join(' ') + '" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="2.2" fill="currentColor"/></svg>';
+      },
+      /** Sorot silang baris + kolom langsung di DOM (tanpa render ulang tabel, agar klik tidak hilang). */
+      onHover: function (e) {
+        var root = this.$el.querySelector('.kl-ti'); if (!root) return;
+        var td = e && e.target.closest ? e.target.closest('td[data-w]') : null, j = td ? td.dataset.j : null, tr = td ? td.parentElement : null;
+        if (root._hv && root._hv.tr === tr && root._hv.j === j) return;
+        root.querySelectorAll('.kl-colhv').forEach(function (x) { x.classList.remove('kl-colhv'); });
+        root.querySelectorAll('tr.kl-rowhv').forEach(function (x) { x.classList.remove('kl-rowhv'); });
+        root._hv = { tr: tr, j: j }; if (!td) return;
+        tr.classList.add('kl-rowhv');
+        if (/^\d+$/.test(j) || j === 'cum') root.querySelectorAll('[data-j="' + j + '"]').forEach(function (x) { x.classList.add('kl-colhv'); });
+      },
+      onTbl: function (e) {
+        var b = e.target.closest && e.target.closest('[data-sort]');
+        if (b) { var c = b.dataset.sort; c = /^\d+$/.test(c) ? +c : c; this.srt = this.srt.c === c ? { c: c, dir: -this.srt.dir } : { c: c, dir: 1 }; return; }
+        var td = e.target.closest && e.target.closest('td[data-w]'); if (!td) return;
+        var j = td.dataset.j;
+        if (j === 'w') { this.sel = this.sel && this.sel.w === td.dataset.w && this.sel.j == null ? null : { w: td.dataset.w, j: null }; return; }
+        j = j === 'cum' ? 'cum' : +j; this.sel = this.sel && this.sel.w === td.dataset.w && this.sel.j === j ? null : { w: td.dataset.w, j: j };
+      },
+      /** Rincian kejadian untuk sel terpilih (wilayah × bulan, atau kumulatif) — data yang sama dengan model (filter kelas aktif). */
+      get det() {
+        var s = this.sel, T = this.T; if (!s || s.j == null || !T || !T.data) return null;
+        var D = T.data, app = this.$store.app, kelas = app.f.kelas || [], yms = s.j === 'cum' ? D.yms : [D.yms[s.j]];
+        var L = (KAI.data.all || []).filter(function (r) { return r.wilayah === s.w && yms.indexOf(r.ym) >= 0 && (!kelas.length || kelas.indexOf(r.kelas) >= 0); })
+          .sort(function (a, b) { return (b.menit || 0) - (a.menit || 0); });
+        var lab = KAIRW.romW(s.w) + ' · ' + (s.j === 'cum' ? 'kumulatif ' + KAI.fmt.mon(D.yms[0]) + '–' + KAI.fmt.mon(D.ym) : KAIA.MONTHS[+yms[0].slice(5, 7) - 1] + ' ' + yms[0].slice(0, 4));
+        return { title: lab, sub: KAI.fmt.n(L.length) + ' kejadian · ' + KAI.fmt.n(KAIA.sum(L, function (r) { return r.menit || 0; })) + ' menit · diurutkan dari menit terbesar',
+          rows: L.slice(0, 10), ids: L.map(function (r) { return r.id; }), more: L.length > 10 ? '10 dari ' + KAI.fmt.n(L.length) + ' kejadian ditampilkan; buka Telusuri untuk semua.' : '' };
+      },
+      /** Alur peringkat (bump chart) 13 wilayah per bulan; sorot = wilayah terpilih / tiga teratas kumulatif. */
+      bumpOpt: function () {
+        var T = this.T; if (!T || !T.data) return null; var D = T.data, sel = this.sel, R = D.rows.length;
+        var top = D.rows.filter(function (x) { return x.cum.rk <= 3; }).map(function (x) { return x.w; });
+        var cats = D.yms.map(function (ym) { return KAIA.MON[+ym.slice(5, 7) - 1] + ' ' + ym.slice(2, 4); }), unit = D.key === 'n' ? ' kejadian' : ' menit';
+        return {
+          __freeGrid: true, grid: { left: 64, right: 96, top: 24, bottom: 32 },
+          tooltip: { trigger: 'item', formatter: function (p) { var x = D.rows[p.seriesIndex], c = x.cells[p.dataIndex]; return KAI.esc(x.label) + '<br>' + cats[p.dataIndex] + ': peringkat ' + c.rk + ' · ' + KAI.fmt.n(c[D.key]) + unit; } },
+          xAxis: { type: 'category', data: cats, boundaryGap: false, axisTick: { show: false } },
+          yAxis: { type: 'value', inverse: true, min: 1, max: R, interval: 1, name: 'Peringkat', axisLabel: { formatter: function (v) { return v; } } },
+          series: D.rows.map(function (x) {
+            var hot = sel ? sel.w === x.w : top.indexOf(x.w) >= 0;
+            var col = hot ? undefined : '#C3C8D4';
+            return { name: x.label, type: 'line', data: x.cells.map(function (c) { return c.rk; }), smooth: false, symbolSize: hot ? 8 : 5,
+              lineStyle: { width: hot ? 3.5 : 1.5, color: col }, itemStyle: { color: col }, z: hot ? 5 : 2,
+              emphasis: { focus: 'series', lineStyle: { width: 4, opacity: 1 } },
+              endLabel: { show: true, formatter: x.label, fontSize: 11, color: hot ? undefined : '#8A93A6' } };
+          })
+        };
+      },
+      onBump: function (p) { if (!p || p.seriesIndex == null) return; var x = this.T.data.rows[p.seriesIndex]; this.sel = { w: x.w, j: p.dataIndex }; },
       get duo() {
         var S = this.S, d = S ? S.items.filter(function (x) { return x.type === 'duo'; })[0] : null; if (!d) return null;
         // kalimat yang merujuk "slide" PPT disesuaikan untuk web (isi rekomendasi tetap sama)

@@ -45,7 +45,8 @@ const widths = (process.env.W || '1440,400').split(',').map(Number);
         if (!vis(c) || c.classList.contains('kpi') || c.closest('.modal,.drawer,.ucard,.pita')) return;
         const rc = c.getBoundingClientRect(), gap = rc.bottom - leafBottom(c) - 16, t = ((c.querySelector('h3,h2') || {}).textContent || '').trim().slice(0, 40);
         if (gap > 96) K.push('ruang kosong ' + Math.round(gap) + ' px di kartu: ' + t);
-        const em = c.querySelector('.empty'); if (em && vis(em) && rc.height > 150 && !c.querySelector('.chart canvas, .tabulator-row') && !c.querySelector('.card-h .seg')) K.push('kartu kosong setinggi ' + Math.round(rc.height) + ' px: ' + t);
+        const em = c.querySelector('.empty'), cb = em && em.closest('.card-b'), hb = cb ? cb.getBoundingClientRect().height : rc.height; // badan kartu yang diukur: judul yang terlipat di layar sempit bukan ruang kosong
+        if (em && vis(em) && hb > 120 && !c.querySelector('.chart canvas, .tabulator-row') && !c.querySelector('.card-h .seg')) K.push('kartu kosong setinggi ' + Math.round(hb) + ' px: ' + t);
       });
       out.kerapian = [...new Set(K)].slice(0, 12);
       return out;

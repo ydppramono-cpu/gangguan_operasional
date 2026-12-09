@@ -924,7 +924,13 @@ window.KAIReport = (function () {
         var dv = prv ? prv.rk[w] - cur.rk[w] : 0; row.push({ t: dv > 0 ? '▲ ' + dv : dv < 0 ? '▼ ' + (-dv) : '=', bold: true, align: 'center', color: dv > 0 ? RED : dv < 0 ? GREEN : INK });
         rows.push(row);
       });
-      tbl(s, 0.45, 1.36, 12.4, 4.42, rows, { fs: 8, headSize: 8, colW: [0.95].concat(yms.map(function () { return 0.78; })).concat([1.05, 0.95]), headFill: NAVY });
+      var T = tbl(s, 0.45, 1.36, 12.4, 4.42, rows, { fs: 8, headSize: 8, colW: [0.95].concat(yms.map(function () { return 0.78; })).concat([1.05, 0.95]), headFill: NAVY });
+      // v3.32: data terstruktur untuk tabel interaktif web (View.Kelambatan) — angka SAMA dengan sel di atas; PPT/PDF mengabaikan kolom ini.
+      T.data = { key: key, yms: yms, prevYm: prevYm, y0: y0, ym: R.ym, rows: order.map(function (x) {
+        var w = x.wilayah;
+        return { w: w, label: romW(w), cells: per.map(function (p) { var st = p.st.filter(function (q) { return q.wilayah === w; })[0]; return { ym: p.ym, n: st.n, menit: st.menit, rk: p.rk[w] }; }),
+          cum: { n: x.n, menit: x.menit, rk: rkC[w] }, d: prv ? prv.rk[w] - cur.rk[w] : 0 };
+      }), tot: per.map(function (p) { return { ym: p.ym, n: KAIA.sum(p.st, function (q) { return q.n; }), menit: KAIA.sum(p.st, function (q) { return q.menit; }) }; }) };
       var up = prv ? cur.st.filter(function (x) { return prv.rk[x.wilayah] - cur.rk[x.wilayah] >= 3; }).sort(function (a, b) { return (prv.rk[b.wilayah] - cur.rk[b.wilayah]) - (prv.rk[a.wilayah] - cur.rk[a.wilayah]); }) : [];
       duo(s, mName + ': ' + top.slice(0, 3).map(function (x) { return romW(x.wilayah) + ' (#' + cur.rk[x.wilayah] + ', ' + f.n(x[key]) + (isN ? ' kejadian' : ' menit') + ')'; }).join(', ') + '. Kumulatif ' + monS(y0) + '–' + monS(R.ym) + ' tiga teratas: ' + topC.join(', ') + '.' +
         (up.length ? ' Naik ≥3 peringkat dari ' + monL(prevYm) + ': ' + up.map(function (x) { return romW(x.wilayah) + ' (' + prv.rk[x.wilayah] + '→' + cur.rk[x.wilayah] + ')'; }).join(', ') + '.' : ''),
