@@ -1,6 +1,6 @@
 /**
  * 37_ImporBatubara.gs — impor berkas besar di folder Drive Batubara langsung dari akun pemilik (keputusan pemilik 9 Des 2026).
- * Berkas Pranopka (17–21 MB/bulan) dan CSV Rolink (±155 MB) melebihi batas konektor Claude, jadi dibaca di sini. Biaya Rp0.
+ * Berkas Pranopka (17–21 MB/bulan, dicari menurut nama karena tidak satu folder dengan DB Batubara) dan CSV Rolink (±155 MB) melebihi batas konektor Claude, jadi dibaca di sini. Biaya Rp0.
  * Semua fungsi = editor, hanya pemilik (pemilik_()), dijalankan manual; tidak dipanggil web app.
  *
  *   imporPranopkaUjiKering()   daftar berkas "Input Pranopka" di folder DB Batubara + bulan yang sudah ada di REAL_PRANOPKA
@@ -21,7 +21,12 @@ function impbDb_() {
   var id = cfg_('BB_DB_ID'); if (!id) throw new Error('Script Property BB_DB_ID belum diisi.');
   return SpreadsheetApp.openById(id);
 }
-function impbFolder_() { return DriveApp.getFileById(cfg_('BB_DB_ID')).getParents().next(); }
+/** Folder kerja (salinan sementara & cadangan) = folder berkas Pranopka pertama; bila induknya tak terbaca akun ini → My Drive. */
+function impbFolder_() {
+  var b = impbBerkas_()[0];
+  if (b) { var it = DriveApp.getFileById(b.id).getParents(); if (it.hasNext()) return it.next(); }
+  return DriveApp.getRootFolder();
+}
 function impbS_(v) {
   if (v === null || v === undefined) return '';
   if (typeof v === 'number' && Math.floor(v) === v) return String(v);
@@ -33,12 +38,12 @@ function impbKa_(v) {
 }
 function impbYmd_(d) { return Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd'); }
 
-/** Berkas Input Pranopka di folder DB Batubara, urut nama. */
+/** Berkas Input Pranopka (xlsx) yang dapat dibaca akun ini, dicari menurut nama (DB Batubara dan Pranopka tidak satu folder), urut nomor depan. */
 function impbBerkas_() {
-  var it = impbFolder_().getFiles(), out = [];
+  var it = DriveApp.searchFiles("title contains 'Input Pranopka' and trashed = false"), out = [], seen = {};
   while (it.hasNext()) {
     var f = it.next(), n = f.getName();
-    if (/Input[ _]Pranopka/i.test(n) && /\.xlsx$/i.test(n)) out.push({ id: f.getId(), nama: n, mb: Math.round(f.getSize() / 1e5) / 10 });
+    if (/Input[ _]Pranopka/i.test(n) && /\.xlsx$/i.test(n) && !seen[n]) { seen[n] = 1; out.push({ id: f.getId(), nama: n, mb: Math.round(f.getSize() / 1e5) / 10 }); }
   }
   return out.sort(function (a, b) { return (parseInt(a.nama, 10) || 0) - (parseInt(b.nama, 10) || 0); });
 }
@@ -118,9 +123,9 @@ function impbJalan_() {
   if (hdr.join(',') !== IMPB_COLS.join(',')) throw new Error('Kepala kolom REAL_PRANOPKA berbeda dari yang diharapkan: ' + hdr.join(','));
   if (!P.getProperty('IMPOR_PRANOPKA_CADANGAN')) {
     var bk = SpreadsheetApp.create('Cadangan REAL_PRANOPKA sebelum impor Jan–Okt ' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HHmm'));
+    P.setProperty('IMPOR_PRANOPKA_CADANGAN', bk.getId());       // dicatat dulu agar jalan ulang tidak membuat cadangan ganda
     sh.copyTo(bk).setName('REAL_PRANOPKA'); bk.deleteSheet(bk.getSheets()[0]);
-    DriveApp.getFileById(bk.getId()).moveTo(impbFolder_());
-    P.setProperty('IMPOR_PRANOPKA_CADANGAN', bk.getId());
+    try { DriveApp.getFileById(bk.getId()).moveTo(impbFolder_()); } catch (e) { console.warn('Cadangan tetap di My Drive: ' + e.message); }
     console.log('Cadangan: ' + bk.getUrl());
   }
   var sisa = impbBerkas_().filter(function (f) { return !selesai[f.id]; });
