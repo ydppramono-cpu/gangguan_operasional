@@ -1,6 +1,6 @@
 {
   "name": "gangguan-operasional",
-  "version": "3.32.2",
+  "version": "3.32.3",
   "private": true,
   "description": "KAI Dashboard Gangguan Operasional (Google Apps Script) + KAI Data Platform",
   "scripts": {

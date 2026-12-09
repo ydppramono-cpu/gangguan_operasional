@@ -9,7 +9,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const { run } = require('../emulator/emu.js');
 const SRC = path.resolve(__dirname, '../../src');
 const API = ['doGet', 'include', 'apiBootstrap', 'apiNarratives', 'apiRef', 'apiGapeka26', 'apiGapeka', 'apiStatus', 'apiReportAssets', 'apiKaOps', 'apiBatubara', 'apiBatubaraPart', 'apiRhiSarana', 'apiJalanBatal'];
-const ADMIN = ['setupOtomatis', 'syncNow', 'installTrigger', 'showStatus', 'bersihkanSisaV2', 'ujiKondisiBq', 'syncBatubaraNow', 'syncRhiSaranaNow', 'diagnostikNow', 'jplOsmNow', 'cekRegistri', 'rapikanDriveUjiKering', 'rapikanDriveJalankan', 'bersihkanSnapshotV2', 'hapusTabLamaKondisi', 'cekTema', 'imporPranopkaUjiKering', 'imporPranopkaJalankan', 'rolinkIntip'];
+const ADMIN = ['setupOtomatis', 'syncNow', 'installTrigger', 'showStatus', 'bersihkanSisaV2', 'ujiKondisiBq', 'syncBatubaraNow', 'syncRhiSaranaNow', 'diagnostikNow', 'jplOsmNow', 'cekRegistri', 'rapikanDriveUjiKering', 'rapikanDriveJalankan', 'bersihkanSnapshotV2', 'hapusTabLamaKondisi', 'cekTema', 'imporPranopkaUjiKering', 'imporPranopkaJalankan', 'rolinkIntip', 'rolinkImporJalankan', 'rolinkImporStatus'];
 const pub = [];
 fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).forEach(f => {
   for (const m of fs.readFileSync(path.join(SRC, f), 'utf8').matchAll(/^function ([A-Za-z0-9]+)\s*\(/gm)) if (!m[1].endsWith('_')) pub.push(m[1]);
