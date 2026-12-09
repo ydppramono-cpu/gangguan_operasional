@@ -18,7 +18,9 @@
     "test:sim": "node tests/batubara/test_emplasemen.js",
     "test:mutu": "node tests/server/test_mutu.js && node tests/server/test_manfaat.js && node tests/server/test_temuan.js",
     "test:rhi": "node tests/server/test_rhi.js",
-    "test:registri": "node tests/server/test_registri.js"
+    "test:registri": "node tests/server/test_registri.js",
+    "test:visual": "python3 tools/visual/kunci_tampilan.py",
+    "visual:setujui": "python3 tools/visual/kunci_tampilan.py --setujui"
   },
   "devDependencies": {
     "eslint": "9.17.0",

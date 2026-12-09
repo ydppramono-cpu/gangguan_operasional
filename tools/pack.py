@@ -56,6 +56,13 @@ Di editor Apps Script web app:
 
 
 def main():
+    # Satu sumber kode (9 Des 2026): paket = isi GitHub origin/main, versi naik. Lihat tools/cek_sumber.py.
+    import cek_sumber
+    v, salah = cek_sumber.cek()
+    if salah:
+        print('CEK SUMBER ' + ('DILEWATI (PACK_PAKSA=1)' if os.environ.get('PACK_PAKSA') == '1' else 'GAGAL — paket tempel tidak dibangun') + ':\n  - ' + '\n  - '.join(salah))
+        if os.environ.get('PACK_PAKSA') != '1':
+            sys.exit(1)
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist')
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(ROOT, 'tools', 'module_order.json'), encoding='utf-8') as fh:

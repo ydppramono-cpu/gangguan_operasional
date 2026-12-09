@@ -11,6 +11,8 @@ Bahasa UI, komentar, commit, dan dokumentasi: **Bahasa Indonesia**. Istilah KAI 
 5. Akses web app ANYONE_ANONYMOUS (keputusan pemilik). Nama petugas di uraian kejadian boleh tampil (keputusan 19 Nov 2026). Tanggal uji berkala sarana TIDAK dipakai.
 6. Jangan mengubah tab Sheets milik tim (Gangguan_Induk, THI, RHI, WKP, Passenger, Freight, Hambatan_Jasum). Data JASUM diperbarui pemilik lewat ChatGPT — jangan disentuh. Tulis ke tab/berkas baru; cadangkan sebelum menulis.
 7. Ikuti `docs/KAIDAH_KODING.md` (struktur berkas, penamaan, kepala berkas, Alpine/ECharts).
+8. **Satu sumber kode** (keputusan 9 Des 2026): setiap sesi (chat maupun Claude Code) WAJIB `git pull --rebase` sebelum mengubah kode dan `git commit` + `git push origin main` sesudahnya. Paket tempel hanya dibangun dari isi GitHub: `tools/pack.py` menolak bila kode lokal tertinggal/belum di-commit/belum di-push atau versi tidak naik dari `tools/versi_terpasang.txt` (`tools/cek_sumber.py`).
+9. **Kunci tampilan** (keputusan 9 Des 2026): tampilan yang disetujui pemilik tidak boleh berubah diam-diam. Sesudah `npm run test:emu`, `npm run test:visual` membandingkan tiap menu/tab (1440 & 400 px) dengan acuan `tests/visual/acuan/`; berubah = gagal. Acuan hanya diperbarui (`npm run visual:setujui [nama…]`) untuk perubahan yang DIMINTA pemilik, dan gambar sebelum/sesudah dikirim bersama rilis.
 
 ## Arsitektur (alternatif B, dipilih 19 Nov 2026)
 Google Sheets (input tim) → GAS server (`src/*.gs`: ETL `runSync_` tiap 15 menit, snapshot gzip di Drive + CacheService, API `api*`) → tampilan HtmlService (`src/Index.html` + parsial `Css./Ui./Js./View./Part.*`, Alpine.js + ECharts + Tabulator).
@@ -92,7 +94,7 @@ Peta koridor (v3.30, keputusan pemilik 1 Des 2026): `Js.Peta` (`x-railmap`, MapL
 Perintah proyek Claude Code: `/uji`, `/rilis`, `/data-baru`, `/fitur` (`.claude/commands`). Agen: `peninjau-data`, `peninjau-ui` (`.claude/agents`).
 
 ## Rilis
-Naikkan `CONFIG.APP_VERSION` (00_Config.gs) + `package.json`; tulis `knowledge/rilis/ringkasan_rilis_vX.Y.Z.md`; `npm run check` + uji; `npm run pack`; commit (pesan Indonesia, ringkas) + push; unggah `dist/` ke Drive `04_CODE/GAS_tempel_vX.Y.Z`; pemilik menempel ke editor GAS lalu Deploy → New version. Naikkan `CONFIG.SCHEMA` hanya bila bentuk snapshot berubah.
+`git pull --rebase`; naikkan `CONFIG.APP_VERSION` (00_Config.gs) + `package.json`; tulis `knowledge/rilis/ringkasan_rilis_vX.Y.Z.md`; `npm run check` + uji + `npm run test:visual` (setujui hanya menu yang memang diubah); commit (pesan Indonesia, ringkas) + push; `npm run pack` (cek sumber); isi `tools/versi_terpasang.txt` = versi baru, commit + push; unggah `dist/` ke Drive `04_CODE/GAS_tempel_vX.Y.Z`; pemilik menempel ke editor GAS lalu Deploy → New version. Naikkan `CONFIG.SCHEMA` hanya bila bentuk snapshot berubah.
 
 ## Lokasi penting (ID tidak rahasia, tetapi jangan dipakai di kode — pakai Script Properties)
 Drive induk "Web App Gangguan Operasional" · `KAI_Data_Platform/02_DB` (basis data utama, GAPEKA 2025/2026) · `04_CODE` (paket tempel) · `05_DBEAVER_Mirror_CSV` (CSV).
