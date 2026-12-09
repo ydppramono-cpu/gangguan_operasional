@@ -1081,4 +1081,21 @@ body { font-feature-settings: "tnum" 1, "lnum" 1; letter-spacing: 0; }
 .kl-tfill > div { flex: 1 1 auto; display: flex; flex-direction: column; }
 .kl-tfill > div > * { flex: 1 1 auto; }
 .kl-tfill table { height: 100%; }
+
+/* v3.33 Batubara Ringkasan & Trainset (keputusan 9 Des 2026) */
+.bb-cause { padding: var(--sp-2) 0 var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+.bb-cause:last-of-type { border-bottom: 0; }
+.bb-cause-h { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: var(--fs-sm); }
+.bb-cause-h span { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--kai-navy); white-space: nowrap; }
+.bb-cause-bar { height: 6px; background: #EEF1F5; border-radius: var(--r-sm); margin: var(--sp-1) 0; }
+.bb-cause-bar i { display: block; height: 100%; border-radius: var(--r-sm); background: var(--kai-orange); }
+.bb-cause .muted, .bb-rec .muted { font-size: var(--fs-xs); }
+.bb-rec { padding: var(--sp-2) 0 var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+.bb-rec p { margin: var(--sp-1) 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.row-btns { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.bb-recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
+.bb-recs .bb-rec { border-bottom: 0; border-left: 3px solid var(--kai-orange); padding: var(--sp-1) 0 var(--sp-1) var(--sp-3); }
+@media (max-width: 900px) { .bb-recs { grid-template-columns: minmax(0, 1fr); } }
+/* Ruang kerja dengan 5 halaman (Batubara): chip tanggal data disembunyikan di bawah 1600 px agar tombol Unduh tetap di layar (info sama ada di lonceng). */
+@media (max-width: 1599px) { .topbar:has(.ws-sub .seg button:nth-child(5)) .data-chip { display: none !important; } }
 </style>

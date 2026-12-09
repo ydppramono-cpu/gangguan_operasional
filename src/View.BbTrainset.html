@@ -1,0 +1,53 @@
+<!-- View.BbTrainset — Batubara › Trainset (gaya A, keputusan pemilik 9 Des 2026): ruang kendali siklus per relasi dan per trainset. -->
+<template x-if="$store.app.route === 'bb-trainset'">
+  <section class="view bb" x-data="vBbTrainset">
+    <?!= include('Part.BbFilter'); ?>
+    <div class="bb-filter mt-s" x-show="rels.length">
+      <label class="fld"><span>Relasi</span><select class="ctl sm" x-model="rel" aria-label="Relasi"><template x-for="r in rels" :key="r.k"><option :value="r.k" x-text="r.k + ' · ' + KAI.fmt.n(r.n) + ' siklus'" :selected="R && r.k === R.k"></option></template></select></label>
+      <div class="fld"><span>Pembanding</span><div class="seg"><button :aria-pressed="prog === 'sop'" @click="prog = 'sop'">Program SOP</button><button :aria-pressed="prog === 'gap'" @click="prog = 'gap'">Pola GAPEKA</button></div></div>
+      <span class="spacer"></span>
+      <span class="note">Siklus = KA isi berangkat → KA isi berikutnya dengan rangkaian yang sama (rantai EKS KA Pranopka, jam nyata KELKA)</span>
+    </div>
+    <div class="empty mt" x-show="$store.bb.ready && $store.bb.parts.pranopka && !rels.length">Belum ada siklus tertaut untuk saringan ini.</div>
+
+    <div class="bb-band mt" x-show="R">
+      <div class="bb-band-h" x-text="R ? R.k : ''"></div>
+      <div class="bb-kpis" role="list">
+        <div class="bb-kpi" role="listitem"><div class="lbl">Siklus nyata (median)</div><div class="val" x-text="R ? jam(R.wpka) : '–'"></div><div class="tgt" x-text="R ? KAI.fmt.n(R.n) + ' siklus' : ''"></div></div>
+        <div class="bb-kpi" role="listitem"><div class="lbl">Program SOP</div><div class="val" x-text="R && R.sop != null ? jam(R.sop) : 'tidak tercatat'"></div><div class="tgt" x-text="R && R.okSop != null ? fmtPct(R.okSop) + ' siklus dalam SOP' : ''"></div></div>
+        <div class="bb-kpi" role="listitem"><div class="lbl">Pola GAPEKA</div><div class="val" x-text="R && R.gap != null ? jam(R.gap) : 'tidak tercatat'"></div><div class="tgt" x-text="S.length ? 'Pola terminal ' + S[0].versi : ''"></div></div>
+        <div class="bb-kpi" role="listitem" title="Perkiraan: kelebihan di atas SOP ÷ siklus SOP × ton per rangkaian"><div class="lbl">Potensi angkutan tambahan (perkiraan)</div><div class="val" x-text="R && R.tonHilang != null ? KAI.fmt.n(R.tonHilang) + ' ton' : '–'"></div><div class="tgt" x-text="R ? KAI.fmt.n(R.nTon) + ' siklus dengan ton per rangkaian' : ''"></div></div>
+      </div>
+    </div>
+
+    <div class="grid g-2 mt" x-show="R">
+      <div class="card"><div class="card-h"><div><h3 x-text="'Dari ' + (prog === 'gap' ? 'pola GAPEKA' : 'program SOP') + ' ke siklus nyata'"></h3><p>Median per bagian siklus · merah = lebih lama dari program · hijau = lebih cepat</p></div></div>
+        <div class="card-b fill"><div class="chart" x-chart="wfOpt"></div><p class="muted" x-show="!wfOpt">Program per bagian tidak tercatat untuk relasi ini.</p></div></div>
+      <div class="card"><div class="card-h"><div><h3>Siklus per bulan</h3><p>Median jam per siklus nyata terhadap program SOP dan pola GAPEKA</p></div></div>
+        <div class="card-b fill"><div class="chart" x-chart="trOpt"></div></div></div>
+    </div>
+    <div class="grid g-2 mt" x-show="R">
+      <div class="card"><div class="card-h"><div><h3>Sebaran siklus</h3><p>Jumlah siklus per rentang 2 jam · garis = program SOP</p></div></div>
+        <div class="card-b fill"><div class="chart" x-chart="hiOpt"></div></div></div>
+      <div class="card"><div class="card-h"><div><h3>Trainset pada relasi ini</h3><p>Selang keberangkatan isi berturut-turut per nomor trainset (Pranopka) · lokomotif = jumlah nomor lok berbeda</p></div></div>
+        <div class="card-b tbl-wrap"><table class="tbl">
+          <thead><tr><th>Trainset</th><th class="num">Perjalanan isi</th><th class="num">Siklus (median)</th><th class="num">Lokomotif</th><th class="num">Gerbong</th></tr></thead>
+          <tbody><template x-for="t in tsRows" :key="t.ts"><tr :title="BBK.fmt.date(t.awal) + ' – ' + BBK.fmt.date(t.akhir)">
+            <td><b x-text="t.ts"></b></td><td class="num" x-text="KAI.fmt.n(t.trip)"></td>
+            <td class="num"><b :style="R && R.sop != null && t.wpka > R.sop ? 'color:#C0392B' : ''" x-text="t.wpka != null ? jd(t.wpka) : '–'"></b></td>
+            <td class="num" x-text="KAI.fmt.n(t.lok)"></td><td class="num" x-text="t.gb != null ? KAI.fmt.n(t.gb) : '–'"></td></tr></template></tbody></table>
+          <p class="muted" x-show="!tsRows.length">Nomor trainset tidak tercatat di Pranopka untuk relasi ini.</p></div></div>
+    </div>
+
+    <div class="card mt" x-show="rels.length">
+      <div class="card-h"><div><h3>Semua relasi</h3><p>Median per siklus · potensi angkutan tambahan = perkiraan · klik baris untuk memilih relasi</p></div></div>
+      <div class="card-b tbl-wrap"><table class="tbl">
+        <thead><tr><th>Relasi</th><th class="num">Siklus</th><th class="num">Nyata</th><th class="num">Program SOP</th><th class="num">Pola GAPEKA</th><th class="num">Dalam SOP</th><th class="num">Terminal muat</th><th class="num">Isi</th><th class="num">Terminal bongkar</th><th class="num">Kosong</th><th class="num">Potensi ton</th></tr></thead>
+        <tbody><template x-for="r in rels" :key="r.k"><tr class="click" :class="R && r.k === R.k ? 'sel' : ''" @click="rel = r.k">
+          <td><b x-text="r.k"></b></td><td class="num" x-text="KAI.fmt.n(r.n)"></td><td class="num"><b x-text="jd(r.wpka)"></b></td>
+          <td class="num" x-text="r.sop != null ? jd(r.sop) : '–'"></td><td class="num" x-text="r.gap != null ? jd(r.gap) : '–'"></td>
+          <td class="num" x-text="fmtPct(r.okSop)"></td><td class="num" x-text="jd(r.c.muat)"></td><td class="num" x-text="jd(r.c.isi)"></td>
+          <td class="num" x-text="jd(r.c.bongkar)"></td><td class="num" x-text="jd(r.c.kosong)"></td><td class="num" x-text="r.tonHilang != null ? KAI.fmt.n(r.tonHilang) : '–'"></td></tr></template></tbody></table></div>
+    </div>
+  </section>
+</template>

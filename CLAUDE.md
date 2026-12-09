@@ -57,6 +57,9 @@ Dihapus: menu Pantau 24 jam (Js.Pantau/View.Pantau), menu Skenario (Js.Skenario,
 Menu **Kelambatan** (`View.Kelambatan`, ruang kerja `ws-kelambatan`): saklar frekuensi ↔ menit, tabel peringkat Daop/Divre per bulan + kumulatif + Δ peringkat, insight & rekomendasi — model = `KAIReport.build({opts:{only:'kelambatan'}})` (sama persis dengan slide PPT; `KAI.kelambatanModel` memo). Tombol #1–#3 → halaman tersembunyi `prioritas` (aturan `sorotanOf` PPT: 3 menit ∪ 3 frekuensi ∪ berulang; tab + tombol Kembali). Penyaji HTML slide: `window.KAIRW`.
 KA jalan/batal pindah ke Telusuri (`View.JalanBatal`, saklar area sendiri). Batubara Capaian: 4 KPI inti (siklus rangkaian, WTT muat, WTT bongkar, OTP berangkat) + "Lihat semua KPI" (tanpa karosel). Tabel "Tahap mana…" lebar kolom seragam (`.bb-heat`).
 
+## v3.33 — Batubara: siklus rangkaian per trainset (keputusan pemilik 9 Des 2026: tampilan A+B)
+Halaman baru **Ringkasan** (`bb-ringkas`, depan ruang kerja Batubara, gaya cerita: siklus vs SOP/GAPEKA, 3 penyebab ton, 3 rekomendasi + PIC) dan **Trainset** (`bb-trainset`, ruang kendali: air terjun program→nyata, tren bulanan, sebaran, tabel trainset & relasi). Model murni `Js.BbTrainset` (`KAITS`): siklus = KA isi X ← kosong K ← isi Y lewat rantai EKS KA (REAL_PRANOPKA) × jam nyata KELKA (tanggal + brk_prog + lambat_brk; tiba = + lama_real); WPKA = isi + bongkar + kosong + muat (jumlah tepat). Program SOP = DPI + SOP bongkar + DPK + SOP muat; pola GAPEKA = DPI + pola WTT bongkar + DPK + pola WTT muat (PROGRAM_KA versi menurut tanggal). Ton per rangkaian & potensi ton = "perkiraan"; tidak tertaut/tidak wajar dihitung dan ditampilkan. Bagian data `pranopka` (REAL_PRANOPKA) + core `DINASAN_AWAK_2026`. Impor berkas besar dari Drive: `37_ImporBatubara.gs` (`imporPranopkaJalankan`, `rolinkImporJalankan` → REAL_JEJAK; pemilik saja). Uji `npm run test:sim` (test_trainset.js).
+
 ## Pembaruan data bulanan (mulai data November 2026, 1 Des 2026)
 Alat (keluaran di luar repo, unggah ke Drive → salin tab ke spreadsheet tujuan per domain (lihat registri tab Dataset) → copyPaste → hapus tab staging; cadangkan dulu ke `02_DB_Database/99_Cadangan`):
 - THI `THI_all_resor_<ym>.csv` (hanya tingkat Petak) → `tools/thi/build_thi_bulan.py` (peta Wilayah/UPT/ID petak disalin dari bulan sebelumnya, cocok wajib 100%; Pembagi indeks = 1). Tingkat Resor/Scope TIDAK dihitung dari petak (nilai resor resmi ≠ rata-rata petak) → tampilan THI per resor tetap bulan terakhir yang tersedia.
@@ -91,6 +94,7 @@ Peta koridor (v3.30, keputusan pemilik 1 Des 2026): `Js.Peta` (`x-railmap`, MapL
 - `npm run pack` — paket tempel editor GAS di `dist/` (Code.gs, Index.html utuh, seed terpisah).
 - `npm run csv` — ekspor ulang CSV non-Sheets ke `db/csv` (lihat docstring `tools/csv/export_csv.py`).
 - `python3 -I tools/operasi/impor_operasi.py <xlsx…>` lalu `python3 -I tools/operasi/build_operasi_seed.py` — program operasi KA (Jalan/Batal, frekuensi/km, stasiun perhentian, pola operasi) → `db/csv` → `src/24_SeedOperasi.gs`.
+- `python3 -I tools/batubara/build_dinasan_2026.py <pdf> <dir>` — Buku Dinasan O.20 GAPEKA 2026 Divre III/IV → DINASAN_AWAK_2026.
 Perintah proyek Claude Code: `/uji`, `/rilis`, `/data-baru`, `/fitur` (`.claude/commands`). Agen: `peninjau-data`, `peninjau-ui` (`.claude/agents`).
 
 ## Rilis

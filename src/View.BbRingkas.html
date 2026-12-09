@@ -1,0 +1,72 @@
+<!-- View.BbRingkas — Batubara › Ringkasan (gaya B, keputusan pemilik 9 Des 2026): siklus rangkaian vs SOP & GAPEKA, tiga penyebab ton hilang, tiga rekomendasi. -->
+<template x-if="$store.app.route === 'bb-ringkas'">
+  <section class="view bb" x-data="vBbRingkas">
+    <?!= include('Part.BbFilter'); ?>
+    <div class="headline mt" x-show="tot">
+      <div style="flex:1"><h2>Siklus rangkaian batubara</h2><p x-text="answer"></p></div>
+    </div>
+    <div class="empty mt" x-show="$store.bb.ready && $store.bb.parts.pranopka && TS && !TS.S.length">Belum ada siklus tertaut untuk saringan ini. Siklus disusun dari rantai EKS KA Pranopka dan jam nyata KELKA.</div>
+
+    <div class="bb-band mt" x-show="tot">
+      <div class="bb-band-h">Capaian</div>
+      <div class="bb-kpis" role="list">
+        <div class="bb-kpi bb-kpi-main" role="listitem" @click="$store.app.go('bb-trainset')" title="Buka Trainset">
+          <span class="bb-dot" :style="'background:' + (tot && tot.pct > 0.15 ? '#C0392B' : tot && tot.pct > 0 ? '#E0861A' : '#1F8A2E')"></span>
+          <div class="lbl">Siklus rangkaian terhadap SOP</div>
+          <div class="val" x-text="tot ? fmtPct(tot.pct) : '–'"></div>
+          <div class="tgt" x-text="tot ? 'Median selisih ' + (tot.dMed >= 0 ? '+' : '−') + jam(Math.abs(tot.dMed)) + ' per siklus' : ''"></div>
+          <div class="sub" x-text="tot ? 'Terhadap pola GAPEKA: ' + (tot.pctG == null ? 'tidak tercatat' : fmtPct(tot.pctG) + ' (' + KAI.fmt.n(tot.nGap) + ' siklus)') : ''"></div>
+        </div>
+        <div class="bb-kpi" role="listitem" title="Bagian siklus yang selesai dalam program SOP (DPI + SOP bongkar + DPK + SOP muat)">
+          <span class="bb-dot" :style="'background:' + (tot && tot.ok < 0.5 ? '#C0392B' : tot && tot.ok < 0.8 ? '#E0861A' : '#1F8A2E')"></span>
+          <div class="lbl">Siklus dalam SOP</div>
+          <div class="val" x-text="tot && tot.ok != null ? KAI.fmt.n(tot.ok * 100) + '%' : '–'"></div>
+          <div class="tgt" x-text="tot ? KAI.fmt.n(tot.nSop) + ' siklus ber-SOP' : ''"></div>
+          <div class="sub" x-text="tot ? KAI.fmt.n(tot.nTs) + ' trainset tercatat' : ''"></div>
+        </div>
+        <div class="bb-kpi" role="listitem" title="Perkiraan: kelebihan waktu siklus di atas SOP dibagi panjang siklus SOP × ton per rangkaian (jumlah gerbong × kapasitas; Tarahan dari tonase rekon)">
+          <span class="bb-dot" style="background:#E0861A"></span>
+          <div class="lbl">Potensi angkutan tambahan (perkiraan)</div>
+          <div class="val" x-text="tot ? $data.fmtTon(tot.ton) : '–'"></div>
+          <div class="tgt">bila setiap siklus sesuai SOP</div>
+          <div class="sub">rangkaian dan trainset yang sama</div>
+        </div>
+        <div class="bb-kpi" role="listitem" title="KA isi berangkat (Pranopka, tidak batal, ada di KELKA) yang rantai EKS KA-nya lengkap sampai KA isi sebelumnya">
+          <span class="bb-dot" :style="'background:' + (tot && tot.cov < 0.6 ? '#E0861A' : '#1F8A2E')"></span>
+          <div class="lbl">Cakupan data siklus</div>
+          <div class="val" x-text="tot && tot.cov != null ? KAI.fmt.n(tot.cov * 100) + '%' : '–'"></div>
+          <div class="tgt" x-text="TS ? KAI.fmt.n(TS.n.tertaut) + ' dari ' + KAI.fmt.n(TS.n.isi) + ' KA isi tertaut' : ''"></div>
+          <div class="sub" x-text="TS ? 'Tidak tertaut ' + KAI.fmt.n(TS.n.tak_tertaut) + ' · tidak wajar ' + KAI.fmt.n(TS.n.tak_wajar) + ' · Pranopka ' + (TS.bulan.length ? $store.bb.MON[+TS.bulan[0].slice(5) - 1] + '–' + $store.bb.MON[+TS.bulan[TS.bulan.length - 1].slice(5) - 1] : '–') : ''"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g-2 mt" x-show="tot">
+      <div class="card"><div class="card-h"><div><h3>Tiga penyebab terbesar</h3><p>Relasi × bagian siklus dengan kelebihan waktu di atas SOP terbesar · ton = bagian dari potensi angkutan tambahan (perkiraan)</p></div></div>
+        <div class="card-b">
+          <template x-for="(p, i) in top" :key="p.rel + p.k">
+            <div class="bb-cause">
+              <div class="bb-cause-h"><b x-text="(i + 1) + '. ' + p.n.charAt(0).toUpperCase() + p.n.slice(1) + ' ' + p.rel"></b><span x-text="$data.fmtTon(p.ton)"></span></div>
+              <div class="bb-cause-bar"><i :style="'width:' + Math.max(4, Math.round((p.ton || 0) / topMax * 100)) + '%'"></i></div>
+              <div class="muted" x-text="'Median nyata ' + jam(p.real) + ' · program SOP ' + jam(p.prog) + ' · rata-rata kelebihan ' + jam(p.perSiklus) + ' per siklus · ' + KAI.fmt.n(p.nS) + ' siklus'"></div>
+            </div>
+          </template>
+          <p class="muted" x-show="!top.length">Tidak ada kelebihan waktu di atas SOP.</p>
+        </div></div>
+      <div class="card">
+      <div class="card-h"><div><h3>Siklus per relasi: nyata, program SOP, dan pola GAPEKA</h3><p>Median jam per siklus per bagian (terminal muat · isi · terminal bongkar · kosong) · garis merah = SOP · belah ketupat = pola GAPEKA · klik relasi untuk ruang kendali</p></div></div>
+      <div class="card-b fill"><div class="chart" x-chart="relOpt" @chart-click="clickRel({ name: $event.detail.name })"></div></div>
+      </div>
+    </div>
+
+    <div class="card mt" x-show="tot">
+      <div class="card-h"><div><h3>Tiga rekomendasi</h3><p>Disusun dari tiga penyebab di atas · rincian per tahap di halaman Penyebab</p></div>
+        <div class="row-btns"><button class="btn sm" @click="$store.app.go('bb-trainset')">Buka ruang kendali trainset</button><button class="btn sm ghost" @click="$store.app.go('bb-siklus', { tab: 'terminal' })">Rincian terminal</button></div></div>
+      <div class="card-b bb-recs">
+        <template x-for="(r, i) in rec" :key="i">
+          <div class="bb-rec"><b x-text="(i + 1) + '. ' + r.judul"></b><p x-text="r.teks"></p><div class="muted"><b>PIC:</b> <span x-text="r.pic"></span></div></div>
+        </template>
+      </div>
+    </div>
+  </section>
+</template>

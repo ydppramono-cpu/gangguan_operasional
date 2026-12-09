@@ -1,0 +1,158 @@
+<script>
+/**
+ * Js.BbTrainset — siklus rangkaian (WPKA) KA batubara dari data nyata, dibandingkan program SOP dan pola GAPEKA
+ * (keputusan pemilik 9 Des 2026). Fungsi murni: tanpa DOM, dapat diuji di Node (tests/server/test_trainset.js).
+ *
+ * Sumber & kunci tautan:
+ *   REAL_PRANOPKA   keberangkatan berprogram: tanggal, no_ka, stasiun_brk, trainset, lokomotif, gerbong, EKS KA (rangkaian
+ *                   dari KA mana yang dipakai lagi), batal.
+ *   REAL_PERJALANAN (KELKA) jam berangkat/tiba nyata: waktu mutlak = tanggal + brk_prog + lambat_brk; tiba = berangkat + lama_real.
+ *   PROGRAM_KA      per KA isi: DPI, DPK, SOP muat & bongkar (min–maks), pola WTT terminal GAPEKA.
+ *   REAL_TERMINAL / REAL_THN  rincian pra/inti/pasca di terminal (8 tahap) bila tercatat.
+ *
+ * Satu siklus = KA isi X berangkat dari stasiun muat. Rantai EKS KA: X ← kosong K (tiba di stasiun muat) ← isi Y (tiba di stasiun
+ * bongkar, rangkaiannya berangkat sebagai K). WPKA nyata = berangkat X − berangkat Y = isi(Y) + bongkar + kosong(K) + muat;
+ * keempat komponen dijumlah tepat sama dengan WPKA. Program SOP = DPI + SOP bongkar + DPK + SOP muat; program GAPEKA =
+ * DPI + pola WTT bongkar + DPK + pola WTT muat (PROGRAM_KA versi GAPEKA yang berlaku pada tanggal X).
+ * Tidak ditebak: siklus yang tautannya putus, komponen negatif, atau WPKA di luar 6 jam–10 hari dihitung sebagai
+ * "tidak tertaut"/"tidak wajar" dan ditampilkan jumlahnya. Ton per rangkaian = jumlah gerbong × kapasitas pada jenis gerbong
+ * (mis. "50T") → berlabel perkiraan; Tarahan memakai tonase REAL_THN bila ada.
+ */
+window.KAITS = (function () {
+  var T = {};
+  var DAY = 1440;
+  T.KOMP = [
+    { id: 'isi', n: 'Perjalanan isi' }, { id: 'bongkar', n: 'Terminal bongkar' },
+    { id: 'kosong', n: 'Perjalanan kosong' }, { id: 'muat', n: 'Terminal muat' }];
+
+  function mins(s) { if (s == null || s === '') return null; if (typeof s === 'number') return s; var m = /(\d{1,2}):(\d{2})/.exec(s); return m ? +m[1] * 60 + +m[2] : null; }
+  function dayIdx(ymd) { var p = String(ymd).slice(0, 10).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; }
+  function parts(no) { return String(no || '').toUpperCase().replace(/\s+/g, '').split('-').filter(Boolean); }
+  function num(v) { if (v == null || v === '') return null; var x = +String(v).replace(',', '.'); return isNaN(x) ? null : x; }
+  function med(a) { a = a.filter(function (x) { return x != null && !isNaN(x); }).sort(function (x, y) { return x - y; }); if (!a.length) return null; var i = (a.length - 1) / 2; return (a[Math.floor(i)] + a[Math.ceil(i)]) / 2; }
+  T.med = med;
+  T.tsNorm = function (s) { return String(s || '').toUpperCase().replace(/\s+/g, ''); };
+  T.versi = function (ymd) { return String(ymd) >= '2026-12-01' ? 'GAPEKA 2026' : 'GAPEKA 2025'; };
+
+  /** Perjalanan KELKA → waktu mutlak (menit sejak 1970 UTC, tanpa zona: cukup untuk selisih). */
+  T.trips = function (J) {
+    var out = [], byPart = {};
+    J.forEach(function (r) {
+      if (String(r.batal || '').trim()) return;
+      var bp = mins(r.brk_prog), lb = num(r.lambat_brk), lama = num(r.lama_real);
+      if (bp == null || lb == null) return;
+      var dep = dayIdx(r.tanggal) * DAY + bp + lb, arr = lama != null && lama > 0 ? dep + lama : null;
+      var t = { key: String(r.tanggal).slice(0, 10) + '|' + r.no_ka, t: String(r.tanggal).slice(0, 10), no: String(r.no_ka), asal: r.asal, tujuan: r.tujuan, muatan: r.muatan, dep: dep, arr: arr, lama: lama };
+      out.push(t);
+      parts(r.no_ka).forEach(function (p) { (byPart[p] = byPart[p] || []).push(t); });
+    });
+    Object.keys(byPart).forEach(function (k) { byPart[k].sort(function (a, b) { return (a.arr || a.dep) - (b.arr || b.dep); }); });
+    return { list: out, byPart: byPart, byKey: out.reduce(function (m, t) { m[t.key] = t; return m; }, {}) };
+  };
+
+  /** KA kosong/isi (nomor EKS) yang tiba di stasiun st paling akhir sebelum waktu dep (≤ 1 jam sesudahnya, ≥ 5 hari sebelumnya). */
+  function eksTrip(TR, eks, st, dep) {
+    var best = null;
+    parts(eks).forEach(function (p) {
+      (TR.byPart[p] || []).forEach(function (t) {
+        if (t.arr == null || (st && t.tujuan && t.tujuan !== st)) return;
+        if (t.arr > dep + 60 || t.arr < dep - 5 * DAY) return;
+        if (!best || t.arr > best.arr) best = t;
+      });
+    });
+    return best;
+  }
+
+  function kapGerbong(jenis) { var m = /(\d{2,3})\s*T\b/i.exec(String(jenis || '')); return m ? +m[1] : null; }
+
+  /**
+   * Bangun siklus.
+   * @param {{P:Array, J:Array, prog:Array, thn?:Array}} D  baris objek (kolom = nama kolom tab)
+   * @return {{siklus:Array, n:Object, trainset:Array}}
+   */
+  T.build = function (D) {
+    var TR = T.trips(D.J || []), n = { pranopka_jalan: 0, isi: 0, tertaut: 0, tak_tertaut: 0, tak_wajar: 0, batal: 0, tanpa_kelka: 0 };
+    var depRow = {};                                                        // tanggal|no_ka → baris Pranopka (berangkat)
+    (D.P || []).forEach(function (p) {
+      if (String(p.batal || '').trim()) { n.batal++; return; }
+      n.pranopka_jalan++;
+      var t = TR.byKey[String(p.tanggal).slice(0, 10) + '|' + p.no_ka];
+      if (!t) { n.tanpa_kelka++; return; }
+      depRow[t.key] = p;
+    });
+    var PROG = {};
+    (D.prog || []).forEach(function (r) { parts(r.no_ka_isi).concat([String(r.no_ka_isi).toUpperCase()]).forEach(function (k) { PROG[r.versi + '|' + k] = r; }); });
+    var THN = {};
+    (D.thn || []).forEach(function (r) { var k = String(r.tgl_berangkat_tmb).slice(0, 10) + '|' + r.no_ka; THN[k] = r; });
+
+    var siklus = [];
+    Object.keys(depRow).forEach(function (key) {
+      var X = TR.byKey[key], px = depRow[key];
+      if (!/isi/i.test(X.muatan || '')) return;
+      n.isi++;
+      var K = px.eks_ka ? eksTrip(TR, px.eks_ka, px.stasiun_brk, X.dep) : null;
+      var pk = K && depRow[K.key], Y = pk && pk.eks_ka ? eksTrip(TR, pk.eks_ka, pk.stasiun_brk, K.dep) : null;
+      if (!K || !Y || Y.arr == null || K.arr == null) { n.tak_tertaut++; return; }
+      var c = { isi: Y.arr - Y.dep, bongkar: K.dep - Y.arr, kosong: K.arr - K.dep, muat: X.dep - K.arr }, w = X.dep - Y.dep;
+      if (c.isi <= 0 || c.bongkar < 0 || c.kosong <= 0 || c.muat < 0 || w < 360 || w > 10 * DAY) { n.tak_wajar++; return; }
+      n.tertaut++;
+      var ver = T.versi(X.t), pg = PROG[ver + '|' + String(X.no).toUpperCase()] || parts(X.no).map(function (k) { return PROG[ver + '|' + k]; }).filter(Boolean)[0] || null;
+      var sop = pg && num(pg.dpi_menit) != null && num(pg.sop_bongkar_min) != null && num(pg.dpk_menit) != null && num(pg.sop_muat_min) != null
+        ? { isi: num(pg.dpi_menit), bongkar: num(pg.sop_bongkar_maks) != null ? num(pg.sop_bongkar_maks) : num(pg.sop_bongkar_min), kosong: num(pg.dpk_menit), muat: num(pg.sop_muat_maks) != null ? num(pg.sop_muat_maks) : num(pg.sop_muat_min) } : null;
+      var gap = pg && num(pg.pola_wtt_bongkar) != null && num(pg.pola_wtt_muat) != null && num(pg.dpi_menit) != null && num(pg.dpk_menit) != null
+        ? { isi: num(pg.dpi_menit), bongkar: num(pg.pola_wtt_bongkar), kosong: num(pg.dpk_menit), muat: num(pg.pola_wtt_muat) } : null;
+      var thn = THN[Y.t + '|' + parts(Y.no)[0]] || THN[Y.t + '|' + Y.no] || null;
+      var gb = num(px.jumlah_gerbong), kap = kapGerbong(px.jenis_gerbong);
+      siklus.push({
+        key: key, t: X.t, ym: X.t.slice(0, 7), no: X.no, relasi: pg ? pg.relasi : (Y.asal + '-' + Y.tujuan), kel: px.kelompok, grup: px.grup,
+        muat: px.stasiun_brk, bongkar: pk.stasiun_brk, ts: T.tsNorm(px.trainset), lok: [px.lok1, px.lok2, px.lok3].filter(Boolean),
+        gerbong: gb, ton: thn && num(thn.tonase) != null ? num(thn.tonase) : (gb && kap ? gb * kap : null), tonPerk: !(thn && num(thn.tonase) != null),
+        ka_k: K.no, ka_y: Y.no, wpka: w, c: c, sop: sop, sopW: sop ? sop.isi + sop.bongkar + sop.kosong + sop.muat : null,
+        gap: gap, gapW: gap ? gap.isi + gap.bongkar + gap.kosong + gap.muat : null, versi: ver
+      });
+    });
+    siklus.sort(function (a, b) { return a.t < b.t ? -1 : a.t > b.t ? 1 : 0; });
+
+    // trainset: urutan keberangkatan isi per trainset → WPKA berdasarkan nomor trainset (pembanding rantai EKS KA)
+    var byTs = {};
+    Object.keys(depRow).forEach(function (key) {
+      var X = TR.byKey[key], p = depRow[key], ts = T.tsNorm(p.trainset);
+      if (!ts || !/isi/i.test(X.muatan || '')) return;
+      (byTs[ts] = byTs[ts] || []).push({ dep: X.dep, t: X.t, no: X.no, lok: [p.lok1, p.lok2, p.lok3].filter(Boolean), gb: num(p.jumlah_gerbong) });
+    });
+    var trainset = Object.keys(byTs).map(function (ts) {
+      var L = byTs[ts].sort(function (a, b) { return a.dep - b.dep; }), gaps = [];
+      for (var i = 1; i < L.length; i++) { var g = L[i].dep - L[i - 1].dep; if (g >= 360 && g <= 10 * DAY) gaps.push(g); }
+      var lok = {}; L.forEach(function (x) { x.lok.forEach(function (l) { lok[l] = (lok[l] || 0) + 1; }); });
+      return { ts: ts, trip: L.length, wpka: med(gaps), nGap: gaps.length, awal: L[0].t, akhir: L[L.length - 1].t, lok: Object.keys(lok).length, gb: med(L.map(function (x) { return x.gb; })) };
+    }).sort(function (a, b) { return (b.wpka || 0) - (a.wpka || 0); });
+    return { siklus: siklus, n: n, trainset: trainset };
+  };
+
+  /** Ringkasan per kelompok (relasi / bulan / trainset): median WPKA nyata vs SOP vs GAPEKA, median komponen, ton hilang (perkiraan). */
+  T.ringkas = function (S, keyFn) {
+    var g = {};
+    S.forEach(function (s) { var k = keyFn(s); if (k == null || k === '') return; (g[k] = g[k] || []).push(s); });
+    return Object.keys(g).map(function (k) {
+      var L = g[k], r = { k: k, n: L.length, wpka: med(L.map(function (s) { return s.wpka; })), sop: med(L.map(function (s) { return s.sopW; })), gap: med(L.map(function (s) { return s.gapW; })), c: {}, cs: {}, cg: {} };
+      T.KOMP.forEach(function (c) {
+        r.c[c.id] = med(L.map(function (s) { return s.c[c.id]; }));
+        r.cs[c.id] = med(L.map(function (s) { return s.sop ? s.sop[c.id] : null; }));
+        r.cg[c.id] = med(L.map(function (s) { return s.gap ? s.gap[c.id] : null; }));
+      });
+      var lost = 0, ada = 0;                                               // satu panjang siklus SOP terlambat = satu perjalanan tidak terjadi
+      L.forEach(function (s) { if (s.sopW && s.ton != null) { ada++; lost += Math.max(0, s.wpka - s.sopW) / s.sopW * s.ton; } });
+      r.tonHilang = ada ? lost : null; r.nTon = ada;
+      r.okSop = L.filter(function (s) { return s.sopW; }).length ? L.filter(function (s) { return s.sopW && s.wpka <= s.sopW; }).length / L.filter(function (s) { return s.sopW; }).length : null;
+      return r;
+    }).sort(function (a, b) { return b.n - a.n; });
+  };
+
+  /** Selisih per komponen (median nyata − median program) → urutan penyumbang terbesar (untuk air terjun & rekomendasi). */
+  T.selisih = function (r, prog) {
+    var P = prog === 'gap' ? r.cg : r.cs;
+    return T.KOMP.map(function (c) { var d = r.c[c.id] != null && P[c.id] != null ? r.c[c.id] - P[c.id] : null; return { id: c.id, n: c.n, real: r.c[c.id], prog: P[c.id], d: d }; });
+  };
+  return T;
+})();
+</script>

@@ -6,6 +6,7 @@
  *   core       master, program, SOP, ambang, katalog hambatan, sarana Duksar, dinasan, target KPI, prasarana
  *   perjalanan REAL_PERJALANAN (KELKA)            terminal  REAL_TERMINAL + REAL_THN
  *   hambatan   REAL_HAMBATAN                       jejak     REAL_JEJAK (Rolink, untuk grafik & uji ulang)
+ *   pranopka   REAL_PRANOPKA (rangkaian, trainset, EKS KA per keberangkatan; Jan–Nov 2026)
  * TIDAK dibaca: REAL_GANGGUAN (salinan Gangguan_Induk → aplikasi ini memakai sumber aslinya), EMPLASEMEN_GAMBAR, PETA_LAPISAN.
  * Pemicu: syncScheduled_ (04_Etl.gs) memanggil Bb.sync(false) tiap putaran; bangun ulang hanya bila DB berubah.
  */
@@ -15,11 +16,12 @@ var Bb = (function () {
     core: ['CONFIG', 'M_STASIUN', 'M_LINTAS', 'M_PETAK', 'M_TERMINAL', 'M_KA', 'M_MITRA_RELASI', 'M_UPT', 'SOP', 'PRG_TERMINAL', 'PRG_SIKLUS',
       'KATALOG_HAMBATAN', 'AMBANG_SOP', 'KPI_TARGET', 'OTP_RESMI', 'KINERJA_TAHUNAN', 'KINERJA_2026', 'KINERJA_LOSSES', 'DINASAN_AWAK',
       'SARANA_LOK', 'SARANA_RANGKAIAN', 'SARANA_REKAP', 'PROGRAM_KA', 'PRASARANA_PETAK', 'KAPASITAS_LINTAS', 'EMPLASEMEN_JALUR',
-      'EMPLASEMEN_SKEMA', 'TEMUAN_REGULASI', 'PUSTAKA', 'ALUR_KEGIATAN'],
+      'EMPLASEMEN_SKEMA', 'TEMUAN_REGULASI', 'PUSTAKA', 'ALUR_KEGIATAN', 'DINASAN_AWAK_2026'],
     perjalanan: ['REAL_PERJALANAN'],
     terminal: ['REAL_TERMINAL', 'REAL_THN'],
     hambatan: ['REAL_HAMBATAN'],
-    jejak: ['REAL_JEJAK']
+    jejak: ['REAL_JEJAK'],
+    pranopka: ['REAL_PRANOPKA']
   };
   var TIME_COLS = /^(brk|dat|brk_prog|brk_real|tiba_prog|tiba_real|jam_[a-z_]+|mulai_dinas|habis_dinas)$/, DATE_COLS = /^(tanggal|tgl_)/;
 
@@ -100,7 +102,7 @@ var Bb = (function () {
 
 /**
  * Bagian data ruang kerja Batubara. Masukan divalidasi dengan daftar tertutup.
- * @param {string} name core|perjalanan|terminal|hambatan|jejak
+ * @param {string} name core|perjalanan|terminal|hambatan|jejak|pranopka
  */
 function apiBatubaraPart(name) {
   return guard_(function () {

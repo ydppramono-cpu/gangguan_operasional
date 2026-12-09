@@ -88,6 +88,36 @@ document.addEventListener('alpine:init', function () {
         }).sort(function (a, b) { return (b.menit || 0) - (a.menit || 0); });
       });
     },
+    /**
+     * Siklus rangkaian per trainset (Js.BbTrainset, keputusan 9 Des 2026): rantai EKS KA Pranopka × jam nyata KELKA vs program SOP & GAPEKA.
+     * Dihitung sekali per muat data (tick); penyaringan bulan/wilayah/pemilik di TSF.
+     */
+    get TSall() {
+      var self = this; if (!this.ready || !this.parts.perjalanan || !this.parts.pranopka) return null;
+      var k = 'tsall|' + this.tick; if (this._memo[k] === undefined) {
+        this._memo[k] = KAITS.build({ P: BBK.rows('REAL_PRANOPKA'), J: BBK.rows('REAL_PERJALANAN'), prog: BBK.rows('PROGRAM_KA'), thn: BBK.rows('REAL_THN') });
+        var dv = {}; BBK.rows('M_STASIUN').forEach(function (r) { dv[r.kode] = String(r.divre || ''); });
+        this._memo[k].siklus.forEach(function (s) { s.dv = (dv[s.muat] || '') + ' ' + (dv[s.bongkar] || ''); });
+        var M = {}; BBK.rows('REAL_PRANOPKA').forEach(function (r) { var m = String(r.tanggal || '').slice(0, 7); if (m) M[m] = 1; });
+        this._memo[k].bulan = Object.keys(M).sort();
+      }
+      return this._memo[k];
+    },
+    /** Siklus tersaring (bulan berangkat KA isi, wilayah = Divre stasiun muat/bongkar, pemilik = grup Pranopka). */
+    get TSF() {
+      var A = this.TSall, f = this.f; if (!A) return null;
+      return this.memo('tsf', function () {
+        var y = (A.siklus[0] || {}).t ? A.siklus[A.siklus.length - 1].t.slice(0, 4) : '2026';
+        var S = A.siklus.filter(function (s) {
+          var m = +s.t.slice(5, 7); if (s.t.slice(0, 4) !== y || m < f.m0 || m > f.m1) return false;
+          if (f.wil === 'Divre III' && !/DIVRE III\b/.test(s.dv)) return false;
+          if (f.wil === 'Divre IV' && !/DIVRE IV/.test(s.dv)) return false;
+          if (f.pem !== 'Semua' && (s.grup === 'PTBA' ? 'PTBA' : 'Swasta') !== f.pem) return false;
+          return true;
+        });
+        return { S: S, rel: KAITS.ringkas(S, function (s) { return s.relasi; }), n: A.n, trainset: A.trainset, bulan: A.bulan };
+      });
+    },
     STC: STC, MON: MON
   });
 
@@ -527,6 +557,129 @@ document.addEventListener('alpine:init', function () {
           xAxis: { type: 'value', name: 'menit sejak awal putaran', nameLocation: 'middle', nameGap: 20 }, yAxis: { type: 'category', data: L.map(function (l) { return 'Kaki ' + l.urut; }), inverse: true },
           series: [{ type: 'custom', renderItem: function (p, api) { var y = api.coord([0, api.value(0)])[1], a = api.coord([api.value(1), 0])[0], b = api.coord([api.value(2), 0])[0], h = 16;
             return { type: 'rect', shape: { x: a, y: y - h / 2, width: Math.max(1, b - a), height: h, r: 3 }, style: { fill: data[p.dataIndex].c } }; }, encode: { x: [1, 2], y: 0 }, data: data }] };
+      }
+    };
+  });
+
+  /* ---------- Ringkasan (gaya B, keputusan 9 Des 2026): cerita logistik — capaian, 3 penyebab ton hilang, 3 rekomendasi ---------- */
+  var KOMP_N = { isi: 'perjalanan isi', bongkar: 'terminal bongkar', kosong: 'perjalanan kosong', muat: 'terminal muat' };
+  var KOMP_C = { muat: '#2F3439', isi: '#F06A25', bongkar: '#4A5866', kosong: '#F6A878' };
+  var jam = function (m) { return m == null ? '–' : BBK.fmt.dur(m); };
+  /** Penyebab = (relasi × komponen) dengan kelebihan menit terbesar di atas SOP; ton = bagian kelebihan itu dari potensi ton relasi. */
+  function penyebab(TS) {
+    var out = [];
+    TS.rel.forEach(function (r) {
+      var S = TS.S.filter(function (s) { return s.relasi === r.k && s.sop; }); if (!S.length) return;
+      var tot = { isi: 0, bongkar: 0, kosong: 0, muat: 0 }, all = 0;
+      S.forEach(function (s) { ['isi', 'bongkar', 'kosong', 'muat'].forEach(function (k) { var d = Math.max(0, s.c[k] - s.sop[k]); tot[k] += d; all += d; }); });
+      Object.keys(tot).forEach(function (k) {
+        if (!tot[k]) return;
+        var s0 = S[0], st = k === 'muat' ? s0.muat : k === 'bongkar' ? s0.bongkar : null;
+        out.push({ rel: r.k, k: k, n: KOMP_N[k], st: st, menit: tot[k], perSiklus: tot[k] / S.length, real: r.c[k], prog: r.cs[k], nS: S.length,
+          ton: r.tonHilang != null && all ? r.tonHilang * tot[k] / all : null });
+      });
+    });
+    return out.sort(function (a, b) { return (b.ton || 0) - (a.ton || 0) || b.menit - a.menit; });
+  }
+  function rekom(p) {
+    var st = p.st ? (BBK.stName ? BBK.stName(p.st) : p.st) + ' (' + p.st + ')' : '';
+    if (p.k === 'muat') return { judul: 'Pangkas waktu tunggu di terminal muat ' + st, teks: 'Median ' + jam(p.real) + ' per siklus terhadap SOP ' + jam(p.prog) + ' (' + p.rel + '). Rinci per tahap pra muat, muat, pasca muat di halaman Penyebab › Terminal, lalu sepakati batas antrean TLS/CY dan kesiapan muatan dengan pemilik muatan.', pic: 'UPT Terminal ' + p.st + ' · pemilik muatan/mitra' };
+    if (p.k === 'bongkar') return { judul: 'Percepat bongkar dan pelepasan rangkaian di ' + st, teks: 'Median ' + jam(p.real) + ' per siklus terhadap SOP ' + jam(p.prog) + ' (' + p.rel + '). Periksa pra bongkar (antre RCD/apron) dan pasca bongkar (tunggu lok, pemeriksaan) di halaman Penyebab › Terminal.', pic: 'UPT Terminal ' + p.st + ' · pengelola titik bongkar' };
+    return { judul: 'Pulihkan waktu ' + p.n + ' ' + p.rel, teks: 'Median ' + jam(p.real) + ' terhadap program DPI/DPK ' + jam(p.prog) + '. Tinjau prioritas persilangan, kelambatan berangkat, dan gangguan di petak lintas (halaman Penyebab › Gangguan KA batubara).', pic: 'Pusdalopka Divre III/IV · Dalopka' };
+  }
+  Alpine.data('vBbRingkas', function () {
+    return {
+      init: function () { this.$store.bb.need(['core', 'perjalanan', 'terminal', 'pranopka']); },
+      get TS() { return this.$store.bb.TSF; },
+      get tot() {
+        var TS = this.TS; if (!TS || !TS.S.length) return null;
+        var W = TS.S.filter(function (s) { return s.sopW; }), G = TS.S.filter(function (s) { return s.gapW; });
+        var sr = BBK.sum(W, function (s) { return s.wpka; }), sp = BBK.sum(W, function (s) { return s.sopW; });
+        var gr = BBK.sum(G, function (s) { return s.wpka; }), gp = BBK.sum(G, function (s) { return s.gapW; });
+        var ton = BBK.sum(TS.rel, function (r) { return r.tonHilang; });
+        return { n: TS.S.length, nSop: W.length, pct: sp ? sr / sp - 1 : null, dMed: KAITS.med(W.map(function (s) { return s.wpka - s.sopW; })),
+          ok: W.length ? W.filter(function (s) { return s.wpka <= s.sopW; }).length / W.length : null,
+          pctG: gp ? gr / gp - 1 : null, nGap: G.length, ton: ton, nTs: Object.keys(TS.S.reduce(function (m, s) { if (s.ts) m[s.ts] = 1; return m; }, {})).length,
+          cov: TS.n.isi ? TS.n.tertaut / TS.n.isi : null };
+      },
+      get top() { return this.TS ? penyebab(this.TS).slice(0, 3) : []; },
+      get rec() { return this.top.map(rekom); },
+      get answer() {
+        var t = this.tot, p = this.top[0]; if (!t) return '';
+        return this.$store.bb.periodTxt() + ': siklus rangkaian ' + (t.pct == null ? '–' : (t.pct >= 0 ? KAI.fmt.d1(t.pct * 100) + '% lebih lama' : KAI.fmt.d1(-t.pct * 100) + '% lebih cepat')) + ' dari SOP (' + KAI.fmt.n(t.nSop) + ' siklus ber-SOP). ' +
+          (p ? 'Penyumbang terbesar: ' + p.n + ' ' + p.rel + ', ' + jam(p.perSiklus) + ' di atas SOP per siklus.' : 'Semua siklus dalam SOP.');
+      },
+      fmtTon: function (v) { return v == null ? '–' : v >= 1e6 ? KAI.fmt.d1(v / 1e6) + ' juta ton' : KAI.fmt.n(v) + ' ton'; },
+      fmtPct: function (v) { return v == null ? '–' : (v > 0 ? '+' : '') + KAI.fmt.d1(v * 100) + '%'; },
+      jam: jam,
+      get topMax() { return Math.max.apply(null, this.top.map(function (p) { return p.ton || 0; }).concat([1])); },
+      get relOpt() {
+        var TS = this.TS; if (!TS || !TS.rel.length) return null;
+        var R = TS.rel.slice(0, 10).reverse(), C = ['muat', 'isi', 'bongkar', 'kosong'];
+        var ser = C.map(function (k) { return { name: KOMP_N[k].charAt(0).toUpperCase() + KOMP_N[k].slice(1) + ' (nyata)', type: 'bar', stack: 'r', barWidth: 14, itemStyle: { color: KOMP_C[k] }, data: R.map(function (r) { return r.c[k] == null ? null : +(r.c[k] / 60).toFixed(1); }) }; });
+        ser.push({ name: 'Program SOP', type: 'scatter', symbol: 'rect', symbolSize: [3, 22], itemStyle: { color: '#C0392B' }, z: 5, data: R.map(function (r) { return r.sop == null ? null : +(r.sop / 60).toFixed(1); }) });
+        ser.push({ name: 'Pola GAPEKA', type: 'scatter', symbol: 'diamond', symbolSize: 10, itemStyle: { color: '#1E1B5E' }, z: 6, data: R.map(function (r) { return r.gap == null ? null : +(r.gap / 60).toFixed(1); }) });
+        return { tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return v == null ? '–' : KAI.fmt.d1(v) + ' jam'; } }, legend: { top: 0 },
+          grid: { left: 84, right: 24, top: 60, bottom: 22 }, xAxis: { type: 'value', name: 'Jam per siklus (median)', axisLabel: { formatter: '{value}' } },
+          yAxis: { type: 'category', data: R.map(function (r) { return r.k; }) }, series: ser };
+      },
+      clickRel: function (d) { if (d && d.name) this.$store.app.go('bb-trainset', { rel: d.name }); }
+    };
+  });
+
+  /* ---------- Trainset (gaya A): ruang kendali siklus per relasi & trainset ---------- */
+  Alpine.data('vBbTrainset', function () {
+    return {
+      rel: '', prog: 'sop',
+      jd: function (m) { return m == null ? '–' : KAI.fmt.d1(m / 60) + ' jam'; },   // tabel: jam desimal agar kolom ringkas
+      init: function () { var p = this.$store.app.params || {}; if (p.rel) this.rel = String(p.rel); this.$store.bb.need(['core', 'perjalanan', 'terminal', 'pranopka']); },
+      get TS() { return this.$store.bb.TSF; },
+      get rels() { return this.TS ? this.TS.rel : []; },
+      get R() { var self = this, L = this.rels; return L.filter(function (r) { return r.k === self.rel; })[0] || L[0] || null; },
+      get S() { var R = this.R; return R && this.TS ? this.TS.S.filter(function (s) { return s.relasi === R.k; }) : []; },
+      jam: jam,
+      fmtPct: function (v) { return v == null ? '–' : KAI.fmt.d1(v * 100) + '%'; },
+      get progW() { var R = this.R; return R ? (this.prog === 'gap' ? R.gap : R.sop) : null; },
+      /** Air terjun: program → + selisih tiap komponen → nyata (median komponen; selisih median tidak harus = selisih total). */
+      get wfOpt() {
+        var R = this.R; if (!R) return null;
+        var D = KAITS.selisih(R, this.prog), P = this.prog === 'gap' ? R.cg : R.cs;
+        if (D.some(function (d) { return d.d == null; })) return null;
+        var start = D.reduce(function (s, d) { return s + d.prog; }, 0), cats = [this.prog === 'gap' ? 'Pola GAPEKA' : 'Program SOP'], base = [0], val = [+(start / 60).toFixed(1)], col = ['#7C89A8'], cur = start;
+        D.forEach(function (d) { cats.push(d.n); var lo = Math.min(cur, cur + d.d); base.push(+(lo / 60).toFixed(1)); val.push(+(Math.abs(d.d) / 60).toFixed(1)); col.push(d.d > 0 ? '#C0392B' : '#1F8A2E'); cur += d.d; });
+        cats.push('Nyata (jumlah median)'); base.push(0); val.push(+(cur / 60).toFixed(1)); col.push('#1E1B5E');
+        return { tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function (ps) { var i = ps[0].dataIndex; return cats[i] + '<br>' + (i === 0 || i === cats.length - 1 ? KAI.fmt.d1(val[i]) + ' jam' : (D[i - 1].d >= 0 ? '+' : '−') + KAI.fmt.d1(val[i]) + ' jam (nyata ' + jam(D[i - 1].real) + ' · program ' + jam(D[i - 1].prog) + ')'); } },
+          grid: { left: 48, right: 16, top: 24, bottom: 48 }, xAxis: { type: 'category', data: cats, axisLabel: { interval: 0, width: 90, overflow: 'break' } }, yAxis: { type: 'value', name: 'Jam' },
+          series: [{ type: 'bar', stack: 'w', itemStyle: { color: 'transparent' }, data: base, silent: true },
+            { type: 'bar', stack: 'w', barWidth: 34, data: val.map(function (v, i) { return { value: v, itemStyle: { color: col[i] } }; }), label: { show: true, position: 'top', formatter: function (p) { return KAI.fmt.d1(p.value); } } }] };
+      },
+      /** Tren bulanan median WPKA nyata vs SOP vs GAPEKA (relasi terpilih). */
+      get trOpt() {
+        var S = this.S; if (!S.length) return null;
+        var g = KAITS.ringkas(S, function (s) { return s.ym; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
+        var x = g.map(function (r) { return MON[+r.k.slice(5) - 1]; }), h = function (v) { return v == null ? null : +(v / 60).toFixed(1); };
+        return { tooltip: { trigger: 'axis', valueFormatter: function (v) { return v == null ? '–' : KAI.fmt.d1(v) + ' jam'; } }, legend: { top: 0 }, grid: { left: 48, right: 16, top: 40, bottom: 28 },
+          xAxis: { type: 'category', data: x }, yAxis: { type: 'value', name: 'Jam per siklus' },
+          series: [{ name: 'Nyata (median)', type: 'line', symbolSize: 7, data: g.map(function (r) { return h(r.wpka); }), lineStyle: { width: 2.6, color: '#F06A25' }, itemStyle: { color: '#F06A25' } },
+            { name: 'Program SOP', type: 'line', symbol: 'none', data: g.map(function (r) { return h(r.sop); }), lineStyle: { type: 'dashed', color: '#C0392B' }, itemStyle: { color: '#C0392B' } },
+            { name: 'Pola GAPEKA', type: 'line', symbol: 'none', data: g.map(function (r) { return h(r.gap); }), lineStyle: { type: 'dotted', color: '#1E1B5E' }, itemStyle: { color: '#1E1B5E' } }] };
+      },
+      /** Sebaran WPKA (jam) per siklus + garis program. */
+      get hiOpt() {
+        var S = this.S, R = this.R; if (!S.length) return null;
+        var hs = S.map(function (s) { return s.wpka / 60; }), lo = Math.floor(Math.min.apply(null, hs) / 2) * 2, hi = Math.ceil(Math.max.apply(null, hs) / 2) * 2, B = [];
+        for (var b = lo; b < hi; b += 2) B.push(0);
+        hs.forEach(function (v) { B[Math.min(B.length - 1, Math.floor((v - lo) / 2))]++; });
+        var cats = B.map(function (_, i) { return (lo + i * 2) + '–' + (lo + i * 2 + 2); }), mk = [];
+        if (R.sop != null) mk.push({ name: 'SOP', xAxis: Math.min(B.length - 1, Math.floor((R.sop / 60 - lo) / 2)), lineStyle: { color: '#C0392B' }, label: { formatter: 'SOP ' + KAI.fmt.d1(R.sop / 60) + ' jam' } });
+        return { tooltip: { trigger: 'axis', valueFormatter: function (v) { return KAI.fmt.n(v) + ' siklus'; } }, grid: { left: 44, right: 16, top: 28, bottom: 40 },
+          xAxis: { type: 'category', data: cats, name: 'Jam per siklus', nameLocation: 'middle', nameGap: 26 }, yAxis: { type: 'value' },
+          series: [{ type: 'bar', data: B, itemStyle: { color: '#4A5866' }, markLine: { symbol: 'none', data: mk } }] };
+      },
+      /** Trainset yang melayani relasi ini (urutan keberangkatan per nomor trainset; WPKA = selang keberangkatan isi berturut-turut). */
+      get tsRows() {
+        var S = this.S, set = {}; S.forEach(function (s) { if (s.ts) set[s.ts] = 1; });
+        return this.TS ? this.TS.trainset.filter(function (t) { return set[t.ts]; }) : [];
       }
     };
   });

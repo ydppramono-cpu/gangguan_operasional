@@ -117,7 +117,7 @@ Kode spreadsheet: `DB` = KAI | Basis Data Gangguan dan Hambatan 2025–2026, `GA
 | Hal | Ketentuan |
 |---|---|
 | Sumber | Spreadsheet `Database_KA_Batubara_Sumsel` (milik tim Batubara). ID di Script Property `BB_DB_ID`, **hanya baca**. |
-| Dibaca | master/SOP/program (M_*, SOP, PRG_TERMINAL, PRG_SIKLUS, KATALOG_HAMBATAN, AMBANG_SOP, KPI_TARGET, OTP_RESMI, KINERJA_*, DINASAN_AWAK, SARANA_*, PROGRAM_KA, PRASARANA_PETAK, KAPASITAS_LINTAS, EMPLASEMEN_*, TEMUAN_REGULASI, PUSTAKA, ALUR_KEGIATAN) + REAL_PERJALANAN, REAL_TERMINAL, REAL_THN, REAL_HAMBATAN, REAL_JEJAK. **REAL_GANGGUAN tidak dibaca** (gangguan = Gangguan_Induk). |
+| Dibaca | master/SOP/program (M_*, SOP, PRG_TERMINAL, PRG_SIKLUS, KATALOG_HAMBATAN, AMBANG_SOP, KPI_TARGET, OTP_RESMI, KINERJA_*, DINASAN_AWAK, SARANA_*, PROGRAM_KA, PRASARANA_PETAK, KAPASITAS_LINTAS, EMPLASEMEN_*, TEMUAN_REGULASI, PUSTAKA, ALUR_KEGIATAN) + DINASAN_AWAK_2026 + REAL_PERJALANAN, REAL_TERMINAL, REAL_THN, REAL_HAMBATAN, REAL_JEJAK, REAL_PRANOPKA. **REAL_GANGGUAN tidak dibaca** (gangguan = Gangguan_Induk). |
 | Kesegaran | `syncScheduled_` → `Bb.sync(false)` tiap 15 menit bila DB berubah; `syncBatubaraNow()` (editor) memaksa. Snapshot per bagian (core, perjalanan, terminal, hambatan, jejak) gzip di Drive + CacheService. |
 | Penjaga | REAL_PERJALANAN turun > 20% dari sinkron sebelumnya → ditolak, snapshot lama dipakai. |
 | API | `apiBatubaraPart(name)` — nama dari daftar tertutup; `BB_DB_ID` kosong → `{ok:true, empty:true}`. `apiBatubara()` = parameter Papan skenario dari seed `27_SeedBatubara.gs`. |
