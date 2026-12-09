@@ -138,7 +138,7 @@ function transformRows_(values, idx, nowYm, kor) {
       var w = x.words.slice(); if (x.sar) w.push('__sarana__');
       var c = D.classNearest(M, w), r = rows[x.ri];
       r[3] = c.kelas; r[33] = r[33] ? r[33] + ',kelas' : 'kelas';
-      if (c.kelas === 'sarana') r[22] = '';
+      r[22] = c.kelas === 'sarana' ? D.component(r[5]) : '';   // komponen sarana untuk kelas hasil kemiripan teks
       stats.kelasDiturunkan = (stats.kelasDiturunkan || 0) + 1; stats.kelasSumber[c.src] = (stats.kelasSumber[c.src] || 0) + 1;
       if (c.p < 0.6) { stats.kelasRagu = (stats.kelasRagu || 0) + 1; flag('Kelas terdekat (keyakinan < 60%)'); }
       r[26] = (r[26] ? r[26] + '; ' : '') + 'Kelas diturunkan: ' + c.src + ' (keyakinan ' + Math.round(c.p * 100) + '%; Kategori & Subgangguan kosong di sumber)';

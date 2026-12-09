@@ -4,7 +4,10 @@
 function doGet() {
   var t0 = Date.now(), out = HtmlService.createTemplateFromFile('Index').evaluate();
   // Lama perakitan halaman di server, dibaca browser untuk "Waktu muat" (Metodologi). Tanpa data pengguna.
-  out.setContent(out.getContent().replace('__KAI_RENDER_MS__', String(Date.now() - t0)));
+  var html = out.getContent().replace('__KAI_RENDER_MS__', String(Date.now() - t0));
+  // KAI-TEMA: lapisan desain dari Tema.html (TemaPasang.gs). Jangan dihapus saat memperbarui Code/Index.
+  if (typeof temaInject_ === 'function') html = temaInject_(html);
+  out.setContent(html);
   return out
     .setTitle('Gangguan Operasional · KAI')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')

@@ -19,7 +19,8 @@ from html_include import expand  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 SEPARATE = [('11_SeedJadwal.gs', 'SeedJadwal.gs'), ('13_AsetLaporan.gs', 'AsetLaporan.gs'),
-            ('18_SeedPeta.gs', 'SeedPeta.gs'), ('19_SeedGapeka26.gs', 'SeedGapeka26.gs'), ('20_SeedGapeka25.gs', 'SeedGapeka25.gs'), ('24_SeedOperasi.gs', 'SeedOperasi.gs'), ('appsscript.json', 'appsscript.json')]
+            ('18_SeedPeta.gs', 'SeedPeta.gs'), ('19_SeedGapeka26.gs', 'SeedGapeka26.gs'), ('20_SeedGapeka25.gs', 'SeedGapeka25.gs'), ('24_SeedOperasi.gs', 'SeedOperasi.gs'),
+            ('36_TemaPasang.gs', 'TemaPasang.gs'), ('Tema.html', 'Tema.html'), ('appsscript.json', 'appsscript.json')]   # tema v4.2 (9 Des 2026): berkas terpisah di editor
 
 
 def read(name):

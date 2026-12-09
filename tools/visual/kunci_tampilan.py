@@ -54,6 +54,7 @@ def banding():
         p = os.path.join(SHOTS, k + '.png')
         if not os.path.exists(p): hilang.append(k); continue
         cur, size = kecil(p)
+        cur = cur.quantize(colors=96, method=Image.Quantize.MEDIANCUT).convert('RGB')   # perlakuan sama dengan acuan
         ref = Image.open(os.path.join(ACUAN, k + '.png')).convert('RGB')
         dt = abs(size[1] - meta['h']) / max(1, meta['h'])
         h = min(ref.size[1], cur.size[1])

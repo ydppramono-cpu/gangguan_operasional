@@ -42,7 +42,7 @@ page = ''
 try:
     page = expand(SRC, 'Index')
     used = used_partials(SRC)
-    all_html = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(SRC, '*.html'))} - {'Index'}
+    all_html = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(SRC, '*.html'))} - {'Index', 'Tema'}   # Tema.html disuntik doGet (36_TemaPasang.gs), bukan include
     for orphan in sorted(all_html - used):
         errors.append('berkas HTML tidak di-include di mana pun: %s.html' % orphan)
 except (ValueError, FileNotFoundError) as exc:
