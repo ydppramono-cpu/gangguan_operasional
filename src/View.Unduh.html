@@ -25,7 +25,7 @@
           <label class="lbl mt" for="rpt-notes">Catatan / arahan analis (opsional, menjadi satu slide)</label>
           <textarea id="rpt-notes" class="inp" rows="3" x-model="opt.notes" placeholder="Mis. arahan pimpinan, konteks rapat, atau tindak lanjut yang sudah berjalan."></textarea>
           <details class="mt">
-            <summary><b x-text="'Rujukan tambahan (' + refs.length + ')'"></b> — berita/kajian yang ingin dikutip (catatan kaki &amp; daftar sumber APA)</summary>
+            <summary><b x-text="'Rujukan tambahan (' + refs.length + ')'"></b> berita/kajian yang ingin dikutip, untuk catatan kaki &amp; daftar sumber APA</summary>
             <p class="note">Hanya masukkan sumber yang sudah Anda baca dari aslinya. Rujukan di sini tersimpan di peramban ini saja; agar dipakai semua pengguna, tambahkan baris ke tab <b>M_RUJUKAN</b> (Master tambahan).</p>
             <template x-for="(r, i) in refs" :key="i">
               <div class="refrow"><span x-text="'[' + (i + 1) + '] ' + r.apa"></span> <button class="btn sm" @click="delRef(i)">Hapus</button></div>
@@ -49,6 +49,10 @@
         <div class="card-f" x-text="'Dibuat di perangkat Anda dalam ±5–20 detik. PPT & PDF berisi halaman, urutan, dan posisi yang sama; grafik PPT dapat diedit (klik kanan → Edit Data). ' + (libCount ? libCount + ' rujukan terverifikasi tersedia.' : 'Pustaka rujukan (M_RUJUKAN) belum termuat.')"></div>
       </div>
       <div class="card">
+        <div class="card-h"><div><h3>Laporan kinerja KA batubara</h3><p>Siklus rangkaian per trainset, KPI wajib, hambatan terminal, gangguan KA batubara. PPT dan PDF berisi halaman yang sama; Excel pendamping memuat semua angka.</p></div></div>
+        <div class="card-b"><?!= include('Part.BbUnduh'); ?></div>
+      </div>
+      <div class="card">
         <div class="card-h"><div><h3>Data</h3><p>Tabel yang sudah dinormalkan, termasuk uraian kejadian</p></div></div>
         <div class="card-b">
           <div class="tbl-x"><table class="tbl">
@@ -62,7 +66,7 @@
         </div>
       </div>
     </div>
-    <p class="note mt">Pendapatan terekspos adalah perkiraan dan belum divalidasi Finance. Unduhan berisi uraian kejadian lengkap — perlakukan sebagai dokumen internal.</p>
+    <p class="note mt">Pendapatan terekspos adalah perkiraan dan belum divalidasi Finance. Unduhan berisi uraian kejadian lengkap; perlakukan sebagai dokumen internal.</p>
   </section>
 </template>
 <script>

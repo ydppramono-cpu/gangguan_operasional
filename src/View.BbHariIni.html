@@ -4,21 +4,21 @@
     <?!= include('Part.BbFilter'); ?>
 
     <div class="card mt bb-north" x-show="N">
-      <div class="card-h"><div><h3>Siklus rangkaian: realisasi vs program</h3>
-        <p x-text="N ? 'Jam per putaran muat → isi → bongkar → kosong · rata-rata tertimbang ' + KAI.fmt.n(N.nKa) + ' KA di ' + N.nRel + ' relasi · ' + $store.bb.periodTxt() + ' · program ' + $store.bb.versi : ''"></p></div></div>
+      <div class="card-h"><div><h3>Siklus rangkaian (WPKA): aktual vs SOP</h3>
+        <p x-text="N ? 'Satu putaran trainset: muat → isi → bongkar → kosong · rata-rata ' + KAI.fmt.n(N.nSik) + ' siklus dari ' + KAI.fmt.n(N.nTs) + ' trainset di ' + N.nRel + ' relasi · ' + $store.bb.periodTxt() : ''"></p></div></div>
       <div class="card-b bb-north-b">
         <div class="bb-north-num">
-          <div class="lbl">Realisasi per putaran</div>
+          <div class="lbl">Aktual per putaran</div>
           <div class="val num" x-text="N ? dur(N.real) : '–'"></div>
-          <div class="cmp" x-text="N ? 'Program ' + dur(N.prog) : ''"></div>
+          <div class="cmp" x-text="N ? 'SOP ' + dur(N.prog) + (N.gap ? ' · pola GAPEKA ' + dur(N.gap.prog) : '') : ''"></div>
           <div class="delta-big" :class="N && N.d > 0 ? 'bad-t' : 'good-t'" x-text="N ? sign(N.d) + ' (' + (N.pct > 0 ? '+' : '') + KAI.fmt.d1(N.pct) + '%)' : ''"></div>
-          <p class="note" x-show="N && N.worst" x-text="N && N.worst ? 'Selisih terbesar: ' + N.worst.n.toLowerCase() + ' ' + sign(N.worst.d) + ' dari program.' : ''"></p>
+          <p class="note" x-show="N && N.worst" x-text="N && N.worst ? 'Selisih terbesar: ' + N.worst.n.toLowerCase() + ' ' + sign(N.worst.d) + ' dari SOP.' : ''"></p>
           <button class="btn sm primary mt-s" x-show="N && N.worst" @click="goWhy(N.tab)">Lihat penyebabnya</button>
         </div>
         <div class="bb-north-chart"><div class="chart" x-chart="compOpt"></div></div>
       </div>
     </div>
-    <p class="note mt" x-show="$store.bb.KW && !N">Siklus rangkaian belum dapat dihitung: tidak ada relasi dengan program dan realisasi keempat komponen pada saringan ini.</p>
+    <p class="note mt" x-show="$store.bb.KW && !N" x-text="$store.bb.parts.pranopka ? 'Siklus rangkaian tidak tercatat pada saringan ini: tidak ada rantai trainset (Pranopka) yang tertaut dengan program SOP.' : 'Memuat rantai trainset (Pranopka)…'"></p>
 
     <div class="card mt bb-daybar" x-show="SRC">
       <div class="card-b">
@@ -28,7 +28,7 @@
               <input type="date" class="inp" :value="sel" :min="SRC && SRC.lo" :max="SRC && SRC.hi" @change="setDay($event.target.value)" aria-label="Pilih tanggal">
               <button class="btn sm" @click="shift(1)" aria-label="Hari berikutnya">›</button>
               <button class="btn sm ghost" x-show="SRC && sel !== SRC.common" @click="setDay('')" x-text="'Kembali ke ' + (SRC ? KAI.fmt.day(SRC.common) : '')"></button></div>
-            <p class="note" x-text="SRC ? 'Bawaan: tanggal terakhir yang tercakup semua sumber (' + KAI.fmt.day(SRC.common) + '). Bukan waktu nyata.' : ''"></p></div>
+            <p class="note" x-text="SRC ? 'Bawaan: tanggal terakhir yang tercakup semua sumber (' + KAI.fmt.day(SRC.common) + '). Bukan pemantauan langsung.' : ''"></p></div>
           <div class="bb-srcs"><template x-for="x in (SRC ? SRC.L : [])" :key="x.id">
             <span class="bb-src" :class="cover(x) ? 'ok' : 'off'" :title="x.s + (x.d ? ': ' + KAI.fmt.day(x.d0) + ' s.d. ' + KAI.fmt.day(x.d) : ': tidak tercatat')">
               <b x-text="x.n"></b><span x-text="x.d ? 'data s.d. ' + KAI.fmt.day(x.d) : 'tidak tercatat'"></span></span></template></div>
@@ -48,7 +48,7 @@
         </div>
 
         <div class="mt">
-          <div class="card"><div class="card-h"><div><h3>KA terlambat melewati toleransi — rantai penyebab</h3><p>Klik baris untuk membuka rantai: perjalanan → terminal → hambatan → gangguan pada KA yang sama (tanggal ±1 hari)</p></div></div>
+          <div class="card"><div class="card-h"><div><h3>KA terlambat melewati toleransi dan rantai penyebabnya</h3><p>Klik baris untuk membuka rantai: perjalanan → terminal → hambatan → gangguan pada KA yang sama (tanggal ±1 hari)</p></div></div>
             <div class="card-b tbl-wrap"><table class="tbl sm"><thead><tr><th class="tog" style="width:28px"></th><th>KA</th><th>Relasi</th><th>Berangkat</th><th class="num">Lambat berangkat</th><th>Datang</th><th class="num">Lambat datang</th><th>Catatan terkait</th></tr></thead>
               <template x-for="r in D.late.slice(0, nLate)" :key="r.ka + r.rel + r.mut"><tbody>
                 <tr class="click" @click="toggle(r.ka + r.mut)" :aria-expanded="!!open[r.ka + r.mut]"><td class="tog muted" x-text="open[r.ka + r.mut] ? '▾' : '▸'"></td><td><b x-text="r.ka"></b> <small x-text="r.mut"></small></td><td x-text="r.rel"></td><td class="nowrap" x-text="r.brk"></td>

@@ -9,6 +9,10 @@
   <div class="fld"><span>Muatan</span><div class="seg"><template x-for="w in ['Semua','Isi','Kosong']" :key="w"><button :aria-pressed="$store.bb.f.mut === w" @click="$store.bb.f.mut = w" x-text="w"></button></template></div></div>
   <div class="fld"><span>Statistik</span><div class="seg"><button :aria-pressed="$store.bb.f.stat === 'mean'" @click="$store.bb.f.stat = 'mean'" title="Sama dengan deck Siklus">Rata-rata</button><button :aria-pressed="$store.bb.f.stat === 'median'" @click="$store.bb.f.stat = 'median'" title="Tahan pencilan">Median</button></div></div>
   <span class="spacer"></span>
+  <div class="dl-wrap" x-data="{ o: false }" @click.outside="o = false" @keydown.escape="o = false">
+    <button class="btn sm" @click="o = !o" :aria-expanded="String(o)" aria-haspopup="dialog"><svg class="i"><use href="#i-download"/></svg><span>Unduh laporan</span></button>
+    <div class="bb-dl-pop" role="dialog" aria-label="Unduh laporan Batubara" x-show="o" x-transition.opacity x-cloak><?!= include('Part.BbUnduh'); ?></div>
+  </div>
   <span class="note" x-show="$store.bb.meta" x-text="$store.bb.meta ? 'Data ' + $store.bb.meta.db + ' · diperbarui ' + $store.bb.meta.sourceUpdated : ''"></span>
 </div>
 <div class="loading mt-s" x-show="$store.bb.busy"><span class="spin"></span>Memuat data Batubara…</div>

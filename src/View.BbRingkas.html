@@ -5,7 +5,7 @@
     <div class="headline mt" x-show="tot">
       <div style="flex:1"><h2>Siklus rangkaian batubara</h2><p x-text="answer"></p></div>
     </div>
-    <div class="empty mt" x-show="$store.bb.ready && $store.bb.parts.pranopka && TS && !TS.S.length">Belum ada siklus tertaut untuk saringan ini. Siklus disusun dari rantai EKS KA Pranopka dan jam nyata KELKA.</div>
+    <div class="empty mt" x-show="$store.bb.ready && $store.bb.parts.pranopka && TS && !TS.S.length">Belum ada siklus tertaut untuk saringan ini. Siklus disusun dari rantai EKS KA Pranopka dan jam aktual KELKA.</div>
 
     <div class="bb-band mt" x-show="tot">
       <div class="bb-band-h">Capaian</div>
@@ -48,13 +48,13 @@
             <div class="bb-cause">
               <div class="bb-cause-h"><b x-text="(i + 1) + '. ' + p.n.charAt(0).toUpperCase() + p.n.slice(1) + ' ' + p.rel"></b><span x-text="$data.fmtTon(p.ton)"></span></div>
               <div class="bb-cause-bar"><i :style="'width:' + Math.max(4, Math.round((p.ton || 0) / topMax * 100)) + '%'"></i></div>
-              <div class="muted" x-text="'Median nyata ' + jam(p.real) + ' · program SOP ' + jam(p.prog) + ' · rata-rata kelebihan ' + jam(p.perSiklus) + ' per siklus · ' + KAI.fmt.n(p.nS) + ' siklus'"></div>
+              <div class="muted" x-text="'Median aktual ' + jam(p.real) + ' · program SOP ' + jam(p.prog) + ' · rata-rata kelebihan ' + jam(p.perSiklus) + ' per siklus · ' + KAI.fmt.n(p.nS) + ' siklus'"></div>
             </div>
           </template>
           <p class="muted" x-show="!top.length">Tidak ada kelebihan waktu di atas SOP.</p>
         </div></div>
       <div class="card">
-      <div class="card-h"><div><h3>Siklus per relasi: nyata, program SOP, dan pola GAPEKA</h3><p>Median jam per siklus per bagian (terminal muat · isi · terminal bongkar · kosong) · garis merah = SOP · belah ketupat = pola GAPEKA · klik relasi untuk ruang kendali</p></div></div>
+      <div class="card-h"><div><h3>Siklus per relasi: aktual, program SOP, dan pola GAPEKA</h3><p>Median jam per siklus per bagian (terminal muat · isi · terminal bongkar · kosong) · garis merah = SOP · belah ketupat = pola GAPEKA · klik relasi untuk ruang kendali</p></div></div>
       <div class="card-b fill"><div class="chart" x-chart="relOpt" @chart-click="clickRel({ name: $event.detail.name })"></div></div>
       </div>
     </div>

@@ -74,7 +74,7 @@
               <tr class="click" @click="x.segKey ? $store.app.open('petak', x.segKey) : $store.app.go('telusuri', { ids: x.ids, label: x.lokasi + ' (YTD)', period: 'all' })"><td><b x-text="x.lokasi"></b><div class="note" x-text="x.wilayah"></div></td><td class="num" x-text="x.n + ' kejadian · ' + KAI.fmt.n(x.menit) + ' menit'"></td></tr>
             </template>
           </tbody></table>
-          <div class="empty" x-show="rep === 'p' ? !R.crossDetail.repeat.length : !R.crossYtd.repeat.length" x-text="rep === 'p' ? 'Tidak ada lokasi berulang pada periode ini — coba saklar Sepanjang tahun.' : 'Tidak ada lokasi berulang sepanjang tahun ini.'"></div>
+          <div class="empty" x-show="rep === 'p' ? !R.crossDetail.repeat.length : !R.crossYtd.repeat.length" x-text="rep === 'p' ? 'Tidak ada lokasi berulang pada periode ini. Coba saklar Sepanjang tahun.' : 'Tidak ada lokasi berulang sepanjang tahun ini.'"></div>
         </div>
       </div>
       <div class="card">

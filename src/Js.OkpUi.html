@@ -93,8 +93,8 @@ document.addEventListener('alpine:init', function () {
       },
       get answer() {
         var t = this.tot, S = this.S; if (!t) return '';
-        return ym2(S.f.m0) + (S.f.m1 !== S.f.m0 ? '–' + ym2(S.f.m1) : '') + ': ' + KAI.fmt.n(t.n) + ' KA mengangkut ' + KAI.fmt.d1(t.pnp / 1e6) + ' juta penumpang dengan pendapatan ' + KAI.fmt.rp(t.pend) +
-          '; okupansi dinamis tertimbang ' + pc(t.lf) + '. ' + (t.negKerja ? t.negKerja + ' KA memiliki kontribusi marjin negatif pada hari kerja (lihat Keputusan jalan/batal).' : 'Tidak ada KA dengan kontribusi marjin negatif pada hari kerja.');
+        return ym2(S.f.m0) + (S.f.m1 !== S.f.m0 ? '–' + ym2(S.f.m1) : '') + ': ' + KAI.fmt.n(t.n) + ' KA mengangkut ' + KAI.fmt.d1(t.pnp / 1e6) + ' juta penumpang dengan pendapatan tiket ' + KAI.fmt.rp(t.pend) +
+          '; okupansi dinamis tertimbang ' + pc(t.lf) + '. ' + (t.negKerja ? t.negKerja + ' KA memiliki kontribusi marjin negatif pada hari kerja (lihat halaman Pola operasi).' : 'Tidak ada KA dengan kontribusi marjin negatif pada hari kerja.');
       },
       get list() {
         var self = this, q = this.q.toLowerCase(), RK = this.S.RK;

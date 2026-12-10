@@ -304,7 +304,7 @@ document.addEventListener('alpine:init', function () {
     var PC = { P1: '#C0392B', P2: '#E0861A', P3: '#E9C46A', P4: '#3B5BDB', '': '#A8B3C7' };
     return {
       tab: 'pra', pri: '', sortK: '', sortD: -1, pq: '',
-      get staleTxt() { var d = this.S && this.S.asOf; return d ? 'Data RHI ' + KAI.fmt.mon(this.R.ym) + ' belum tersedia — status & daftar pantau memakai RHI per ' + Number(d.slice(8, 10)) + ' ' + KAI.fmt.mon(d.slice(0, 7)) + ' (RHI terakhir ≤ tanggal kejadian).' : ''; },
+      get staleTxt() { var d = this.S && this.S.asOf; return d ? 'Data RHI ' + KAI.fmt.mon(this.R.ym) + ' belum tersedia; status & daftar pantau memakai RHI per ' + Number(d.slice(8, 10)) + ' ' + KAI.fmt.mon(d.slice(0, 7)) + ' (RHI terakhir ≤ tanggal kejadian).' : ''; },
       get petakYm() { var T = (this.K && this.K.thiPetak) || []; return T.reduce(function (a, r) { return r[1] > a ? r[1] : a; }, ''); },
       get petakAll() { var ym = this.petakYm, regs = this.regs; return ((this.K && this.K.thiPetak) || []).filter(function (r) { return r[1] === ym && (!regs.length || regs.indexOf(r[0]) >= 0); }).length; },
       get petak() {

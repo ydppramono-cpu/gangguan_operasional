@@ -2,7 +2,7 @@
      Disisipkan di View.Profil untuk profil 'sarana' dan 'depo'. Mesin: KAIS (Js.Sarana). -->
 <template x-if="$store.app.params.type === 'sarana'">
   <div x-data="vUnitCard" class="mt">
-    <template x-if="!u"><div class="callout">Unit ini bukan lokomotif, kereta, atau gerbong di Referensi Sarana SAP — kartu unit tidak tersedia (KRL/KRD belum dihitung).</div></template>
+    <template x-if="!u"><div class="callout">Unit ini bukan lokomotif, kereta, atau gerbong di Referensi Sarana SAP, sehingga kartu unit tidak tersedia (KRL/KRD belum dihitung).</div></template>
     <template x-if="u">
       <div class="ucard">
         <div class="uc-id">

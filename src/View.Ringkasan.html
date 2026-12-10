@@ -28,7 +28,7 @@
       <div class="sorot-row">
         <span class="sorot-t"><svg class="i"><use href="#i-bulb"/></svg>Sorotan</span>
         <template x-for="f in KAIPita.top(IB, 3)" :key="f.id">
-          <button type="button" class="sorot-c" :class="'t-' + f.tone" @click="KAIPita.go(f)" :title="f.text + (f.rec ? ' — Tindakan: ' + f.rec.title : '')">
+          <button type="button" class="sorot-c" :class="'t-' + f.tone" @click="KAIPita.go(f)" :title="f.text + (f.rec ? '. Tindakan: ' + f.rec.title : '')">
             <b x-text="f.metric"></b><span x-text="f.head"></span><em x-text="f.rec ? 'Tindakan: ' + f.rec.title : (f.src ? f.src.label : '')"></em>
           </button>
         </template>

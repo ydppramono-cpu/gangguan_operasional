@@ -12,10 +12,10 @@
         <div class="bb-kpi bb-kpi-main" role="listitem" x-show="$store.bb.north" @click="$store.app.go('bb-hariini')" title="Buka Hari ini">
           <span class="bb-dot" :style="'background:' + stc($store.bb.north && $store.bb.north.d > 0 ? ($store.bb.north.pct > 15 ? 'bad' : 'warn') : 'ok')"></span>
           <div class="grp">Peredaran</div>
-          <div class="lbl">Siklus rangkaian per putaran (realisasi)</div>
+          <div class="lbl">Siklus rangkaian (WPKA) aktual</div>
           <div class="val" x-text="$store.bb.north ? BBK.fmt.dur($store.bb.north.real) : '–'"></div>
-          <div class="tgt" x-text="$store.bb.north ? 'Program ' + BBK.fmt.dur($store.bb.north.prog) + ' · ' + ($store.bb.north.pct > 0 ? '+' : '') + KAI.fmt.d1($store.bb.north.pct) + '%' : ''"></div>
-          <div class="sub" x-text="$store.bb.north && $store.bb.north.worst ? 'Selisih terbesar: ' + $store.bb.north.worst.n.toLowerCase() : 'Semua komponen dalam program'"></div>
+          <div class="tgt" x-text="$store.bb.north ? 'SOP ' + BBK.fmt.dur($store.bb.north.prog) + ' · ' + ($store.bb.north.pct > 0 ? '+' : '') + KAI.fmt.d1($store.bb.north.pct) + '% · ' + KAI.fmt.n($store.bb.north.nSik) + ' siklus trainset' : ''"></div>
+          <div class="sub" x-text="$store.bb.north && $store.bb.north.worst ? 'Selisih terbesar: ' + $store.bb.north.worst.n.toLowerCase() : 'Semua komponen dalam SOP'"></div>
         </div>
         <template x-for="c in core" :key="c.id">
             <div class="bb-kpi" role="listitem" :title="c.def || ''">

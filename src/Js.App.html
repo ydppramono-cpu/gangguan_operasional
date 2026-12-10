@@ -16,7 +16,7 @@ KAI.ROUTES = [
   { id: 'eksposur', title: 'Pendapatan terekspos', icon: 'i-coin', group: 'Laporan' },
   { id: 'manfaat', title: 'Manfaat per KA', icon: 'i-rail', group: 'Laporan' },
   { id: 'okupansi', title: 'Okupansi, pendapatan dan biaya per KA', icon: 'i-coin', group: 'Laporan' },
-  { id: 'keputusan', title: 'Keputusan jalan/batal KA', icon: 'i-coin', group: 'Laporan' },
+  { id: 'keputusan', title: 'Pola operasi KA (hari kerja / akhir pekan)', icon: 'i-coin', group: 'Laporan' },
   { id: 'telusuri', title: 'Telusuri kejadian', icon: 'i-list', group: 'Analisis' },
   { id: 'bb-ringkas', title: 'Ringkasan siklus batubara', icon: 'i-route', group: 'Batubara' },
   { id: 'bb-hariini', title: 'Batubara hari ini', icon: 'i-route', group: 'Batubara' },
@@ -38,7 +38,7 @@ KAI.WORKSPACES = [
   { id: 'ws-kelambatan', title: 'Kelambatan', icon: 'i-signal', pages: [{ id: 'kelambatan', label: 'Kelambatan Daop/Divre' }], hidden: ['prioritas'] },
   { id: 'ws-jaringan', title: 'Jaringan & prasarana', icon: 'i-map', pages: [{ id: 'wilayah', label: 'Wilayah & koridor' }, { id: 'perlintasan', label: 'Perlintasan & JPL' }] },
   { id: 'ws-armada', title: 'Armada', icon: 'i-train', pages: [{ id: 'sarana', label: 'Sarana & armada' }] },
-  { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }, { id: 'manfaat', label: 'Manfaat per KA' }, { id: 'okupansi', label: 'Okupansi' }, { id: 'keputusan', label: 'Jalan/batal' }] },
+  { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }, { id: 'manfaat', label: 'Manfaat per KA' }, { id: 'okupansi', label: 'Okupansi' }, { id: 'keputusan', label: 'Pola operasi' }] },
   { id: 'ws-telusuri', title: 'Telusuri', icon: 'i-list', pages: [{ id: 'telusuri', label: 'Telusuri kejadian' }, { id: 'jalanbatal', label: 'KA jalan / batal' }] },
   { id: 'ws-batubara', title: 'Batubara', icon: 'i-route', pages: [{ id: 'bb-ringkas', label: 'Ringkasan' }, { id: 'bb-hariini', label: 'Hari ini' }, { id: 'bb-capaian', label: 'Capaian' }, { id: 'bb-siklus', label: 'Penyebab' }, { id: 'bb-trainset', label: 'Trainset' }] }
 ];
@@ -339,7 +339,7 @@ document.addEventListener('alpine:init', function () {
           self.notif.log = log;
           var fresh = r.version && r.version !== mine && r.schemaOk !== false;
           var news = log.filter(function (x) { return x.isNew; });
-          if (fresh && !self.notif.has && !self.notif.open) self.say('Data gangguan baru tersedia — klik ikon lonceng untuk memuat.');
+          if (fresh && !self.notif.has && !self.notif.open) self.say('Data gangguan baru tersedia. Klik ikon lonceng untuk memuat.');
           self.notif.has = !!fresh; self.notif.items = news.length ? news : (fresh ? [{ version: r.version }] : []);
           var dn = KAIA.sum(news, function (x) { return x.dRows || 0; }), dm = KAIA.sum(news, function (x) { return x.dMenit || 0; });
           self.notif.summary = fresh ? (news.length ? (dn >= 0 ? '+' : '') + KAI.fmt.n(dn) + ' kejadian, ' + (dm >= 0 ? '+' : '') + KAI.fmt.n(dm) + ' menit sejak data Anda dimuat.' : 'Snapshot baru telah terbit.') : '';

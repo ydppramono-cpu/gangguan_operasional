@@ -1,0 +1,15 @@
+<!-- Part.BbUnduh — unduhan laporan kinerja KA batubara (desain C, keputusan pemilik 8 Des 2026): dua tingkat × PPT/PDF/Excel/CSV dari satu model (Js.BbReport). Mengikuti saringan Batubara. -->
+<div class="bb-unduh" x-data="vBbUnduh">
+  <div class="fld"><span>Isi laporan</span><div class="seg">
+    <button :aria-pressed="String(tier === 'ringkas')" @click="tier = 'ringkas'" title="±13 halaman: ringkasan, KPI wajib, siklus, hambatan, gangguan, trainset, rekomendasi">Ringkas eksekutif</button>
+    <button :aria-pressed="String(tier === 'lengkap')" @click="tier = 'lengkap'" title="Ditambah lampiran per relasi, kinerja terminal, OTP, gangguan per nomor KA">Analisis lengkap</button></div></div>
+  <div class="fld"><span>Wilayah</span><div class="seg"><template x-for="w in ['Sumsel','Divre III','Divre IV']" :key="w"><button :aria-pressed="String($store.bb.f.wil === w)" @click="$store.bb.f.wil = w" x-text="w"></button></template></div></div>
+  <p class="note" x-text="'Saringan: ' + ($store.bb.months.length ? $store.bb.periodTxt() : 'bulan mengikuti data') + ', pemilik ' + $store.bb.f.pem + ', muatan ' + $store.bb.f.mut + '. Ubah bulan di bilah saringan Batubara.'"></p>
+  <div class="bb-unduh-b">
+    <button class="btn sm primary" :disabled="busy" @click="go('pptx')">PowerPoint</button>
+    <button class="btn sm" :disabled="busy" @click="go('pdf')">PDF</button>
+    <button class="btn sm" :disabled="busy" @click="go('xlsx')">Excel pendamping</button>
+    <button class="btn sm" :disabled="busy" @click="go('csv')">CSV siklus</button>
+  </div>
+  <p class="note" role="status" x-text="msg"></p>
+</div>

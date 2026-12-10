@@ -21,7 +21,7 @@
       menitFlag
         ? { k: 'menit', label: 'Menit kelambatan kosong/tidak angka', wajib: true, saran: 'Isi Total Andil Kelka (menit) dengan angka bulat.',
           test: function (r) { return has(r, /Menit (kosong|tidak numerik|bukan bilangan bulat)/); } }
-        : { k: 'menit', label: 'Menit 0 atau kosong', wajib: true, saran: 'Isi Total Andil Kelka (menit). Data ini belum membedakan kosong dan 0 — pisah otomatis setelah sinkron berikutnya.',
+        : { k: 'menit', label: 'Menit 0 atau kosong', wajib: true, saran: 'Isi Total Andil Kelka (menit). Data ini belum membedakan kosong dan 0; dipisah otomatis setelah sinkron berikutnya.',
           test: function (r) { return !(r.menit > 0) || has(r, /Menit (tidak numerik|bukan bilangan bulat)/); } },
       { k: 'lokasi', label: 'Lokasi tidak dikenal', wajib: true, saran: 'Tulis lokasi sebagai kode stasiun (mis. KAC) atau petak A-B sesuai master.',
         test: function (r) { return has(r, /Lokasi tidak dikenal/) || (!r.lokType && !drv(r, 'lokasi')); } },

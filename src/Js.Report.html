@@ -381,7 +381,7 @@ window.KAIReport = (function () {
         [rgS[0] ? regionLong(rgS[0].wilayah) + ' adalah wilayah dengan kelambatan terbesar di ' + curN + ' (' + f.n(rgS[0].menit) + ' menit, ' + pctS(share(rgS[0].menit, K.menit)) + ')' + (rgS[1] ? ', disusul ' + regionLong(rgS[1].wilayah) + ' (' + f.n(rgS[1].menit) + ' menit)' : '') + (rgS[2] ? ' dan ' + regionLong(rgS[2].wilayah) + ' (' + f.n(rgS[2].menit) + ' menit).' : '.') : '',
          rgS[0] && rgS[0].worst ? rgS[0].worst.lokasi + ' terberat (' + f.n(rgS[0].worst.menit) + ' menit).' : '',
          freqTop && freqTop.freq ? freqTop.freq.lokasi + ' paling sering terganggu (' + freqTop.freq.n + 'x).' : '',
-         zero.length ? zero.map(function (z) { return regionLong(z.wilayah); }).join(', ') + ' tidak mencatat kejadian — perlu konfirmasi kelengkapan input.' : ''].filter(Boolean),
+         zero.length ? zero.map(function (z) { return regionLong(z.wilayah); }).join(', ') + ' tidak mencatat kejadian; kelengkapan input perlu dikonfirmasi.' : ''].filter(Boolean),
         function (s) { return recFrom(s, ['Operasional', 'Alam'], ['Siagakan troubleshooter & peralatan pemulihan di ' + (rgS[0] && rgS[0].worst ? rgS[0].worst.lokasi : 'koridor terberat')].concat(zero.length ? ['Konfirmasi kelengkapan laporan ' + zero.map(function (z) { return z.wilayah; }).join(', ')] : []), 3).split(/; (?=\()/); });
 
       var PRk = KD() ? KAIK.pras(recs, KD(), R.ym, regions) : null, SRk = KD() ? KAIK.sar(recs, KD(), ctx.ref, R.ym, regions) : null;
@@ -496,7 +496,7 @@ window.KAIReport = (function () {
         add(s, 'pareto', b[0], 4.42, 2.93, 0.95, { rows: (b[3].length ? b[3] : [{ label: 'Tidak ada', rp: 0 }]).map(function (x) { return [clip(String(x.label).replace(/^[^-–]{2,40}\s[-–]\s/, ''), 40), fm().rp(x.rp)]; }) });
       });
       insrec(s, R.P.base + ': pendapatan terekspos KA penumpang ' + fm().rp(E.penumpang) + (E.paretoP[0] ? ' didorong ' + E.paretoP.slice(0, 2).map(function (x) { return x.label.toLowerCase(); }).join(' dan ') : '') + '; KA barang ' + fm().rp(E.barang) + (E.paretoB[0] ? ' didorong ' + E.paretoB.slice(0, 2).map(function (x) { return x.label.toLowerCase(); }).join(' dan ') : '') + '. YtD: penumpang ' + fm().rp(Ey.penumpang) + ', barang ' + fm().rp(Ey.barang) + (Ey.paretoP[0] ? '; terbesar ' + Ey.paretoP[0].label.toLowerCase() + ' (' + fm().rp(Ey.paretoP[0].rp) + ').' : '.'),
-        recText(['Prioritaskan keandalan menurut Pareto Rp (bukan menit saja): ' + [E.paretoB[0] && E.paretoB[0].label, E.paretoP[0] && E.paretoP[0].label].filter(Boolean).join('; ').toLowerCase(), 'Tahap lanjut: Net RaR (faktor dampak) dan kerugian aktual (refund, kompensasi, pembatalan, penalti SLA, klaim) — perlu sign-off Operasi, Komersial, Keuangan & Manajemen Risiko']), 5.5, 0.62, 0.62);
+        recText(['Prioritaskan keandalan menurut Pareto Rp (bukan menit saja): ' + [E.paretoB[0] && E.paretoB[0].label, E.paretoP[0] && E.paretoP[0].label].filter(Boolean).join('; ').toLowerCase(), 'Tahap lanjut: Net RaR (faktor dampak) dan kerugian aktual (refund, kompensasi, pembatalan, penalti SLA, klaim) memerlukan persetujuan Operasi, Komersial, Keuangan & Manajemen Risiko']), 5.5, 0.62, 0.62);
     }
 
     /* =====================================================================================
@@ -567,7 +567,7 @@ window.KAIReport = (function () {
       KAIA.CLASSES.forEach(function (c, i) {
         var x = i % 2 ? 10.42 : 8.0, yy = i < 2 ? 0.95 : 2.62, tc = KAIA.topOf(Lc.filter(function (r) { return r.kelas === c; }), c, cfg, 3);
         var items = tc.map(function (t) { var p = statKind(Lpv, c, t.label); return { t: clip(t.label, 38), s: y + ': ' + t.n + 'x · ' + f.n(t.menit) + ' menit   |   ' + (y - 1) + ': ' + p.n + 'x · ' + f.n(p.menit) + ' menit' }; });
-        while (items.length < 3) items.push({ t: '— tidak ada kejadian lain', s: '', muted: true });
+        while (items.length < 3) items.push({ t: 'Tidak ada kejadian lain', s: '', muted: true });
         add(s4, 'listcards', x, yy, 2.33, 0.3 + 0.05 + 0.42 * 3, { head: 'Top 3 ' + CLS_SHORT[c].replace('Ops/layanan/keamanan', 'Ops/layanan') + ' ' + y + ' (' + f.n(cc[c].n) + 'x · ' + f.n(cc[c].menit) + ' menit)', color: CLS[c], headSize: 8.5, headH: 0.3, items: items, itemH: 0.39, step: 0.42, tSize: 7.3, sSize: 7 });
       });
       note(s4, 8.0, 4.22, 4.75, 0.3, 'Top 3 = menit terbesar ' + setara + ' ' + y + ' vs subgangguan sama ' + setara + ' ' + (y - 1) + ' (periode sama dengan grafik).');
@@ -625,7 +625,7 @@ window.KAIReport = (function () {
         return [{ t: r.d ? (r.d < 10 ? '0' : '') + r.d + '/' + r.ym.slice(5, 7) + '/' + r.ym.slice(2, 4) : f.mon(r.ym), color: c }, { t: clip(r.lokasi || 'Tidak tercatat', 26), color: c }, { t: r.sarana[0] ? f.unit(r.sarana[0]) : 'Tidak tercatat', color: c, align: 'center' }, { t: clip(subOf(r), 26), color: c }, { t: f.n(r.menit), bold: true, align: 'center' }]; }) : [['–', 'Tidak ada', '–', '–', '0']]), { fs: 7.5, colW: [0.65, 1.55, 1.05, 1.8, 0.55], headFill: NAVY, zebra: true });
       var repU = unitsH.filter(function (u) { return u.n >= 2; }).sort(byMenit);
       text(s7, 7.1, 4.12, 5.6, 0.4, 'Unit lokomotif/sarana berulang (≥2 kejadian): ' + (repU.length ? repU.slice(0, 4).map(function (u) { return f.unit(u.unit) + ' (' + u.n + 'x, ' + f.n(u.menit) + ' menit)'; }).join('; ') : 'tidak ada') + '.', { size: 8.5, bold: true, color: NAVY });
-      if (subs[0]) note(s7, 7.1, 4.58, 5.6, 0.4, cap(subs[0].k) + ' = ' + subs[0].n + ' kejadian, ' + f.n(subs[0].menit) + ' menit — tertinggi. ' + (hlLoc ? 'Merah = kejadian di ' + hlLoc + '.' : ''), 7.5);
+      if (subs[0]) note(s7, 7.1, 4.58, 5.6, 0.4, cap(subs[0].k) + ' = ' + subs[0].n + ' kejadian, ' + f.n(subs[0].menit) + ' menit, tertinggi. ' + (hlLoc ? 'Merah = kejadian di ' + hlLoc + '.' : ''), 7.5);
       insrec(s7, (j0 ? cap(j0.k) + ' menyumbang ' + pctS(share(j0.menit, Hs.menit)) + ' kelambatan ' + w + ' dari ' + pctS(share(j0.n, Hs.n)) + ' kejadian. ' : '') + (subs[0] ? 'Subgangguan terbesar: ' + subs.slice(0, 3).map(function (x) { return x.k.toLowerCase() + ' (' + f.n(x.menit) + ' menit)'; }).join(', ') + '.' : '') + (bigS[0] ? ' Kejadian terbesar: ' + clip(subOf(bigS[0]), 40).toLowerCase() + ' di ' + (bigS[0].lokasi || '–') + ' (' + f.n(bigS[0].menit) + "')." : ''),
         recFrom(s7, ['Sarana'], repU[0] ? ['RCA bersama depo untuk unit berulang ' + repU.slice(0, 3).map(function (u) { return f.unit(u.unit); }).join(', ')] : [], 3), 5.12, 0.85, 0.82);
 
@@ -738,7 +738,7 @@ window.KAIReport = (function () {
       band(s2, 0.6, 0.98, 5.95, 0.3, 'Jumlah kejadian per kelas durasi (menit)'); band(s2, 6.75, 0.98, 5.95, 0.3, 'Total menit per kelas durasi');
       chart(s2, 0.6, 1.32, 5.95, 3.95, { kind: 'bar', cats: bl, labels: true, noLegend: true, series: [{ name: 'Kejadian', values: bn, color: NAVY2 }] });
       chart(s2, 6.75, 1.32, 5.95, 3.95, { kind: 'bar', cats: bl, labels: true, noLegend: true, series: [{ name: 'Menit', values: bmn, color: ORANGE }] });
-      insrec(s2, 'Median ' + fm().n(med) + ' menit vs rerata ' + fm().n(mean) + ' menit — distribusi miring ke kanan (sedikit kejadian sangat lama). ' + fm().n(k80) + ' dari ' + fm().n(sorted.length) + ' kejadian (' + pctS(share(k80, sorted.length)) + ') menyumbang 80% menit; kejadian ≥240 menit: ' + fm().n(bn[5] + bn[6]) + ' (' + pctS(share(bmn[5] + bmn[6], tot)) + ' menit).',
+      insrec(s2, 'Median ' + fm().n(med) + ' menit vs rerata ' + fm().n(mean) + ' menit; sebaran miring ke kanan (sedikit kejadian sangat lama). ' + fm().n(k80) + ' dari ' + fm().n(sorted.length) + ' kejadian (' + pctS(share(k80, sorted.length)) + ') menyumbang 80% menit; kejadian ≥240 menit: ' + fm().n(bn[5] + bn[6]) + ' (' + pctS(share(bmn[5] + bmn[6], tot)) + ' menit).',
         recText(['Fokuskan investigasi dan pemulihan pada kelompok kecil kejadian berdurasi panjang (Pareto)', 'Tetapkan target waktu pemulihan per jenis gangguan dan pantau median, bukan hanya rerata']), 5.46, 0.62, 0.62);
     }
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -793,7 +793,7 @@ window.KAIReport = (function () {
       // wilayah YtD
       var rY = KAIA.regionsOf(Lt, regions.length ? regions : null), rs = rY.slice().sort(byMenit);
       regionMapSlide(rs.slice(0, 2).map(function (r) { return r.wilayah; }).join(' dan ') + ': wilayah penyumbang kelambatan ' + y0 + ' (' + C.ytdP.short + ')', null, 'Lokasi Gangguan paling sering dan paling lama per daerah ' + C.ytdP.label, rY, C.K.ytd.menit,
-        [rs[0] ? regionLong(rs[0].wilayah) + ' menyumbang ' + fm().n(rs[0].menit) + ' menit (' + pctS(share(rs[0].menit, C.K.ytd.menit)) + ')' + (rs[0].worst ? ' — didominasi ' + rs[0].worst.lokasi + ' (' + fm().n(rs[0].worst.menit) + ' menit).' : '.') : '',
+        [rs[0] ? regionLong(rs[0].wilayah) + ' menyumbang ' + fm().n(rs[0].menit) + ' menit (' + pctS(share(rs[0].menit, C.K.ytd.menit)) + ')' + (rs[0].worst ? ', didominasi ' + rs[0].worst.lokasi + ' (' + fm().n(rs[0].worst.menit) + ' menit).' : '.') : '',
          (function () { var t = rY.filter(function (r) { return r.freq; }).sort(function (a2, b2) { return b2.freq.n - a2.freq.n; })[0]; return t ? 'Lokasi paling sering terganggu ' + y0 + ': ' + t.freq.lokasi + ' (' + t.freq.n + 'x).' : ''; })()].filter(Boolean),
         ['(1) Memperkuat troubleshooter gangguan di koridor dengan menit terbesar;', '(2) Menyiapkan skenario rekayasa pola operasi untuk koridor rawan banjir.']);
       lastAppx('Wilayah penyumbang kelambatan ' + y0);
@@ -989,7 +989,7 @@ window.KAIReport = (function () {
       chart(s, 6.6, 2.55, 6.15, 1.1, { kind: 'barHStack', cats: [w], noLegend: false, legendBottom: true, small: true, series: KAIA.ALLK.filter(function (c) { return cls[c] && (cls[c].n || KAIA.CLASSES.indexOf(c) >= 0); }).map(function (c) { return { name: (CLS_SHORT[c] || 'Belum lengkap') + ' ' + f.n(cls[c].n) + 'x · ' + f.n(cls[c].menit) + ' menit', values: [cls[c].menit], color: CLS[c] || '9AA3B2' }; }) });
       band(s, 6.6, 3.72, 6.15, 0.24, 'Tiga kejadian dengan kelambatan terbesar, ' + R.P.base, { size: 9, fill: 'FFFFFF' });
       tbl(s, 6.6, 3.98, 6.15, 1.38, [['Tanggal', 'Lokasi', 'Uraian (dari laporan)', 'Menit']].concat(top.slice(0, 3).map(function (r) { return [(r.d < 10 ? '0' : '') + r.d + '/' + R.ym.slice(5, 7), clip(r.lokasi || '(lokasi tidak tercatat)', 26), clip((r.ka ? 'KA ' + r.ka + ' ' : '') + (r.judul || r.sub || ''), 80), { t: f.n(r.menit), bold: true }]; })), { fs: 7.5, colW: [0.5, 1.3, 3.7, 0.55], headFill: NAVY });
-      var ins = (berulang ? romW(w) + ': Permasalahan ini telah dibahas beserta insight dan rekomendasinya pada Laporan Gangguan Operasional ' + R.prevP.base + ' (' + f.n(stp.n) + ' kejadian, ' + f.n(stp.menit) + ' menit); ' + mName + ' ' + (st.menit > stp.menit ? 'naik' : 'turun') + ' menjadi ' + f.n(st.menit) + ' menit dari ' + f.n(st.n) + ' kejadian' + (st.menit > stp.menit ? ' — belum membaik' : '') + '. '
+      var ins = (berulang ? romW(w) + ': Permasalahan ini telah dibahas beserta insight dan rekomendasinya pada Laporan Gangguan Operasional ' + R.prevP.base + ' (' + f.n(stp.n) + ' kejadian, ' + f.n(stp.menit) + ' menit); ' + mName + ' ' + (st.menit > stp.menit ? 'naik' : 'turun') + ' menjadi ' + f.n(st.menit) + ' menit dari ' + f.n(st.n) + ' kejadian' + (st.menit > stp.menit ? ', belum membaik' : '') + '. '
         : romW(w) + ' ' + (st.menit > stp.menit ? 'naik' : 'turun') + ' dari ' + f.n(stp.n) + ' kejadian/' + f.n(stp.menit) + ' menit (' + R.prevP.short + ') menjadi ' + f.n(st.n) + ' kejadian/' + f.n(st.menit) + ' menit (' + R.P.short + '). ') +
         (big ? pctS(share(big.menit, st.menit)) + ' menit berasal dari satu kejadian terbesar (' + clip(subOf(big), 46) + (big.lokasi ? ', ' + big.lokasi : '') + ', ' + f.n(big.menit) + ' menit)' + (top.length > 1 ? '; tanpa kejadian itu ' + f.n(st.n - 1) + ' kejadian/' + f.n(st.menit - big.menit) + ' menit' : '') + '. ' : '') +
         CLS_SHORT[lead] + ' menyumbang ' + pctS(share(cls[lead].menit, st.menit)) + ' menit.' + (cls.belum && cls.belum.n ? ' ' + f.n(cls.belum.n) + ' laporan (' + f.n(cls.belum.menit) + ' menit) berstatus Data belum lengkap karena kategori & subgangguan kosong.' : '');
@@ -1022,7 +1022,7 @@ window.KAIReport = (function () {
       tbl(s, 4.6, 1.25, 8.25, 4.0, rows, { fs: 7.5, colW: [0.35, 1.45, 0.5, 2.0, 0.5, 1.15, 0.5, 1.75], headFill: NAVY });
       note(s, 4.6, 5.28, 8.25, 0.24, Math.min(14, n) + ' kejadian terlama dari ' + n + '.', 7);
       var dec = E.filter(function (e) { return e.at && LOW(e.at.st); }), big = E[0];
-      duo(s, (pE('MONITOR') > pH('MONITOR') ? 'Status MONITOR hanya ' + KAI.fmt.d1(pH('MONITOR')) + '% hari-unit armada tetapi ' + KAI.fmt.d1(pE('MONITOR')) + '% gangguan — lokomotif berstatus MONITOR lebih rawan.' : 'Porsi gangguan saat MONITOR (' + KAI.fmt.d1(pE('MONITOR')) + '%) tidak melebihi porsi hari-unit armada (' + KAI.fmt.d1(pH('MONITOR')) + '%)' + (n < 10 ? '; jumlah kejadian kecil sehingga belum dapat disimpulkan.' : '.')) + (dec.length ? ' DECLINING saat terganggu: ' + dec.map(function (e) { return e.no + ' (' + e.r.d + ' ' + monS(R.ym) + ', ' + clip(subOf(e.r).replace(/^Gangguan\s+/i, ''), 40) + ')'; }).join('; ') + '.' : '') + (big ? ' Gangguan terlama: ' + big.no + ' ' + clip(subOf(big.r).replace(/^Gangguan\s+/i, ''), 44) + ' ' + f.n(big.r.menit) + ' menit (HI ' + d1(big.at && big.at.hi) + ').' : ''),
+      duo(s, (pE('MONITOR') > pH('MONITOR') ? 'Status MONITOR hanya ' + KAI.fmt.d1(pH('MONITOR')) + '% hari-unit armada tetapi ' + KAI.fmt.d1(pE('MONITOR')) + '% gangguan; lokomotif berstatus MONITOR lebih rawan.' : 'Porsi gangguan saat MONITOR (' + KAI.fmt.d1(pE('MONITOR')) + '%) tidak melebihi porsi hari-unit armada (' + KAI.fmt.d1(pH('MONITOR')) + '%)' + (n < 10 ? '; jumlah kejadian kecil sehingga belum dapat disimpulkan.' : '.')) + (dec.length ? ' DECLINING saat terganggu: ' + dec.map(function (e) { return e.no + ' (' + e.r.d + ' ' + monS(R.ym) + ', ' + clip(subOf(e.r).replace(/^Gangguan\s+/i, ''), 40) + ')'; }).join('; ') + '.' : '') + (big ? ' Gangguan terlama: ' + big.no + ' ' + clip(subOf(big.r).replace(/^Gangguan\s+/i, ''), 44) + ' ' + f.n(big.r.menit) + ' menit (HI ' + d1(big.at && big.at.hi) + ').' : ''),
         'Integrasikan RHI harian ke penugasan lokomotif: unit MONITOR/DECLINING tidak ditempatkan pada KA prioritas tanpa pemeriksaan pradinas; catat komponen penyebab di laporan gangguan agar dapat dicocokkan dengan riwayat perawatan.', 5.58, 0.92);
       srcNote(s, 'tab RHI (nilai harian pada tanggal kejadian, kolom pulih); Gangguan_Induk (' + meta.rule + '), gangguan sarana dengan nomor lokomotif (kolom Nomor sarana) yang terdaftar di RHI. Depo = master Data Sarana.');
     }
@@ -1065,7 +1065,7 @@ window.KAIReport = (function () {
       tbl(s, 6.5, 1.25, 6.35, 4.3, rows, { fs: 8, colW: [0.75, 0.55, 0.95, 0.6, 0.7, 0.8, 1.1, 0.85], headFill: NAVY, totalRow: true, zebra: true });
       var big = T.slice().sort(function (a, b) { return b.gOkt.n - a.gOkt.n; })[0];
       duo(s, 'Laju gangguan ' + w6 + ' per 100 unit: HEALTHY ' + KAI.fmt.d1(bs.HEALTHY.rate6) + ' (' + f.n(bs.HEALTHY.units) + ' unit), MONITOR ' + KAI.fmt.d1(bs.MONITOR.rate6) + ' (' + f.n(bs.MONITOR.units) + '), DECLINING ' + KAI.fmt.d1(bs.DECLINING.rate6) + ' (' + f.n(bs.DECLINING.units) + ' unit; sampel kecil).' +
-        (big ? ' ' + big.tipe + ' menyumbang ' + f.n(big.gOkt.n) + ' dari ' + f.n(A.gOkt.n) + ' gangguan lokomotif ' + monL(R.ym) + ' meski HI rata ' + d1(big.hiMean) + ' — populasi terbesar & paling sering dioperasikan.' : '') + ' Rerata HI saat terganggu ' + d1(SR.hiAtMean) + ' vs armada ' + d1(A.hiMean) + '.',
+        (big ? ' ' + big.tipe + ' menyumbang ' + f.n(big.gOkt.n) + ' dari ' + f.n(A.gOkt.n) + ' gangguan lokomotif ' + monL(R.ym) + ' meski HI rata ' + d1(big.hiMean) + ': populasi terbesar & paling sering dioperasikan.' : '') + ' Rerata HI saat terganggu ' + d1(SR.hiAtMean) + ' vs armada ' + d1(A.hiMean) + '.',
         'Jadikan status MONITOR (HI 70–84,9) pemicu inspeksi terarah sebelum dinas jarak jauh; untuk ' + (big ? big.tipe : 'tipe terbanyak') + ' telusuri komponen berulang (traksi motor, tenaga lemah) per unit, bukan per tipe.', 5.68, 0.84);
       srcNote(s, 'tab RHI (kolom "(pulih)" — nilai desimal dipulihkan, cocok 100% dengan healthy_status); Gangguan_Induk (' + meta.rule + '). Status: HEALTHY ≥85; MONITOR 70–84,9; DECLINING <70. Umur dari master Data Sarana.');
     }
@@ -1119,7 +1119,7 @@ window.KAIReport = (function () {
       var s = slide(f.n(P1.length) + ' UPT JR prioritas: THI di bawah median KAI (' + d1(PR.medHi) + ') dan gangguan prasarana berulang', { tocGroup: 'thi' });
       cite(s, [SRC.thi(), SRC.peta()]);
       text(s, 0.45, 0.88, 12.4, 0.3, 'Setiap titik = satu UPT JR (' + f.n(U.length) + ' resor). Sumbu X: THI ' + mon + ' ' + PR.thiYm.slice(0, 4) + '; sumbu Y: gangguan prasarana ' + w6 + ' ' + R.ym.slice(0, 4) + ' yang lokasinya terpetakan ke resor (PETA WILAYAH + GAPEKA).', { size: 10, bold: true, color: NAVY2 });
-      var LBL = { P1: 'P1 — THI rendah & gangguan berulang', P2: 'P2 — THI rendah & WKP sering melebihi', P3: 'P3 — THI rendah', P4: 'P4 — THI baik, gangguan berulang', '': 'Lainnya' }, yt = []; for (var v = 0; v <= ymx; v++) yt.push(v);
+      var LBL = { P1: 'P1: THI rendah & gangguan berulang', P2: 'P2: THI rendah & WKP sering melebihi', P3: 'P3: THI rendah', P4: 'P4: THI baik, gangguan berulang', '': 'Lainnya' }, yt = []; for (var v = 0; v <= ymx; v++) yt.push(v);
       add(s, 'quad', 1.0, 1.3, 5.85, 3.65, { xMin: 40, xMax: 100, yMax: ymx, xSplit: PR.medHi, ySplit: 1.5, shadeHot: false, xTicks: [40, 50, 60, 70, 80, 90, 100], yTicks: yt,
         xName: 'THI ' + monL(PR.thiYm) + ' ' + PR.thiYm.slice(0, 4) + ' (indeks)', yName: 'Gangguan prasarana ' + w6 + ' (kejadian)', xSplitLabel: 'median ' + d1(PR.medHi), ySplitLabel: '≥2 kejadian = berulang',
         pts: U.map(function (u) { return { x: u.hi, y: u.g6.n, r: 1, color: PRI_CM()[u.pri], label: u.g6.n >= 2 ? String(u.g6.n) : '' }; }), dMax: 0.12, dMin: 0.12 });
@@ -1129,7 +1129,7 @@ window.KAIReport = (function () {
         return [{ t: u.id + ' ' + u.code, bold: true }, romW(u.w), { t: d1(u.hi) + ' ' + u.grade, color: GRADE_CM()[u.grade] || INK }, compLbl(u.low), { t: f.n(u.g6.n) + ' · ' + f.n(u.g6.menit) + ' menit', bold: true }, f.n(u.wkp6.over)]; }));
       if (rows.length === 1) rows.push(['Tidak ada', '–', '–', '–', '–', '–']);
       tbl(s, 7.05, 1.25, 5.8, 4.5, rows, { fs: 7.5, colW: [0.9, 0.65, 0.85, 1.7, 0.85, 0.6], headFill: NAVY, zebra: true });
-      duo(s, 'Kuadran P1 (' + f.n(P1.length) + ' UPT): ' + P1.slice(0, 4).map(function (u) { return u.id + ' ' + u.code + ' (THI ' + d1(u.hi) + ', ' + f.n(u.g6.n) + ' gangguan)'; }).join('; ') + '. Mayoritas UPT bertitik rendah di sumbu Y — gangguan prasarana terkonsentrasi di sedikit resor.' + (P1.length > 15 ? ' Daftar lengkap di dashboard (menu Kondisi prasarana & sarana).' : ''),
+      duo(s, 'Kuadran P1 (' + f.n(P1.length) + ' UPT): ' + P1.slice(0, 4).map(function (u) { return u.id + ' ' + u.code + ' (THI ' + d1(u.hi) + ', ' + f.n(u.g6.n) + ' gangguan)'; }).join('; ') + '. Mayoritas UPT bertitik rendah di sumbu Y; gangguan prasarana terkonsentrasi di sedikit resor.' + (P1.length > 15 ? ' Daftar lengkap di dashboard (menu Kondisi prasarana & sarana).' : ''),
         'Gunakan kuadran ini untuk alokasi program perawatan jalan rel: P1 prioritas pertama (komponen terendah pada tabel), P2 evaluasi perencanaan WKP, P4 cek sumber gangguan non-THI (persinyalan, wesel elektrik).', 5.84, 0.74);
       srcNote(s, 'tab THI (Per Unit, ' + mon + ' ' + PR.thiYm.slice(0, 4) + '); Gangguan_Induk (' + meta.rule + '); tab WKP. Pemetaan lokasi → resor: estimasi PETA WILAYAH (petak di batas dua resor diberikan ke stasiun pertama). Median THI = ' + d1(PR.medHi) + '; P2 = WKP JR melebihi program ≥5 kali.');
     }
@@ -1703,6 +1703,16 @@ window.KAIReport = (function () {
       if (!A[S.kind]) B.text([{ text: S.kind === 'cover' ? 'Laporan Gangguan Operasional — Executive Summary' : 'Terima Kasih', bold: true, color: 'FFFFFF' }], 0.6, 2.2, 11, 1.2, { size: 36 });
       return;
     }
+    if (S.kind === 'title') {   // sampul polos bertema (laporan Batubara): latar warna kepala, foto KA di kanan bila tersedia
+      B.rect(0, 0, W, H, { fill: NAVY });
+      if (A.cover && S.photo === true) B.image(A.cover, 7.4, 0, W - 7.4, H);
+      B.rect(0.6, 1.45, 0.9, 0.08, { fill: ORANGE });
+      if (S.kicker) B.text([{ text: S.kicker, bold: true, color: 'C9D2E3' }], 0.6, 1.0, 6.6, 0.4, { size: 12, min: 8, single: true });
+      B.text([{ text: S.title, bold: true, color: 'FFFFFF' }], 0.6, 1.75, 6.6, 2.2, { size: 34, min: 20, valign: 'top', lh: 1.08 });
+      if (S.sub) B.text([{ text: S.sub, color: 'FFFFFF' }], 0.6, 4.05, 6.6, 0.6, { size: 18, min: 11 });
+      if (S.stamp) B.text([{ text: S.stamp, color: 'C9D2E3' }], 0.6, 6.45, 6.6, 0.6, { size: 9, min: 7 });
+      return;
+    }
     if (S.kind === 'toc') {
       if (A.toc) B.image(A.toc, 0, 0, W, H);
       B.rect(0, 0, 7.6, H, { fill: 'FFFFFF' }); B.image(A.logoKai, 11.9, 0.45, 1.0, 0.5);
@@ -1742,13 +1752,26 @@ window.KAIReport = (function () {
     S.items.forEach(function (it) { (DRAW[it.type] || function () { })(B, it); });
   }
 
+  /** Tema per laporan (v3.35, laporan Batubara desain C): warna kepala, aksen, huruf PPT, dan kaki halaman; dikembalikan setelah render. */
+  function withTheme(model, fn) {
+    var t = model.theme; if (!t) return fn();
+    var keep = [NAVY, ORANGE, FONT, FOOT_ORG, FOOT_UNIT];
+    NAVY = t.navy || NAVY; ORANGE = t.accent || ORANGE; FONT = t.font || FONT; FOOT_ORG = t.footOrg != null ? t.footOrg : FOOT_ORG; FOOT_UNIT = t.footUnit != null ? t.footUnit : FOOT_UNIT;
+    try { return fn(); } finally { NAVY = keep[0]; ORANGE = keep[1]; FONT = keep[2]; FOOT_ORG = keep[3]; FOOT_UNIT = keep[4]; }
+  }
   function pptx(model, fileName, A) {
+    return withTheme(model, function () { return pptx0(model, fileName, A); });
+  }
+  function pdf(model, fileName, A) {
+    return withTheme(model, function () { return pdf0(model, fileName, A); });
+  }
+  function pptx0(model, fileName, A) {
     A = A || {};
     var p = new PptxGenJS(); p.layout = 'LAYOUT_WIDE'; p.title = model.title; p.company = 'PT Kereta Api Indonesia (Persero)'; p.author = FOOT_UNIT + ' ' + FOOT_ORG;
     model.slides.forEach(function (S) { var s = p.addSlide(); s.background = { color: 'FFFFFF' }; drawPage(PptBackend(p, s), model, S, A); });
     return p.writeFile({ fileName: fileName + '.pptx', compression: true });
   }
-  function pdf(model, fileName, A) {
+  function pdf0(model, fileName, A) {
     A = A || {};
     var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: [W * MM, H * MM], compress: true });
     doc.setProperties({ title: model.title, author: FOOT_UNIT + ' ' + FOOT_ORG, creator: 'Dashboard Gangguan Operasional' });

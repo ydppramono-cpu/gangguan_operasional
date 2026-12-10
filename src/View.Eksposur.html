@@ -10,7 +10,7 @@
       <span class="tag warn">perkiraan</span>
     </div>
     <p class="note story">Alur baca: <b>berapa</b> pendapatan terekspos dan tren bulanannya → <b>dari mana</b> (Pareto: jenis gangguan dengan menit terbanyak belum tentu ber-Rp terbesar) → <b>kejadian & kereta api</b> penyumbang terbesar.</p>
-    <p class="note warn-note" x-show="!engine">Data pendapatan bulanan belum termuat — nilai sementara di halaman ini kasar dan akan diperbarui otomatis.</p>
+    <p class="note warn-note" x-show="!engine">Data pendapatan bulanan belum termuat. Nilai sementara di halaman ini kasar dan akan diperbarui otomatis.</p>
 
     <div class="grid g-3 mt">
       <template x-for="c in cards" :key="c.id">
@@ -152,11 +152,11 @@ document.addEventListener('alpine:init', function () {
         var E = this.E, D = this.D, f = KAI.fmt, out = [];
         if (!E.tot.rp) return [{ tone: 'info', text: 'Tidak ada kejadian yang bisa dinilai pada pilihan ini.' }];
         if (E.paretoTop || (D && D.paretoAll[0])) { var a = D.paretoAll, byM = a.slice().sort(function (x, y) { return y.menit - x.menit; })[0];
-          if (a[0] && byM && a[0].key !== byM.key) out.push({ tone: 'info', text: 'Menit terbanyak: ' + byM.key + ' (' + f.n(byM.menit) + ' menit), tetapi Rp terbesar: ' + a[0].key + ' (' + f.rp(a[0].rp) + ') — prioritaskan dengan Pareto Rp, bukan menit saja.' }); }
+          if (a[0] && byM && a[0].key !== byM.key) out.push({ tone: 'info', text: 'Menit terbanyak: ' + byM.key + ' (' + f.n(byM.menit) + ' menit), tetapi Rp terbesar: ' + a[0].key + ' (' + f.rp(a[0].rp) + '). Prioritaskan dengan Pareto Rp, bukan menit saja.' }); }
         var C = this.R.expoCmp, R = this.R, nNow = (E.tot.nP || 0) + (E.tot.nB || 0), nY = (C.yoy.nP || 0) + (C.yoy.nB || 0);
         if (C.yoy.rp && nY) { var r = E.tot.rp / C.yoy.rp; if (r < 0.5 || r > 2) out.push({ tone: r < 0.5 ? 'good' : 'warn', text: R.yoyP.short + ' tercatat ' + f.n(nY) + ' kejadian bernilai (' + f.rp(C.yoy.rp) + '), ' + R.P.short + ' ' + f.n(nNow) + ' kejadian (' + f.rp(E.tot.rp) + ').' }); }
         if (C.yoy.b && E.tot.b && C.yoy.b / E.tot.b > 3) out.push({ tone: 'info', text: 'KA barang ' + R.yoyP.short + ' = ' + f.rp(C.yoy.b) + ' (' + f.n(C.yoy.nB || 0) + ' kejadian) vs ' + f.rp(E.tot.b) + ' sekarang (' + f.n(E.tot.nB || 0) + ' kejadian).' });
-        out.push({ tone: E.top5share > 0.5 ? 'warn' : 'info', text: '5 kejadian terbesar = ' + f.d1(E.top5share * 100) + '% pendapatan terekspos' + (E.top5share > 0.5 ? ' — tren sangat dipengaruhi kejadian tunggal; cek kewajaran menit KELKA kejadian tersebut.' : '.') });
+        out.push({ tone: E.top5share > 0.5 ? 'warn' : 'info', text: '5 kejadian terbesar = ' + f.d1(E.top5share * 100) + '% pendapatan terekspos' + (E.top5share > 0.5 ? '; tren sangat dipengaruhi kejadian tunggal, cek kewajaran menit KELKA kejadian tersebut.' : '.') });
         return out;
       },
       exp: function () {

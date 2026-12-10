@@ -131,14 +131,14 @@ function runSync_(force, trigger) {
     var meta = {
       version: version, builtAt: Date.now(), sourceUpdatedAt: updated, rows: out.rows.length,
       firstYm: yms[0] || '', lastYm: yms[yms.length - 1] || '', rule: CONFIG.RULE_VERSION,
-      componentRule: CONFIG.COMPONENT_RULE_VERSION, stats: out.stats, app: CONFIG.APP_VERSION, schema: CONFIG.SCHEMA,
+      componentRule: CONFIG.COMPONENT_RULE_VERSION, stats: Object.assign({}, out.stats, { ganda: undefined }), app: CONFIG.APP_VERSION, schema: CONFIG.SCHEMA,
       refCounts: ref.counts, byYm: byYm_(out.rows)
     };
     logChange_(prev, meta);
     Store.publish(version, { fields: out.fields, rows: out.rows, units: out.units }, out.narr, ref, meta);
     props.setProperty('SOURCE_UPDATED_AT', String(updated));
     // Diagnostik untuk tim (30_Diagnostik.gs): penyusun angka disimpan di spreadsheet terpisah, tidak tampil di web app.
-    if (Date.now() - started < 240000) { try { Diag.write(Diag.build({ fields: out.fields, rows: out.rows }, ref)); } catch (ed) { console.warn('Diagnostik gagal: ' + ed); } }
+    if (Date.now() - started < 240000) { try { Diag.write(Diag.build({ fields: out.fields, rows: out.rows, ganda: out.stats.ganda || [] }, ref)); } catch (ed) { console.warn('Diagnostik gagal: ' + ed); } }
     setStatus_({ ok: true, at: started, trigger: trigger, message: 'Snapshot ' + version + ' terbit: ' + out.rows.length + ' kejadian, ' +
       ref.counts.jpl + ' JPL, ' + ref.counts.ka + ' KA, ' + ref.counts.jadwal + ' jadwal KA, ' + ref.counts.fleet + ' sarana.', ms: Date.now() - started });
     return { ok: true, changed: true, version: version, rows: out.rows.length, ref: ref.counts };

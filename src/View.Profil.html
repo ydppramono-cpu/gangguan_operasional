@@ -125,7 +125,7 @@ document.addEventListener('alpine:init', function () {
       M.sched.title = 'Jadwal KA di ' + s.name; M.sched.sub = pass.length + ' perjalanan dalam ' + KAI.gapeka.label(R.gapeka || '2025') + ' · klik baris untuk profil KA';
       var cnt = function (r) { return pass.filter(function (x) { return x.role === r; }).length; };
       M.sched.stats = [['Berangkat (asal)', cnt('berangkat')], ['Datang (tujuan)', cnt('datang')], ['Berhenti', cnt('berhenti')], ['Langsung', cnt('langsung')], ['Perkiraan (tanpa Daftar Waktu)', cnt('lintas')], ['Reguler', pass.filter(function (x) { return x.ka.reg; }).length]];
-      M.sched.note = 'Sumber: Buku Daftar Waktu ' + KAI.gapeka.label(R.gapeka || '2025') + ((R.gapeka || '2025') === '2025' ? ' (tab M_JADWAL)' : '') + ' — jam datang/berangkat, berhenti/langsung, dan catatan silang/susul tercetak apa adanya. "≈" = KA langsung yang di buku tanpa jam ("Ls -"), diisi interpolasi antar jam pasti terdekat. Baris "Perkiraan rute" = KA di LIST KA tanpa Daftar Waktu (mis. KA dinas/varian): jam antara = interpolasi menurut km, bisa meleset ±30 menit.';
+      M.sched.note = 'Sumber: Buku Daftar Waktu ' + KAI.gapeka.label(R.gapeka || '2025') + ((R.gapeka || '2025') === '2025' ? ' (tab M_JADWAL)' : '') + ': jam datang/berangkat, berhenti/langsung, dan catatan silang/susul tercetak apa adanya. "≈" = KA langsung yang di buku tanpa jam ("Ls -"), diisi interpolasi antar jam pasti terdekat. Baris "Perkiraan rute" = KA di LIST KA tanpa Daftar Waktu (mis. KA dinas/varian): jam antara = interpolasi menurut km, bisa meleset ±30 menit.';
       var ops = KAIRef.opsOf(R, s.code);
       ops.forEach(function (o) { M.facts.push([o.jenis + ' (PTDO)', [o.buka ? 'buka ' + o.buka : '', o.tutup ? 'tutup ' + o.tutup : ''].filter(Boolean).join(' · ')]); });
       if (ops.length) M.tags.push({ t: ops[0].jenis === 'Non operasi' ? 'Stasiun non operasi pada jam tertentu' : 'Dinas tutup pada jam tertentu', c: 'warn' });
@@ -260,7 +260,7 @@ document.addEventListener('alpine:init', function () {
         var rt2 = KI.inferred.route;
         M.routeNote = rt2.path.length + ' stasiun · ' + KAI.fmt.d1(rt2.len) + ' km · rute ' + rt2.method + ' · cocok jarak GAPEKA ' + (rt2.err != null ? KAI.fmt.d1((1 - rt2.err) * 100) + '%' : '(tanpa jarak)') + ' · tanpa Daftar Waktu: jam antara ≈ perkiraan';
         M.tabs.push({ id: 'rute', label: 'Rute & jam perkiraan (' + rt2.path.length + ' stasiun)' });
-        M.tags.push({ t: 'Tanpa Daftar Waktu — jam antara perkiraan', c: 'warn' });
+        M.tags.push({ t: 'Tanpa Daftar Waktu; jam antara perkiraan', c: 'warn' });
       } else M.tags.push({ t: 'Rute tidak terpetakan', c: 'warn' });
       var rl = M.lists.filter(function (x) { return x.id === 'rute'; })[0]; if (rl) rl.sub = M.routeNote || '';
       // Depo induk rangkaian (Buku Dukungan Sarana)
@@ -361,7 +361,7 @@ document.addEventListener('alpine:init', function () {
       },
       get kalimat() {
         var E = this.E; if (!E) return '';
-        if (E.hari < this.hari) { if (E.hari < 14) return 'Data sesudah kegiatan baru ' + E.hari + ' hari — terlalu pendek untuk dinilai.'; }
+        if (E.hari < this.hari) { if (E.hari < 14) return 'Data sesudah kegiatan baru ' + E.hari + ' hari, terlalu pendek untuk dinilai.'; }
         var s = (E.hari < this.hari ? 'Jendela dipotong menjadi ' + E.hari + ' hari karena data terakhir. ' : '');
         if (!E.cukup) return s + 'Kejadian terlalu sedikit (' + (E.sebelum.n + E.sesudah.n) + ') untuk menyimpulkan perubahan; amati lebih lama.';
         return s + (E.arah === 'tetap' ? 'Tidak ada perubahan jumlah kejadian.' : 'Kejadian ' + E.arah + ' ' + (E.ubah == null ? '' : KAI.fmt.d1(Math.abs(E.ubah) * 100) + '% ') + 'sesudah kegiatan (' + KAI.fmt.n(E.sebelum.menit) + ' → ' + KAI.fmt.n(E.sesudah.menit) + ' menit). ') +

@@ -160,7 +160,7 @@ window.KAIOkp = (function () {
       if (/PSO/i.test(u.jenis) && lbl !== 'setiap') { alasan.push('KA PSO: perubahan pola operasi perlu persetujuan regulator (kontrak PSO).'); lbl = 'pso'; }
       O.TIPE.forEach(function (tp) {
         var x = u[tp.id]; if (!x.n) return;
-        alasan.push(tp.n + ': okupansi dinamis median ' + (x.lf == null ? 'tidak tercatat' : Math.round(x.lf * 100) + '%') + ', kontribusi marjin median ' + (x.marjin == null ? 'tidak tercatat' : (x.marjin < 0 ? '−' : '') + 'Rp' + Math.round(Math.abs(x.marjin) / 1e6 * 10) / 10 + ' juta') + ' per perjalanan' + (x.neg != null ? ' (' + Math.round(x.neg * 100) + '% hari negatif, ' + x.n + ' hari)' : ''));
+        alasan.push(tp.n + ': okupansi dinamis median ' + (x.lf == null ? 'tidak tercatat' : Math.round(x.lf * 100) + '%') + ', kontribusi marjin median ' + (x.marjin == null ? 'tidak tercatat' : (x.marjin < 0 ? '−' : '') + 'Rp ' + Math.round(Math.abs(x.marjin) / 1e6 * 10) / 10 + ' juta') + ' per perjalanan' + (x.neg != null ? ' (' + Math.round(x.neg * 100) + '% hari negatif, ' + x.n + ' hari)' : ''));
       });
       if (od) alasan.push('Relasi terbesar ' + od.asal + '–' + od.tujuan + ': ' + subs.length + ' KA lain melewati kedua stasiun' + (d0 != null ? ' dan berangkat ±3 jam dari KA ini' : ' (jam berangkat tidak tercatat di GAPEKA, belum disaring jam)') + ', kursi sisa median ' + Math.round(sisa) + (serap != null ? ' (dapat menampung ±' + Math.round(serap * 100) + '% penumpang KA ini, perkiraan)' : ''));
       return { u: u, label: lbl, alasan: alasan, pengganti: subs.map(function (v) { return v.nama + (v.grup ? ' (' + v.grup + ')' : ''); }).slice(0, 5), serap: serap };

@@ -166,7 +166,7 @@
             <p class="muted" x-show="!P.nat.concat(P.sec).some(function (t) { return t.n; })">Tidak ada kejadian alam atau keamanan tercatat di koridor dalam 12 bulan.</p></div></div>
         <div class="card"><div class="card-h"><div><h3>Riset publik</h3><p>Fakta bersumber; diakses 13 Nov 2026</p></div></div>
           <div class="card-b"><template x-for="(f, j) in facts" :key="j"><div class="rt-fact"><p x-text="f.t"></p><a :href="f.url" target="_blank" rel="noopener" x-text="f.src"></a></div></template>
-            <p class="muted" x-show="!facts.length">Belum ada fakta publik terverifikasi untuk koridor ini — tidak diisi dengan perkiraan.</p></div></div>
+            <p class="muted" x-show="!facts.length">Belum ada fakta publik terverifikasi untuk koridor ini. Tidak diisi dengan perkiraan.</p></div></div>
       </div>
 
       <div class="card mt">

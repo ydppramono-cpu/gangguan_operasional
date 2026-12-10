@@ -247,10 +247,12 @@ var Kondisi = (function () {
       pd: idx(h, 'Program durasi (hari Excel)'), rd: idx(h, 'Realisasi durasi (hari Excel)'), ket: idx(h, 'Keterangan'),
       rm: idx(h, 'Realisasi mulai'), ra: idx(h, 'Realisasi akhir'),
       kl: idx(h, 'KA terimbas - kolom L sumber'), km: idx(h, 'KA terimbas - kolom M sumber'),
-      tv: idx(h, 'Tanggal terverifikasi'), wv: idx(h, 'Wilayah terverifikasi') };
-    var all = [], stats = { baris: 0, masaDepan: 0, tanpaTanggal: 0, terpetakan: 0, realTakSah: 0, tglTerverifikasi: I.tv >= 0 };
+      tv: idx(h, 'Tanggal terverifikasi'), wv: idx(h, 'Wilayah terverifikasi'), sha: idx(h, 'SHA-256 nilai sumber') };
+    var all = [], seenSha = {}, stats = { ganda: 0, baris: 0, masaDepan: 0, tanpaTanggal: 0, terpetakan: 0, realTakSah: 0, tglTerverifikasi: I.tv >= 0 };
     values.slice(1).forEach(function (r) {
       var keg = D.txt(r[I.keg]); if (!keg) return; stats.baris++;
+      // Baris sumber kembar (isi persis sama, nomor baris berbeda; audit 10 Des 2026: 104 baris) dihitung sekali.
+      var sh = I.sha >= 0 ? D.txt(r[I.sha]) : ''; if (sh) { if (seenSha[sh]) { stats.ganda++; return; } seenSha[sh] = 1; }
       // tanggal & wilayah: kolom "terverifikasi" (hasil penelusuran urutan baris) bila ada, selain itu kolom asli
       var day = (I.tv >= 0 && D.txt(r[I.tv]) ? dayOf(r[I.tv]) : '') || dayOf(r[I.tgl]); if (!day) { stats.tanpaTanggal++; return; }
       if (day.slice(0, 7) > nowYm) { stats.masaDepan++; return; }

@@ -292,7 +292,7 @@ document.addEventListener('alpine:init', function () {
           var R2 = T.filter(function (r) { return (side === 'muat' ? r.stasiun_muat : r.stasiun_bongkar) === kode && String(r.no_ka).split('-').some(function (n) { return nos[n]; }); });
           var tot = R2.map(function (r) { var a = [r['pra_' + side], r[side], r['pasca_' + side]]; return a.every(function (x) { return x != null && x !== ''; }) ? +a[0] + +a[1] + +a[2] : null; }).filter(function (x) { return x != null; });
           var inti = R2.map(function (r) { return r[side]; }).filter(function (x) { return x != null && x !== ''; }).map(Number);
-          o.real = { how: 'Perkiraan: kegiatan ' + side + ' KA yang diprogram di fasilitas ini (REAL_TERMINAL tidak mencatat jalur/fasilitas nyata) · saringan bulan aktif', n: R2.length,
+          o.real = { how: 'Perkiraan: kegiatan ' + side + ' KA yang diprogram di fasilitas ini (REAL_TERMINAL tidak mencatat jalur/fasilitas aktual) · saringan bulan aktif', n: R2.length,
             rows: [['Pra + inti + pasca', KAIEmp.q(tot, 0.5), KAIEmp.q(tot, 0.85), o.wttProg, o.wttProg != null && tot.length ? tot.filter(function (x) { return x > o.wttProg; }).length / tot.length : null], [side === 'muat' ? 'Muat (inti)' : 'Bongkar (inti)', KAIEmp.q(inti, 0.5), KAIEmp.q(inti, 0.85), null, null]] };
         }
         return o;

@@ -51,7 +51,7 @@ window.KAIHelp = (function () {
       { sel: '.kl-prio', t: 'Daerah prioritas', d: 'Tiga tombol membuka profil daerah prioritas dengan aturan yang sama seperti laporan PPT.' }
     ],
     'bb-hariini': [
-      { sel: '.bb-north', t: 'KPI utama', d: 'Siklus rangkaian per putaran (muat → isi → bongkar → kosong): realisasi dibanding program GAPEKA. Batang merah = komponen yang lebih lama dari program; tombol membawa ke penyebabnya.' },
+      { sel: '.bb-north', t: 'KPI utama', d: 'Siklus rangkaian (WPKA) satu putaran trainset: muat, isi, bongkar, kosong. Angka aktual dari rantai trainset Pranopka dan jam KELKA, dibanding SOP. Batang merah menandai bagian yang lebih lama dari SOP; tombol membuka penyebabnya.' },
       { sel: '.bb-day-h', t: 'Hari terakhir data', d: 'Hanya pengecualian pada tanggal terakhir di DB Batubara: KA yang melewati toleransi, kegiatan terminal melewati SOP, hambatan, dan gangguan KA batubara.' }
     ],
     'bb-capaian': [
@@ -100,12 +100,12 @@ window.KAIHelp = (function () {
       'Sumber: pendapatan KA penumpang (Passenger) dan KA barang (Freight), jadwal GAPEKA terpilih.'
     ] },
     { id: 'ws-kelambatan', h: 'Kelambatan Daop/Divre & daerah prioritas', b: [
-      'Tabel peringkat 13 wilayah per bulan (Januari s.d. bulan terpilih) dan kumulatif, dengan saklar <b>Frekuensi</b> ⇄ <b>Menit</b>. Peringkat seri = nilai sama mendapat peringkat sama — sama dengan laporan PPT.',
+      'Tabel peringkat 13 wilayah per bulan (Januari s.d. bulan terpilih) dan kumulatif, dengan saklar <b>Frekuensi</b> ⇄ <b>Menit</b>. Peringkat seri = nilai sama mendapat peringkat sama, seperti di laporan PPT.',
       '<b>Daerah prioritas #1–#3</b> = gabungan 3 kelambatan terbesar, 3 frekuensi terbanyak, dan gangguan yang naik ≥ 2× dari bulan lalu (≥ 5% kelambatan KAI), diambil tiga teratas. Profilnya sama dengan slide Profil Daerah Prioritas di PPT.'
     ] },
-    { id: 'ws-bb-capaian', h: 'Batubara — Capaian & Siklus', b: [
+    { id: 'ws-bb-capaian', h: 'Batubara: Capaian & Siklus', b: [
       'Pengganti aplikasi WTT lama, disusun sebagai alur: Hari ini → Capaian → Penyebab → Skenario. Data disinkronkan otomatis dari DB Batubara (hanya baca) tiap 15 menit bila berubah.',
-      '<b>KPI utama</b>: siklus rangkaian per putaran (realisasi vs program GAPEKA). <b>Penyebab</b> memuat tab Gangguan KA batubara: kejadian Gangguan_Induk yang nomor KA-nya terdaftar di M_KA.',
+      '<b>KPI utama</b>: siklus rangkaian (WPKA) per putaran trainset, aktual dibanding SOP. Angka yang sama dipakai di Ringkasan, Capaian, dan Trainset. <b>Penyebab</b> memuat tab Gangguan KA batubara: kejadian Gangguan_Induk yang nomor KA-nya terdaftar di M_KA.',
       '<b>Capaian</b>: WTT muat/bongkar, WPKA, WPG (program · realisasi · evaluasi) dan OTP (toleransi KELKA per Divre) dibanding SOP dan target. <b>Siklus & terminal</b>: 8 tahap siklus, indeks kinerja terminal (4 komponen), hambatan per PIC, dan awak.',
       'Profil terminal, relasi, dan rangkaian terbuka dari klik baris; grafik di dalamnya saling menyaring.'
     ] },
@@ -141,13 +141,13 @@ window.KAIHelp = (function () {
     ['Petak', 'Ruas jalur antara dua stasiun berurutan, ditulis A–B (kode stasiun).'],
     ['Emplasemen', 'Area jalur di dalam batas stasiun.'],
     ['Lintas', 'Rangkaian petak yang membentuk satu jalur, mis. Cikampek–Cirebon.'],
-    ['GAPEKA', 'Grafik Perjalanan Kereta Api — jadwal resmi. GAPEKA 2025 berlaku 1 Feb 2025; GAPEKA 2026 berlaku 1 Des 2026.'],
+    ['GAPEKA', 'Grafik Perjalanan Kereta Api, jadwal resmi. GAPEKA 2025 berlaku 1 Feb 2025; GAPEKA 2026 berlaku 1 Des 2026.'],
     ['Daop / Divre', 'Daerah Operasi (Jawa) / Divisi Regional (Sumatera).'],
     ['UPT Resor JR', 'Unit Pelaksana Teknis Resor Jalan Rel; kode seperti 4.22.'],
-    ['THI', 'Track Health Index — indeks kondisi jalan rel per UPT/petak (0–100).'],
-    ['RHI', 'Rolling-stock Health Index — indeks kesehatan lokomotif (HEALTHY / MONITOR / DECLINING).'],
+    ['THI', 'Track Health Index: indeks kondisi jalan rel per UPT/petak (0–100).'],
+    ['RHI', 'Rolling-stock Health Index: indeks kesehatan lokomotif (HEALTHY / MONITOR / DECLINING).'],
     ['WKP', 'Waktu kerja perawatan (pemeliharaan jalan rel dengan tutup jalur).'],
-    ['JPL', 'Jalan Perlintasan Langsung — perlintasan sebidang jalan raya dengan rel.'],
+    ['JPL', 'Jalan Perlintasan Langsung: perlintasan sebidang jalan raya dengan rel.'],
     ['Duksar', 'Buku Dukungan Sarana GAPEKA: sarana siap guna dan penugasan depo per KA.'],
     ['Kelka / andil', 'Kelambatan KA; andil = menit kelambatan yang dibebankan pada kejadian.'],
     ['KLB / PLB', 'Kereta Luar Biasa / Perjalanan Luar Biasa (di luar jadwal reguler).'],

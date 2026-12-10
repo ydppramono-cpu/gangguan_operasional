@@ -71,7 +71,7 @@ window.KAITable = (function () {
   function rows(id) { var t = registry[id]; return t ? t.getData('active') : []; }
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var badgeKelas = function (c) { var d = c.getData(); return '<span class="badge k" style="--c:' + KAI.classColor(d.kelas) + '"' + (d._d && d._d.kelas ? ' title="Kelas diturunkan (Kategori & Subgangguan kosong di sumber): pola teks tegas atau kelas terdekat menurut kemiripan kata — rincian di kolom Kualitas"' : '') + '>' + esc(c.getValue()) + (d._d && d._d.kelas ? ' *' : '') + '</span>'; };
+  var badgeKelas = function (c) { var d = c.getData(); return '<span class="badge k" style="--c:' + KAI.classColor(d.kelas) + '"' + (d._d && d._d.kelas ? ' title="Kelas diturunkan (Kategori & Subgangguan kosong di sumber): pola teks tegas atau kelas terdekat menurut kemiripan kata. Rincian di kolom Kualitas"' : '') + '>' + esc(c.getValue()) + (d._d && d._d.kelas ? ' *' : '') + '</span>'; };
   var menitFmt = function (c) { return '<b>' + KAI.fmt.n(c.getValue()) + '</b>'; };
   var fmtNum = function (cell) { return KAI.fmt.n(cell.getValue()); };
   var CLASS_SHORT = { operasional: 'Operasional', sarana: 'Sarana', alam: 'Alam', prasarana: 'Prasarana', belum: 'Belum terkelas' };

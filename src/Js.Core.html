@@ -68,7 +68,7 @@ window.KAI = window.KAI || {};
       (function attempt(i) {
         var s = document.createElement('script'); s.src = urls[i]; s.async = true;
         s.onload = resolve;
-        s.onerror = function () { s.remove(); if (i + 1 < urls.length) return attempt(i + 1); delete loaded[url]; reject(new Error('Gagal memuat pustaka ' + url.split('/')[4] + ' — jaringan mungkin memblokir cdn.jsdelivr.net dan unpkg.com.')); };
+        s.onerror = function () { s.remove(); if (i + 1 < urls.length) return attempt(i + 1); delete loaded[url]; reject(new Error('Gagal memuat pustaka ' + url.split('/')[4] + '. Jaringan mungkin memblokir cdn.jsdelivr.net dan unpkg.com.')); };
         document.head.appendChild(s);
       })(0);
     });

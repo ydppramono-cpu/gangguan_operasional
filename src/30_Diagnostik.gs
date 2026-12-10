@@ -70,11 +70,13 @@ var Diag = (function () {
     // ---- Sarana tanpa depo di Referensi Sarana SAP ----
     var F = (ref && ref.fleet) || [];
     out.Sarana_tanpa_depo = [['Nomor sarana', 'Jenis', 'Kelas']].concat(F.filter(function (f) { return /^(Lokomotif|Kereta|Gerbong)$/.test(f[1] || '') && !String(f[3] || '').trim(); }).map(function (f) { return [f[0], f[1], f[2] || '']; }));
+    out.Kejadian_ganda = [['Jenis', 'Kunci tidak dihitung', 'Kunci yang dihitung', 'Tanggal', 'Wilayah', 'Jam', 'Nomor KA', 'Menit', 'Judul']].concat(core.ganda || []);
     out.Ringkasan = [['Bagian', 'Baris', 'Keterangan'],
       ['Mutu_per_wilayah', Q.rows.length, 'Gangguan_Induk ' + from + ' s.d. ' + last + ' · skor = kejadian tanpa masalah isian wajib ÷ semua kejadian'],
       ['Perlu_dilengkapi', iss.length, 'kejadian dengan ≥ 1 masalah isian (maks 20.000 baris terbaru ditulis)'],
       ['Rate_pendapatan', out.Rate_pendapatan ? out.Rate_pendapatan.length - 4 : 0, 'rate per jam & cakupan pencocokan Passenger/Freight ke GAPEKA 2025'],
       ['Pendapatan_belum_cocok', out.Pendapatan_belum_cocok ? out.Pendapatan_belum_cocok.length - 1 : 0, 'tidak masuk rate; lengkapi di GAPEKA/LIST KA agar ikut terhitung'],
+      ['Kejadian_ganda', out.Kejadian_ganda.length - 1, 'kejadian yang tercatat di JASUM dan REKAP GANGGUAN INPUTAN V2 (atau baris V2 kembar); dihitung sekali di web app'],
       ['Sarana_tanpa_depo', out.Sarana_tanpa_depo.length - 1, 'unit lokomotif/kereta/gerbong tanpa depo di Referensi Sarana SAP'],
       ['Diperbarui', today, 'otomatis setiap snapshot baru; manual: diagnostikNow() di editor']];
     return out;
@@ -85,7 +87,7 @@ var Diag = (function () {
     var props = PropertiesService.getScriptProperties(), id = props.getProperty('DIAG_DB_ID'), ss = null;
     if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
     if (!ss) { ss = SpreadsheetApp.create('KAI | Diagnostik Web App'); props.setProperty('DIAG_DB_ID', ss.getId()); }
-    var order = ['Ringkasan', 'Mutu_per_wilayah', 'Perlu_dilengkapi', 'Rate_pendapatan', 'Pendapatan_belum_cocok', 'Sarana_tanpa_depo'];
+    var order = ['Ringkasan', 'Mutu_per_wilayah', 'Perlu_dilengkapi', 'Kejadian_ganda', 'Rate_pendapatan', 'Pendapatan_belum_cocok', 'Sarana_tanpa_depo'];
     order.forEach(function (n) {
       var rows = tabs[n]; if (!rows) return;
       var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 1), data = rows.map(function (r) { var o = r.slice(); while (o.length < w) o.push(''); return o; });

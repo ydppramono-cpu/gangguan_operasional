@@ -44,11 +44,12 @@
           <div class="card-b"><div x-table="spec" @row-click="openKa($event.detail)"></div>
             <details class="mf-def mt-s"><summary>Cara menghitung</summary><ul>
               <li><b>Pendapatan</b>: jumlah kolom pendapatan tab <span x-text="jenis === 'P' ? 'Passenger (per nomor KA)' : 'Freight (per nama KA; baris tanpa nama KA tidak dapat diatribusikan)'"></span> dalam periode.</li>
+              <li x-show="jenis === 'P'"><b>Beda dengan menu Okupansi</b>: pendapatan tiket tab Passenger dan okupansi harian berasal dari penjualan tiket yang sama (selisih per bulan di bawah 2%). Pendapatan COPA di menu Okupansi adalah angka akuntansi dan memuat pendapatan lain, antara lain kompensasi PSO.</li>
               <li><b>Rp per perjalanan</b>: pendapatan bulan yang hari jalannya tercatat di Laporan KA Jalan/Batal 2026 ÷ hari jalan bulan itu. Bulan tanpa catatan hari jalan tidak dipakai (kolom "Bulan ber-hari-jalan").</li>
               <li><b>Rp per KA-km</b>: Rp per perjalanan ÷ km per perjalanan (Laporan Frekuensi KA 2026; cadangan: jarak LIST KA).</li>
               <li><b>Perjalanan</b>: hari jalan nomor KA (termasuk nomor pengganti bernama sama, mis. 1 → 1B) menurut Laporan KA Jalan/Batal 2026. Angka batal di Laporan Frekuensi tidak dipakai karena nomor utama tercatat batal saat nomor penggantinya berjalan.</li>
               <li><b>Menit per 100 perjalanan</b>: menit kelambatan Gangguan_Induk ÷ hari jalan × 100 (bulan ber-hari-jalan).</li>
-              <li><b>Rp terekspos</b>: perkiraan mesin Pendapatan Terekspos (menit × rate pendapatan per jam) — bukan kerugian akuntansi.</li>
+              <li><b>Rp terekspos</b>: perkiraan mesin Pendapatan Terekspos (menit × rate pendapatan per jam), bukan kerugian akuntansi.</li>
             </ul></details>
           </div>
         </div>

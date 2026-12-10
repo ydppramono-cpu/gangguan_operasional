@@ -26,7 +26,7 @@ function transformRows_(values, idx, nowYm, kor) {
   if (missing.length) throw new Error('Kolom hilang: ' + missing.join(', ') + '. Snapshot lama dipertahankan.');
   Object.keys(SOURCE_COLUMNS_OPT).forEach(function (k) { col[k] = head.indexOf(SOURCE_COLUMNS_OPT[k]); });
 
-  var rows = [], narr = {}, seen = {}, units = {}, silang = [], pend = [], learn = []; // pend = kejadian tanpa kelas tegas → kelas terdekat // silang = sarana yang pulau unitnya ≠ pulau kejadian
+  var rows = [], aux = [], narr = {}, seen = {}, units = {}, silang = [], pend = [], learn = []; // pend = kejadian tanpa kelas tegas → kelas terdekat // silang = sarana yang pulau unitnya ≠ pulau kejadian
   var stats = { source: 0, skipped: 0, blank: 0, incomplete: 0, corrected: 0, dateConflict: 0, noDate: 0, badMinutes: 0, dupKey: 0, saranaMatched: 0, saranaAny: 0,
     lokMatched: 0, lokAny: 0, kaMatched: 0, kaAny: 0, review: {} };
   function g(r, k) { return col[k] >= 0 ? r[col[k]] : ''; }
@@ -127,6 +127,7 @@ function transformRows_(values, idx, nowYm, kor) {
       tm ? tm.h * 60 + tm.m : -1, kmv == null ? '' : kmv, jpl, lk ? lk.via : '', drv.join(',')
     ];
     rows.push(rec);
+    aux.push({ kas: kaSet_(D.txt(g(row, 'ka')) + ' ' + judul), judulN: judul.toLowerCase().replace(/\s+/g, ' ').trim() });
     var ket = D.txt(g(row, 'ket')), tl = D.txt(g(row, 'tindak'));
     if (ket || tl) narr[id] = [ket, tl];
   }
@@ -162,7 +163,56 @@ function transformRows_(values, idx, nowYm, kor) {
       stats.saranaVerifikasi.push([r[0], c, p, L[0].tgl, idx.sar[c] ? idx.sar[c].dipo : '']);
     }
   });
-  return { fields: CORE_FIELDS, rows: rows, units: units, narr: narr, stats: stats };
+  var keep = gandaLintasSumber_(rows, aux, stats);
+  if (keep.length < rows.length) { var ids = {}; keep.forEach(function (x) { ids[x[0]] = 1; }); Object.keys(narr).forEach(function (k) { if (!ids[k]) delete narr[k]; }); }
+  return { fields: CORE_FIELDS, rows: keep, units: units, narr: narr, stats: stats };
+}
+
+/** Semua nomor KA (3–5 digit) dalam teks kolom KA + judul, untuk pencocokan kejadian yang sama antar sumber. */
+function kaSet_(t) { var o = {}; (String(t || '').toUpperCase().match(/\b\d{3,5}[A-Z]?\b/g) || []).forEach(function (x) { o[x.replace(/[A-Z]$/, '')] = 1; }); return o; }
+
+/**
+ * Kejadian yang tercatat dua kali (audit 10 Des 2026) — dihitung sekali:
+ *  (a) JASUM ↔ REKAP GANGGUAN INPUTAN V2: tanggal & wilayah sama, jam mulai selisih ≤ 60 menit, dan nomor KA sama atau km selisih ≤ 2 km.
+ *      Baris V2 dipertahankan (memuat Total Andil Kelka resmi); baris JASUM tidak dihitung, kaitannya dicatat di kolom kualitas baris V2.
+ *  (b) Baris V2 kembar: tanggal, jam, wilayah, menit, dan judul sama serta nomor KA beririsan → baris kedua tidak dihitung.
+ * Sheets sumber tidak diubah; daftarnya ditulis ke spreadsheet Diagnostik (tab Kejadian_ganda).
+ */
+function gandaLintasSumber_(rows, aux, stats) {
+  var I = {}; CORE_FIELDS.forEach(function (f, i) { I[f] = i; });
+  var drop = {}, list = [];
+  function inter(a, b) { for (var k in a) if (b[k]) return true; return false; }
+  function key(r) { return r[I.ym] && r[I.d] ? r[I.ym] + '-' + r[I.d] + '|' + r[I.wilayah] : ''; }
+  var G = {};
+  rows.forEach(function (r, i) { var k = key(r); if (k && r[I.sumber] === 'GOOGLE') (G[k] = G[k] || []).push(i); });
+  // (b) V2 kembar
+  Object.keys(G).forEach(function (k) {
+    var L = G[k];
+    for (var a = 0; a < L.length; a++) for (var b = a + 1; b < L.length; b++) {
+      var x = rows[L[a]], y = rows[L[b]]; if (drop[L[b]] || drop[L[a]]) continue;
+      if (x[I.hm] >= 0 && x[I.hm] === y[I.hm] && +x[I.menit] === +y[I.menit] && aux[L[a]].judulN && aux[L[a]].judulN === aux[L[b]].judulN && inter(aux[L[a]].kas, aux[L[b]].kas)) {
+        drop[L[b]] = 1; list.push(['V2 kembar', y[I.id], x[I.id], y[I.ym] + '-' + ('0' + y[I.d]).slice(-2), y[I.wilayah], y[I.jam], y[I.ka], y[I.menit], y[I.judul]]);
+        x[I.q] = (x[I.q] ? x[I.q] + '; ' : '') + 'Baris kembar ' + y[I.id] + ' tidak dihitung';
+      }
+    }
+  });
+  // (a) JASUM ↔ V2
+  rows.forEach(function (j, i) {
+    if (j[I.sumber] !== 'JASUM' || drop[i]) return;
+    var L = G[key(j)] || [], best = -1, bd = 1e9;
+    L.forEach(function (gi) {
+      var g = rows[gi]; if (drop[gi] || j[I.hm] < 0 || g[I.hm] < 0) return;
+      var dt = Math.abs(j[I.hm] - g[I.hm]); dt = Math.min(dt, 1440 - dt); if (dt > 60) return;
+      var km = j[I.kmv] !== '' && g[I.kmv] !== '' && Math.abs(+j[I.kmv] - +g[I.kmv]) <= 2;
+      if ((inter(aux[i].kas, aux[gi].kas) || km) && dt < bd) { bd = dt; best = gi; }
+    });
+    if (best < 0) return;
+    var g = rows[best]; drop[i] = 1;
+    list.push(['JASUM = V2', j[I.id], g[I.id], j[I.ym] + '-' + ('0' + j[I.d]).slice(-2), j[I.wilayah], j[I.jam] + ' / ' + g[I.jam], j[I.ka] + ' / ' + g[I.ka], j[I.menit] + ' / ' + g[I.menit], j[I.judul] + ' / ' + g[I.judul]]);
+    g[I.q] = (g[I.q] ? g[I.q] + '; ' : '') + 'Juga tercatat di JASUM (' + j[I.id] + ', ' + j[I.menit] + ' menit hambatan), dihitung sekali';
+  });
+  stats.ganda = list; stats.gandaN = list.length;
+  return list.length ? rows.filter(function (r, i) { return !drop[i]; }) : rows;
 }
 
 /** Ubah isi tab master (nilai mentah 2D) menjadi sumber untuk Domain.buildIndex. */

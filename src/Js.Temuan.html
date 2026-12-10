@@ -90,7 +90,7 @@
       Object.keys(byU).forEach(function (u) { var t = byU[u].sort(function (a, b) { return a.ym < b.ym ? -1 : 1; }); if (t.length < 3) return; var last = t[t.length - 1], ref = t[t.length - 3]; var dlt = last.hi - ref.hi; if (dlt <= -10) drops.push({ u: u, from: ref, to: last, d: dlt, ids: gU[String(u).replace(/\s+/g, '')] || [] }); });
       drops.sort(function (a, b) { return a.d - b.d; }).slice(0, 6).forEach(function (x) {
         out.push({ type: 'rhi', tone: x.ids.length ? 'bad' : 'warn', key: 'rhi:' + x.u, head: 'RHI ' + x.u + ' turun ' + Math.abs(Math.round(x.d)) + ' poin', metric: x.to.hi.toLocaleString('id-ID'),
-          text: 'Dari ' + x.from.hi.toLocaleString('id-ID') + ' (' + x.from.ym + ') ke ' + x.to.hi.toLocaleString('id-ID') + ' (' + x.to.ym + '). ' + (x.ids.length ? 'Sudah ' + x.ids.length + ' kejadian dalam 60 hari — prioritaskan perawatan.' : 'Belum ada gangguan tercatat — sinyal dini untuk perawatan terencana.'), ids: x.ids, unit: x.u });
+          text: 'Dari ' + x.from.hi.toLocaleString('id-ID') + ' (' + x.from.ym + ') ke ' + x.to.hi.toLocaleString('id-ID') + ' (' + x.to.ym + '). ' + (x.ids.length ? 'Sudah ' + x.ids.length + ' kejadian dalam 60 hari; prioritaskan perawatan.' : 'Belum ada gangguan tercatat; sinyal dini untuk perawatan terencana.'), ids: x.ids, unit: x.u });
       });
     }
 
@@ -100,7 +100,7 @@
     Object.keys(tb).map(function (k) { var x = tb[k]; x.p = rateP(x.b.length, x.a.length); return x; })
       .filter(function (x) { return x.a.length + x.b.length >= 5 && x.p < 0.05; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 6).forEach(function (x) {
         var turun = x.a.length < x.b.length;
-        out.push({ type: 'titikBalik', tone: turun ? 'good' : 'bad', key: 'tb:' + lokKey(x.r), head: label(x.r) + (turun ? ' membaik nyata' : ' memburuk nyata'), metric: x.b.length + ' → ' + x.a.length,
+        out.push({ type: 'titikBalik', tone: turun ? 'good' : 'bad', key: 'tb:' + lokKey(x.r), head: label(x.r) + (turun ? ' membaik signifikan' : ' memburuk signifikan'), metric: x.b.length + ' → ' + x.a.length,
           text: '90 hari terakhir ' + x.a.length + ' kejadian vs ' + x.b.length + ' pada 90 hari sebelumnya (uji binomial, p = ' + x.p.toFixed(3).replace('.', ',') + '). ' + (turun ? 'Catat kegiatan yang dilakukan di titik ini agar dapat ditiru.' : 'Periksa perubahan apa yang terjadi di titik ini.'), ids: x.a.concat(x.b), segKey: x.r.segKey, stCode: x.r.stCode });
       });
     // paling banyak 3 per jenis agar satu pola tidak menenggelamkan yang lain

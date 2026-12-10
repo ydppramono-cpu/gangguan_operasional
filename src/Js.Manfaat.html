@@ -77,6 +77,8 @@
           km: f && +f[0] ? +f[0] : k && +k.jarak ? +k.jarak : null, kmSrc: f && +f[0] ? 'Laporan Frekuensi 2026' : k && +k.jarak ? 'LIST KA' : '',
           stops: stopsOf(R, r[1]), nos: [r[1]], pulau: pulau(r[1]) };
       }
+      // Nama KA berganti di tengah periode (mis. 1B ANGGREK → ARGO BROMO ANGGREK, Mei 2026): pendapatan dijumlah per nomor, nama = nama bulan terakhir.
+      if (r[2] && (!o.namaYm || r[0] >= o.namaYm)) { o.nama = r[2]; o.namaYm = r[0]; }
       var rev = +r[6] || 0, pax = +r[7] || 0;
       o.rev += rev; o.pax += pax; o.eko += +r[8] || 0; o.eks += +r[9] || 0; o.bis += +r[10] || 0;
       o.mRev[r[0]] = (o.mRev[r[0]] || 0) + rev; o.mPax[r[0]] = (o.mPax[r[0]] || 0) + pax;

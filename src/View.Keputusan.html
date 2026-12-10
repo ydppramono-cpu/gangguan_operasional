@@ -1,4 +1,4 @@
-<!-- View.Keputusan — Pendapatan › Keputusan jalan/batal (C, keputusan pemilik 10 Des 2026): skor aturan transparan per KA + kesempatan jendela WKP. -->
+<!-- View.Keputusan — Pendapatan › Pola operasi (dulu "Jalan/batal"; nama diubah 10 Des 2026 agar tidak tertukar dengan Telusuri › KA jalan/batal) (C, keputusan pemilik 10 Des 2026): skor aturan transparan per KA + kesempatan jendela WKP. -->
 <template x-if="$store.app.route === 'keputusan'">
   <section class="view" x-data="vKeputusan">
     <?!= include('Part.OkpFilter'); ?>
@@ -6,27 +6,27 @@
       <label class="fld" title="Okupansi dinamis median di bawah batas ini dianggap rendah (syarat Tinjau batal)"><span x-text="'Batas okupansi rendah: ' + S.f.lfMin + '%'"></span>
         <input type="range" min="20" max="60" step="5" x-model.number="S.f.lfMin" aria-label="Batas okupansi rendah"></label>
       <span class="spacer"></span>
-      <span class="note">Aturan: marjin hari kerja & akhir pekan ≥ 0 → setiap hari · salah satu negatif → jalan di jenis hari yang positif · keduanya negatif + okupansi rendah + KA lain mampu menampung ≥ 80% → tinjau batal · KA PSO → tinjau dengan regulator</span>
+      <span class="note">Aturan: bila marjin hari kerja dan akhir pekan sama-sama nol atau positif, KA jalan setiap hari. Bila salah satu negatif, KA jalan hanya di jenis hari yang marjinnya positif. Bila keduanya negatif, okupansi di bawah batas, dan KA lain mampu menampung minimal 80% penumpangnya, KA ditinjau untuk dibatalkan. KA PSO ditinjau bersama regulator.</span>
     </div>
     <div class="okp-pills mt" x-show="S.ready">
-      <button class="chip" :aria-pressed="String(!lblF)" @click="lblF = ''" x-text="'Semua · ' + S.RK.length"></button>
+      <button class="chip" :aria-pressed="String(!lblF)" @click="lblF = ''" x-text="'Semua (' + S.RK.length + ')'"></button>
       <template x-for="k in ['batal', 'kerja', 'libur', 'perbaiki', 'pso', 'tanpa', 'setiap']" :key="k">
-        <button class="chip" :aria-pressed="String(lblF === k)" @click="lblF = lblF === k ? '' : k" x-show="count[k]"><i class="okp-dot" :style="'background:' + LC[k]"></i><span x-text="KAIOkp.LABEL[k].n + ' · ' + (count[k] || 0)"></span></button>
+        <button class="chip" :aria-pressed="String(lblF === k)" @click="lblF = lblF === k ? '' : k" x-show="count[k]"><i class="okp-dot" :style="'background:' + LC[k]"></i><span x-text="KAIOkp.LABEL[k].n + ' (' + (count[k] || 0) + ')'"></span></button>
       </template>
     </div>
     <div class="kpis mt" x-show="S.ready">
       <div class="kpi" title="Perkiraan: (biaya terhindarkan − pendapatan yang hilang) × perjalanan yang dihapus per minggu; batal = 7, hari kerja saja = 2, akhir pekan saja = 5"><span>Perkiraan perbaikan kontribusi marjin</span><b x-text="KAI.fmt.rp(hemat.rp) + ' per minggu'"></b><em x-text="hemat.n + ' KA dengan rekomendasi pola baru (perkiraan)'"></em></div>
-      <div class="kpi"><span>Tinjau batal</span><b x-text="(count.batal || 0) + ' KA'"></b><em>keduanya rugi, ada KA pengganti</em></div>
-      <div class="kpi"><span>Ubah pola hari</span><b x-text="((count.kerja || 0) + (count.libur || 0)) + ' KA'"></b><em x-text="(count.kerja || 0) + ' hari kerja saja · ' + (count.libur || 0) + ' akhir pekan saja'"></em></div>
+      <div class="kpi"><span>Tinjau batal</span><b x-text="(count.batal || 0) + ' KA'"></b><em>hari kerja dan akhir pekan sama-sama rugi, ada KA pengganti</em></div>
+      <div class="kpi"><span>Ubah pola hari</span><b x-text="((count.kerja || 0) + (count.libur || 0)) + ' KA'"></b><em x-text="(count.kerja || 0) + ' hari kerja saja, ' + (count.libur || 0) + ' akhir pekan saja'"></em></div>
       <div class="kpi"><span>PSO perlu regulator</span><b x-text="(count.pso || 0) + ' KA'"></b><em>tidak dibatalkan sepihak</em></div>
     </div>
     <div class="card mt" x-show="S.ready">
-      <div class="card-h"><div><h3>Rekomendasi per KA</h3><p>Klik baris untuk argumen lengkap · Profil = grafik harian, beban per petak, COPA</p></div></div>
+      <div class="card-h"><div><h3>Rekomendasi per KA</h3><p>Klik baris untuk melihat argumen lengkap. Tombol Profil membuka grafik harian, beban per petak, dan COPA.</p></div></div>
       <div class="card-b tbl-wrap"><table class="tbl" data-pg="20">
         <thead><tr><th>KA</th><th>Pemilik</th><th>Rekomendasi</th><th class="num">Okupansi hari kerja</th><th class="num">Okupansi akhir pekan</th><th class="num">Marjin hari kerja</th><th class="num">Marjin akhir pekan</th><th></th></tr></thead>
         <tbody><template x-for="x in rows" :key="x.u.key">
           <tr class="click" @click="buka = buka === x.u.key ? '' : x.u.key">
-            <td><b x-text="x.u.nama"></b><span class="sub-n" x-text="(x.u.grup || x.u.nomor.join(', ')) + ' · ' + x.u.jenis"></span>
+            <td><b x-text="x.u.nama"></b><span class="sub-n" x-text="(x.u.grup || x.u.nomor.join(', ')) + ', ' + x.u.jenis"></span>
               <div class="okp-why" x-show="buka === x.u.key"><ul class="okp-arg"><template x-for="(a, i) in x.alasan" :key="i"><li x-text="a"></li></template></ul>
                 <p class="muted" x-show="x.pengganti.length" x-text="'KA pengganti: ' + x.pengganti.join(', ')"></p></div></td>
             <td x-text="x.u.pemilik"></td>
@@ -37,7 +37,7 @@
         </template></tbody></table></div>
     </div>
     <div class="card mt" x-show="S.ready && wkp.length">
-      <div class="card-h"><div><h3>Kesempatan jendela WKP per Daop/Divre</h3><p>Petak di rute KA yang direkomendasikan berkurang perjalanannya · angka = perjalanan berkurang per minggu bila rekomendasi dijalankan (perkiraan) · cocokkan dengan program WKP</p></div></div>
+      <div class="card-h"><div><h3>Kesempatan jendela WKP per Daop/Divre</h3><p>Petak di rute KA yang perjalanannya berkurang bila rekomendasi dijalankan. Angka adalah jumlah perjalanan yang berkurang per minggu (perkiraan). Cocokkan dengan program WKP.</p></div></div>
       <div class="card-b okp-wkp"><template x-for="w in wkp" :key="w.w"><div class="okp-wkp-i"><b x-text="w.w"></b>
         <template x-for="p in w.top" :key="p.p"><div class="okp-wkp-r"><span x-text="p.p"></span><em x-text="'−' + p.n + ' perjalanan/minggu'"></em></div></template></div></template></div>
     </div>
