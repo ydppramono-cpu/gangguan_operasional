@@ -1,6 +1,6 @@
 {
   "name": "gangguan-operasional",
-  "version": "3.35.0",
+  "version": "3.36.0",
   "private": true,
   "description": "KAI Dashboard Gangguan Operasional (Google Apps Script) + KAI Data Platform",
   "scripts": {
@@ -20,7 +20,9 @@
     "test:rhi": "node tests/server/test_rhi.js",
     "test:registri": "node tests/server/test_registri.js",
     "test:visual": "python3 tools/visual/kunci_tampilan.py",
-    "visual:setujui": "python3 tools/visual/kunci_tampilan.py --setujui"
+    "visual:setujui": "python3 tools/visual/kunci_tampilan.py --setujui",
+    "test:interaksi": "node tests/emulator/uji_interaksi.js",
+    "test:rumus": "node tools/bigquery/banding_r04.js /tmp/banding_r04"
   },
   "devDependencies": {
     "eslint": "9.17.0",

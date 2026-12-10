@@ -5,6 +5,7 @@
  *   lapisan rel: ubin raster OpenRailwayMap "standard" (jalur utama/cabang, emplasemen & sepur simpang, stasiun) — gaya CC-BY-SA 2.0;
  *               kebijakan ORM: aplikasi publik, gratis, tanpa registrasi (web app ini) boleh memakai; pemakaian besar dapat diblokir.
  *   lapisan data: GeoJSON petak koridor (warna = mode peta) + stasiun, dapat diklik → event 'railmap-click' {key} | {code}.
+ *   kontrol: zoom, skala, layar penuh, kembali ke seluruh koridor; arahkan kursor = sorot petak + tooltip (spec.tip).
  * Gagal memuat pustaka / WebGL tidak ada → event 'railmap-fail' (halaman kembali ke peta vektor ECharts lama).
  * Basemap gagal (diblokir jaringan) → latar polos; lapisan rel & data tetap tampil.
  * Pemakaian: <div x-railmap="spec()" @railmap-click="…" @railmap-fail="…"></div>
@@ -58,6 +59,8 @@
     if (!map.getSource('kai-p')) map.addSource('kai-p', { type: 'geojson', data: D.pts }); else map.getSource('kai-p').setData(D.pts);
     if (!map.getLayer('kai-case')) map.addLayer({ id: 'kai-case', type: 'line', source: 'kai-l', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['+', ['get', 'width'], 3], 'line-opacity': 0.9 } });
     if (!map.getLayer('kai-line')) map.addLayer({ id: 'kai-line', type: 'line', source: 'kai-l', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': ['case', ['==', ['get', 'dashed'], 1], ['literal', [2, 1.5]], ['literal', [1, 0]]] } });
+    // v3.36 sorot petak yang diarahkan kursor (garis tebal di atas lapisan data)
+    if (!map.getLayer('kai-hover')) map.addLayer({ id: 'kai-hover', type: 'line', source: 'kai-l', filter: ['==', ['get', 'key'], ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['+', ['get', 'width'], 4], 'line-opacity': 0.55 } });
     if (!map.getLayer('kai-st')) map.addLayer({ id: 'kai-st', type: 'circle', source: 'kai-p', paint: { 'circle-radius': ['case', ['==', ['get', 'anchor'], 1], 5, 3], 'circle-color': '#ffffff', 'circle-stroke-color': '#17223B', 'circle-stroke-width': ['case', ['==', ['get', 'anchor'], 1], 1.8, 1] } });
     if (!map.getLayer('kai-lbl') && map.getStyle().glyphs) map.addLayer({ id: 'kai-lbl', type: 'symbol', source: 'kai-p', filter: ['==', ['get', 'anchor'], 1],
       layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-offset': [0.8, 0], 'text-anchor': 'left', 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#17223B', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } });
@@ -85,6 +88,18 @@
           cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Tekan Ctrl + gulir untuk memperbesar peta', 'CooperativeGesturesHandler.MacHelpText': 'Tekan ⌘ + gulir untuk memperbesar peta', 'CooperativeGesturesHandler.MobileHelpText': 'Pakai dua jari untuk menggeser peta' } });
         map.addControl(new gl.NavigationControl({ showCompass: false }), 'top-right');
         map.addControl(new gl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+        // v3.36: layar penuh + tombol kembali ke seluruh koridor
+        map.addControl(new gl.FullscreenControl(), 'top-right');
+        map.addControl({
+          onAdd: function () {
+            var c = document.createElement('div'); c.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'rm-fit'; b.title = 'Tampilkan seluruh koridor'; b.setAttribute('aria-label', 'Tampilkan seluruh koridor');
+            b.innerHTML = '<svg class="i"><use href="#i-refresh"/></svg>';
+            b.addEventListener('click', function () { if (last) map.fitBounds(bboxOf(last), { padding: 32, maxZoom: 13 }); });
+            c.appendChild(b); return c;
+          }, onRemove: function () { }
+        }, 'top-right');
+        el._rmMap = map;   // kait uji otomatis (tests/emulator/uji_interaksi.js)
         map.on('error', function (ev) {
           // basemap OpenFreeMap tidak terjangkau → ganti latar polos sekali; lapisan rel & data tetap
           var src = ev && ev.sourceId; if (!styleFailed && !src && !map.isStyleLoaded()) { styleFailed = true; map.setStyle(PLAIN); map.once('styledata', function () { apply(last); }); }
@@ -94,8 +109,8 @@
         map.on('click', 'kai-st', function (e) { var f = e.features && e.features[0]; if (f) el.dispatchEvent(new CustomEvent('railmap-click', { detail: { code: f.properties.code, name: f.properties.name }, bubbles: true })); });
         ['kai-line', 'kai-st'].forEach(function (id) {
           map.on('mouseenter', id, function (e) { map.getCanvas().style.cursor = 'pointer'; var f = e.features && e.features[0]; if (f && last && last.tip) { tip = tip || new gl.Popup({ closeButton: false, closeOnClick: false, maxWidth: '280px' }); tip.setLngLat(e.lngLat).setHTML(last.tip(f.properties)).addTo(map); } });
-          map.on('mousemove', id, function (e) { if (tip) tip.setLngLat(e.lngLat); });
-          map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; if (tip) tip.remove(); });
+          map.on('mousemove', id, function (e) { if (tip) tip.setLngLat(e.lngLat); var f = e.features && e.features[0]; if (id === 'kai-line' && f && map.getLayer('kai-hover')) map.setFilter('kai-hover', ['==', ['get', 'key'], f.properties.key]); });
+          map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; if (tip) tip.remove(); if (id === 'kai-line' && map.getLayer('kai-hover')) map.setFilter('kai-hover', ['==', ['get', 'key'], '']); });
         });
         if (window.ResizeObserver) { var ro = new ResizeObserver(function () { if (map) map.resize(); }); ro.observe(el); el._rmRo = ro; }
       }).catch(fail);

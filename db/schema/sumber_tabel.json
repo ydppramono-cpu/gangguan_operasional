@@ -39,6 +39,14 @@
   "RHILOK26": {
    "id": "1ii7JyhemffAclQHCze8P6K56J64ylyfvYjy102Jd2t8",
    "nama": "KAI | RHI Lokomotif Harian 2026 — 02_DB/03_Kondisi_Sarana_RHI"
+  },
+  "BB": {
+   "id": "1u51FAMSTLCGIy-F_x7iEttACxO-8kX8rLHOFMGUL1FM",
+   "nama": "KAI | DB Batubara (02_DB/05_Batubara, hanya baca)"
+  },
+  "OKUP": {
+   "id": "1SrKSD_ZvXnD4YQW0CL1flOcQJur5TXcGm1wWknPHl3U",
+   "nama": "KAI | Okupansi & COPA 2026 (02_DB/07_Okupansi_COPA, hanya baca)"
   }
  },
  "tables": [
@@ -1017,6 +1025,241 @@
     "kapasitas"
    ],
    "date": []
+  },
+  {
+   "name": "bb_real_perjalanan",
+   "ss": "BB",
+   "sheet": "REAL_PERJALANAN",
+   "skip": 1,
+   "desc": "Perjalanan KA batubara dari KELKA (jam program, lambat, lama perjalanan)",
+   "headers": [
+    "tanggal",
+    "no_ka",
+    "asal",
+    "tujuan",
+    "muatan",
+    "grup",
+    "brk_prog",
+    "brk_real",
+    "tiba_prog",
+    "tiba_real",
+    "lambat_brk",
+    "lambat_tiba",
+    "lama_prog",
+    "lama_real",
+    "batal"
+   ],
+   "num": [
+    "lambat_brk",
+    "lambat_tiba",
+    "lama_prog",
+    "lama_real"
+   ],
+   "date": [
+    "tanggal"
+   ],
+   "key": "tanggal"
+  },
+  {
+   "name": "bb_real_pranopka",
+   "ss": "BB",
+   "sheet": "REAL_PRANOPKA",
+   "skip": 1,
+   "desc": "Pranopka harian KA batubara (trainset, EKS KA, stasiun berangkat)",
+   "headers": [
+    "tanggal",
+    "grup",
+    "kelompok",
+    "no_ka",
+    "stasiun_brk",
+    "lok1",
+    "lok2",
+    "lok3",
+    "jumlah_gerbong",
+    "trainset",
+    "jenis_gerbong",
+    "gerbong_awal",
+    "gerbong_akhir",
+    "eks_ka",
+    "keterangan",
+    "batal",
+    "timestamp",
+    "dinas"
+   ],
+   "num": [
+    "jumlah_gerbong"
+   ],
+   "date": [
+    "tanggal"
+   ],
+   "key": "tanggal"
+  },
+  {
+   "name": "bb_program_ka",
+   "ss": "BB",
+   "sheet": "PROGRAM_KA",
+   "skip": 1,
+   "desc": "Program KA batubara per versi GAPEKA: DPI/DPK, SOP muat & bongkar, pola WTT",
+   "headers": [
+    "versi",
+    "no_ka_isi",
+    "no_ka_kosong",
+    "nama_ka",
+    "jenis",
+    "relasi",
+    "stasiun_muat",
+    "stasiun_bongkar",
+    "mitra_penomoran",
+    "km_isi",
+    "km_kosong",
+    "brk_isi",
+    "dat_isi",
+    "dpi_menit",
+    "brk_kosong",
+    "dat_kosong",
+    "dpk_menit",
+    "sop_pra_muat_min",
+    "sop_pra_muat_maks",
+    "sop_inti_muat_min",
+    "sop_inti_muat_maks",
+    "sop_pasca_muat_min",
+    "sop_pasca_muat_maks",
+    "sop_muat_min",
+    "sop_muat_maks",
+    "varian_muat",
+    "sop_pra_bongkar_min",
+    "sop_pra_bongkar_maks",
+    "sop_inti_bongkar_min",
+    "sop_inti_bongkar_maks",
+    "sop_pasca_bongkar_min",
+    "sop_pasca_bongkar_maks",
+    "sop_bongkar_min",
+    "sop_bongkar_maks",
+    "varian_bongkar",
+    "status_sop",
+    "pola_wtt_muat",
+    "pola_wtt_bongkar",
+    "wpg_program_min_hari",
+    "wpg_program_maks_hari",
+    "wpg_pola_hari",
+    "dasar_pasangan",
+    "sumber_sop"
+   ],
+   "num": [
+    "km_isi",
+    "km_kosong",
+    "dpi_menit",
+    "dpk_menit",
+    "sop_pra_muat_min",
+    "sop_pra_muat_maks",
+    "sop_inti_muat_min",
+    "sop_inti_muat_maks",
+    "sop_pasca_muat_min",
+    "sop_pasca_muat_maks",
+    "sop_muat_min",
+    "sop_muat_maks",
+    "sop_pra_bongkar_min",
+    "sop_pra_bongkar_maks",
+    "sop_inti_bongkar_min",
+    "sop_inti_bongkar_maks",
+    "sop_pasca_bongkar_min",
+    "sop_pasca_bongkar_maks",
+    "sop_bongkar_min",
+    "sop_bongkar_maks",
+    "pola_wtt_muat",
+    "pola_wtt_bongkar",
+    "wpg_program_min_hari",
+    "wpg_program_maks_hari",
+    "wpg_pola_hari"
+   ],
+   "date": [],
+   "key": "versi"
+  },
+  {
+   "name": "okup_ka_hari",
+   "ss": "OKUP",
+   "sheet": "OKUP_KA_HARI",
+   "skip": 1,
+   "desc": "Penumpang, pendapatan tiket dan penumpang-km per KA per kelas per hari",
+   "headers": [
+    "tanggal",
+    "no_ka",
+    "nama_ka",
+    "kelas",
+    "pnp",
+    "pendapatan",
+    "pnp_km",
+    "td",
+    "km_maks",
+    "n_relasi"
+   ],
+   "num": [
+    "pnp",
+    "pendapatan",
+    "pnp_km",
+    "td",
+    "km_maks",
+    "n_relasi"
+   ],
+   "date": [
+    "tanggal"
+   ],
+   "key": "tanggal"
+  },
+  {
+   "name": "copa_bulan",
+   "ss": "OKUP",
+   "sheet": "COPA_BULAN",
+   "skip": 1,
+   "desc": "COPA per grup KA per bulan (pendapatan, BLT, BTLT, BLTT, frekuensi)",
+   "headers": [
+    "bulan",
+    "nama_ka",
+    "jenis_ka",
+    "pemilik",
+    "grup",
+    "pendapatan",
+    "blt",
+    "btlt",
+    "bltt",
+    "laba_rugi",
+    "frekuensi",
+    "terjual",
+    "kapasitas",
+    "pnp_km",
+    "km",
+    "nomor_komersial"
+   ],
+   "num": [
+    "pendapatan",
+    "blt",
+    "btlt",
+    "bltt",
+    "laba_rugi",
+    "frekuensi",
+    "terjual",
+    "kapasitas",
+    "pnp_km",
+    "km"
+   ],
+   "date": [],
+   "key": "bulan"
+  },
+  {
+   "name": "copa_nomor",
+   "ss": "OKUP",
+   "sheet": "COPA_NOMOR",
+   "skip": 1,
+   "desc": "Nomor KA per grup COPA per bulan",
+   "headers": [
+    "bulan",
+    "grup",
+    "nama_ka",
+    "nomor"
+   ],
+   "num": [],
+   "date": [],
+   "key": "bulan"
   }
  ]
 }

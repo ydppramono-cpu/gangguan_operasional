@@ -22,7 +22,6 @@ window.KAIBbReport = (function () {
   function jj(m) { return m == null ? null : Math.round(m / 6) / 10; }       // menit → jam, 1 desimal (untuk grafik)
   function pct(v) { return v == null ? NIL : f().d1(v * 100) + '%'; }
   function sgn(v) { return v == null ? NIL : (v > 0 ? '+' : v < 0 ? '−' : '±') + BBK.fmt.dur(Math.abs(v)); }
-  function avg(L, g) { var a = L.map(g).filter(function (v) { return v != null && !isNaN(v); }); return a.length ? a.reduce(function (s, v) { return s + v; }, 0) / a.length : null; }
   function ymTxt(ym) { return MON[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function stName(k) { return BBK.stName ? BBK.stName(k) : k; }

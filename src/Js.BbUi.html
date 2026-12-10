@@ -99,7 +99,7 @@ document.addEventListener('alpine:init', function () {
      * Dihitung sekali per muat data (tick); penyaringan bulan/wilayah/pemilik di TSF.
      */
     get TSall() {
-      var self = this; if (!this.ready || !this.parts.perjalanan || !this.parts.pranopka) return null;
+      if (!this.ready || !this.parts.perjalanan || !this.parts.pranopka) return null;
       var k = 'tsall|' + this.tick; if (this._memo[k] === undefined) {
         this._memo[k] = KAITS.build({ P: BBK.rows('REAL_PRANOPKA'), J: BBK.rows('REAL_PERJALANAN'), prog: BBK.rows('PROGRAM_KA'), thn: BBK.rows('REAL_THN') });
         var dv = {}; BBK.rows('M_STASIUN').forEach(function (r) { dv[r.kode] = String(r.divre || ''); });
@@ -260,19 +260,6 @@ document.addEventListener('alpine:init', function () {
       toggle: function (k) { var o = Object.assign({}, this.open); o[k] = !o[k]; this.open = o; },
       dur: function (m) { return m == null ? '–' : BBK.fmt.dur(m); },
       sign: function (d) { return (d > 0 ? '+' : d < 0 ? '−' : '±') + BBK.fmt.dur(Math.abs(d)); },
-      get compOpt() {
-        var N = this.N; if (!N) return null;
-        var cat = N.comp.map(function (c) { return c.n; });
-        // Sumbu jam bulat: langkah 1/2/3/4/6 jam sehingga label tidak melompat (0, 2, 3, 5 jam).
-        var mx = Math.max.apply(null, N.comp.map(function (c) { return Math.max(c.prog || 0, c.real || 0); }).concat([60])), step = [1, 2, 3, 4, 6, 12].filter(function (h) { return mx / (h * 60) <= 6; })[0] || 24;
-        var lt = function (c) { return c.d > 0; };
-        return { tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return v == null ? '–' : BBK.fmt.dur(v); } }, legend: { bottom: 0 },
-          grid: { left: 14, right: 24, top: 10, bottom: 40, containLabel: true }, yAxis: { type: 'category', data: cat, inverse: true },
-          xAxis: { type: 'value', interval: step * 60, max: Math.ceil(mx / (step * 60)) * step * 60, axisLabel: { formatter: function (v) { return Math.round(v / 60) + ' jam'; } } },
-          series: [{ name: 'Program SOP', type: 'bar', data: N.comp.map(function (c) { return c.prog == null ? null : Math.round(c.prog); }), itemStyle: { color: '#A8B3C7' }, barGap: '10%' },
-            { name: 'Aktual lebih lama dari SOP', type: 'bar', stack: 'real', data: N.comp.map(function (c) { return lt(c) ? Math.round(c.real) : null; }), itemStyle: { color: '#C0392B' } },
-            { name: 'Aktual sesuai/lebih cepat', type: 'bar', stack: 'real', data: N.comp.map(function (c) { return lt(c) || c.real == null ? null : Math.round(c.real); }), itemStyle: { color: '#1F8A2E' } }] };
-      },
       goWhy: function (tab) { this.$store.app.go('bb-siklus', { tab: tab }); }
     };
   });
@@ -602,6 +589,28 @@ document.addEventListener('alpine:init', function () {
     if (p.k === 'bongkar') return { judul: 'Percepat bongkar dan pelepasan rangkaian di ' + st, teks: 'Median ' + jam(p.real) + ' per siklus terhadap SOP ' + jam(p.prog) + ' (' + p.rel + '). Periksa pra bongkar (antre RCD/apron) dan pasca bongkar (tunggu lok, pemeriksaan) di halaman Penyebab › Terminal.', pic: 'UPT Terminal ' + p.st + ' · pengelola titik bongkar' };
     return { judul: 'Pulihkan waktu ' + p.n + ' ' + p.rel, teks: 'Median ' + jam(p.real) + ' terhadap program DPI/DPK ' + jam(p.prog) + '. Tinjau prioritas persilangan, kelambatan berangkat, dan gangguan di petak lintas (halaman Penyebab › Gangguan KA batubara).', pic: 'Pusdalopka Divre III/IV · Dalopka' };
   }
+  /* ---------- KPI utama siklus rangkaian (Part.BbNorth, hanya di Ringkasan; keputusan pemilik 10 Des 2026) ---------- */
+  Alpine.data('vBbNorth', function () {
+    return {
+      get N() { return this.$store.bb.north; },
+      dur: function (m) { return m == null ? '–' : BBK.fmt.dur(m); },
+      sign: function (d) { return (d > 0 ? '+' : d < 0 ? '−' : '±') + BBK.fmt.dur(Math.abs(d)); },
+      get compOpt() {
+        var N = this.N; if (!N) return null;
+        var cat = N.comp.map(function (c) { return c.n; });
+        // Sumbu jam bulat: langkah 1/2/3/4/6 jam sehingga label tidak melompat (0, 2, 3, 5 jam).
+        var mx = Math.max.apply(null, N.comp.map(function (c) { return Math.max(c.prog || 0, c.real || 0); }).concat([60])), step = [1, 2, 3, 4, 6, 12].filter(function (h) { return mx / (h * 60) <= 6; })[0] || 24;
+        var lt = function (c) { return c.d > 0; };
+        return { tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: function (v) { return v == null ? '–' : BBK.fmt.dur(v); } }, legend: { bottom: 0 },
+          grid: { left: 14, right: 24, top: 10, bottom: 40, containLabel: true }, yAxis: { type: 'category', data: cat, inverse: true },
+          xAxis: { type: 'value', interval: step * 60, max: Math.ceil(mx / (step * 60)) * step * 60, axisLabel: { formatter: function (v) { return Math.round(v / 60) + ' jam'; } } },
+          series: [{ name: 'Program SOP', type: 'bar', data: N.comp.map(function (c) { return c.prog == null ? null : Math.round(c.prog); }), itemStyle: { color: '#A8B3C7' }, barGap: '10%' },
+            { name: 'Aktual lebih lama dari SOP', type: 'bar', stack: 'real', data: N.comp.map(function (c) { return lt(c) ? Math.round(c.real) : null; }), itemStyle: { color: '#C0392B' } },
+            { name: 'Aktual sesuai/lebih cepat', type: 'bar', stack: 'real', data: N.comp.map(function (c) { return lt(c) || c.real == null ? null : Math.round(c.real); }), itemStyle: { color: '#1F8A2E' } }] };
+      },
+      goWhy: function (tab) { this.$store.app.go('bb-siklus', { tab: tab }); }
+    };
+  });
   /* ---------- Unduh laporan Batubara (desain C) ---------- */
   Alpine.data('vBbUnduh', function () {
     return {
@@ -672,7 +681,7 @@ document.addEventListener('alpine:init', function () {
       /** Air terjun: program → + selisih tiap komponen → aktual (median komponen; selisih median tidak harus = selisih total). */
       get wfOpt() {
         var R = this.R; if (!R) return null;
-        var D = KAITS.selisih(R, this.prog), P = this.prog === 'gap' ? R.cg : R.cs;
+        var D = KAITS.selisih(R, this.prog);
         if (D.some(function (d) { return d.d == null; })) return null;
         var start = D.reduce(function (s, d) { return s + d.prog; }, 0), cats = [this.prog === 'gap' ? 'Pola GAPEKA' : 'Program SOP'], base = [0], val = [+(start / 60).toFixed(1)], col = ['#7C89A8'], cur = start;
         D.forEach(function (d) { cats.push(d.n); var lo = Math.min(cur, cur + d.d); base.push(+(lo / 60).toFixed(1)); val.push(+(Math.abs(d.d) / 60).toFixed(1)); col.push(d.d > 0 ? '#C0392B' : '#1F8A2E'); cur += d.d; });

@@ -1,0 +1,19 @@
+<!-- Part.BbNorth — KPI utama siklus rangkaian (WPKA) aktual vs SOP, tampil penuh hanya di Batubara › Ringkasan (keputusan pemilik 10 Des 2026). Komponen: vBbNorth. -->
+<div x-data="vBbNorth">
+    <div class="card mt bb-north" id="bb-siklus-kpi" x-show="N">
+      <div class="card-h"><div><h3>Siklus rangkaian (WPKA): aktual vs SOP</h3>
+        <p x-text="N ? 'Satu putaran trainset (muat, isi, bongkar, kosong). Rata-rata ' + KAI.fmt.n(N.nSik) + ' siklus dari ' + KAI.fmt.n(N.nTs) + ' trainset di ' + N.nRel + ' relasi, ' + $store.bb.periodTxt() + '.' : ''"></p></div></div>
+      <div class="card-b bb-north-b">
+        <div class="bb-north-num">
+          <div class="lbl">Aktual per putaran</div>
+          <div class="val num" x-text="N ? dur(N.real) : '–'"></div>
+          <div class="cmp" x-text="N ? 'SOP ' + dur(N.prog) + (N.gap ? ' · pola GAPEKA ' + dur(N.gap.prog) : '') : ''"></div>
+          <div class="delta-big" :class="N && N.d > 0 ? 'bad-t' : 'good-t'" x-text="N ? sign(N.d) + ' (' + (N.pct > 0 ? '+' : '') + KAI.fmt.d1(N.pct) + '%)' : ''"></div>
+          <p class="note" x-show="N && N.worst" x-text="N && N.worst ? 'Selisih terbesar: ' + N.worst.n.toLowerCase() + ' ' + sign(N.worst.d) + ' dari SOP.' : ''"></p>
+          <button class="btn sm primary mt-s" x-show="N && N.worst" @click="goWhy(N.tab)">Lihat penyebabnya</button>
+        </div>
+        <div class="bb-north-chart"><div class="chart" x-chart="compOpt"></div></div>
+      </div>
+    </div>
+    <p class="note mt" x-show="$store.bb.KW && !N" x-text="$store.bb.parts.pranopka ? 'Siklus rangkaian tidak tercatat pada saringan ini: tidak ada rantai trainset (Pranopka) yang tertaut dengan program SOP.' : 'Memuat rantai trainset (Pranopka)…'"></p>
+</div>

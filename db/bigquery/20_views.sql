@@ -638,3 +638,139 @@ SELECT
   NULLIF(TRIM(characteristics_json), "") AS characteristics_json
 FROM `${PROJECT}.kai_raw.sarana_sap`
 WHERE COALESCE(NULLIF(TRIM(asset_key),""), NULLIF(TRIM(equipment_number),""), NULLIF(TRIM(no_sarana),"")) IS NOT NULL;
+
+CREATE OR REPLACE VIEW `${PROJECT}.kai.bb_real_perjalanan` OPTIONS(description="Perjalanan KA batubara dari KELKA (jam program, lambat, lama perjalanan)") AS
+SELECT
+  `${PROJECT}.kai.tgl`(tanggal) AS tanggal, tanggal AS tanggal_teks,
+  NULLIF(TRIM(no_ka), "") AS no_ka,
+  NULLIF(TRIM(asal), "") AS asal,
+  NULLIF(TRIM(tujuan), "") AS tujuan,
+  NULLIF(TRIM(muatan), "") AS muatan,
+  NULLIF(TRIM(grup), "") AS grup,
+  NULLIF(TRIM(brk_prog), "") AS brk_prog,
+  NULLIF(TRIM(brk_real), "") AS brk_real,
+  NULLIF(TRIM(tiba_prog), "") AS tiba_prog,
+  NULLIF(TRIM(tiba_real), "") AS tiba_real,
+  `${PROJECT}.kai.num`(lambat_brk) AS lambat_brk,
+  `${PROJECT}.kai.num`(lambat_tiba) AS lambat_tiba,
+  `${PROJECT}.kai.num`(lama_prog) AS lama_prog,
+  `${PROJECT}.kai.num`(lama_real) AS lama_real,
+  NULLIF(TRIM(batal), "") AS batal
+FROM `${PROJECT}.kai_raw.bb_real_perjalanan`
+WHERE COALESCE(NULLIF(TRIM(tanggal),""), NULLIF(TRIM(no_ka),""), NULLIF(TRIM(asal),"")) IS NOT NULL;
+
+CREATE OR REPLACE VIEW `${PROJECT}.kai.bb_real_pranopka` OPTIONS(description="Pranopka harian KA batubara (trainset, EKS KA, stasiun berangkat)") AS
+SELECT
+  `${PROJECT}.kai.tgl`(tanggal) AS tanggal, tanggal AS tanggal_teks,
+  NULLIF(TRIM(grup), "") AS grup,
+  NULLIF(TRIM(kelompok), "") AS kelompok,
+  NULLIF(TRIM(no_ka), "") AS no_ka,
+  NULLIF(TRIM(stasiun_brk), "") AS stasiun_brk,
+  NULLIF(TRIM(lok1), "") AS lok1,
+  NULLIF(TRIM(lok2), "") AS lok2,
+  NULLIF(TRIM(lok3), "") AS lok3,
+  `${PROJECT}.kai.num`(jumlah_gerbong) AS jumlah_gerbong,
+  NULLIF(TRIM(trainset), "") AS trainset,
+  NULLIF(TRIM(jenis_gerbong), "") AS jenis_gerbong,
+  NULLIF(TRIM(gerbong_awal), "") AS gerbong_awal,
+  NULLIF(TRIM(gerbong_akhir), "") AS gerbong_akhir,
+  NULLIF(TRIM(eks_ka), "") AS eks_ka,
+  NULLIF(TRIM(keterangan), "") AS keterangan,
+  NULLIF(TRIM(batal), "") AS batal,
+  NULLIF(TRIM(timestamp), "") AS timestamp,
+  NULLIF(TRIM(dinas), "") AS dinas
+FROM `${PROJECT}.kai_raw.bb_real_pranopka`
+WHERE COALESCE(NULLIF(TRIM(tanggal),""), NULLIF(TRIM(grup),""), NULLIF(TRIM(kelompok),"")) IS NOT NULL;
+
+CREATE OR REPLACE VIEW `${PROJECT}.kai.bb_program_ka` OPTIONS(description="Program KA batubara per versi GAPEKA: DPI/DPK, SOP muat & bongkar, pola WTT") AS
+SELECT
+  NULLIF(TRIM(versi), "") AS versi,
+  NULLIF(TRIM(no_ka_isi), "") AS no_ka_isi,
+  NULLIF(TRIM(no_ka_kosong), "") AS no_ka_kosong,
+  NULLIF(TRIM(nama_ka), "") AS nama_ka,
+  NULLIF(TRIM(jenis), "") AS jenis,
+  NULLIF(TRIM(relasi), "") AS relasi,
+  NULLIF(TRIM(stasiun_muat), "") AS stasiun_muat,
+  NULLIF(TRIM(stasiun_bongkar), "") AS stasiun_bongkar,
+  NULLIF(TRIM(mitra_penomoran), "") AS mitra_penomoran,
+  `${PROJECT}.kai.num`(km_isi) AS km_isi,
+  `${PROJECT}.kai.num`(km_kosong) AS km_kosong,
+  NULLIF(TRIM(brk_isi), "") AS brk_isi,
+  NULLIF(TRIM(dat_isi), "") AS dat_isi,
+  `${PROJECT}.kai.num`(dpi_menit) AS dpi_menit,
+  NULLIF(TRIM(brk_kosong), "") AS brk_kosong,
+  NULLIF(TRIM(dat_kosong), "") AS dat_kosong,
+  `${PROJECT}.kai.num`(dpk_menit) AS dpk_menit,
+  `${PROJECT}.kai.num`(sop_pra_muat_min) AS sop_pra_muat_min,
+  `${PROJECT}.kai.num`(sop_pra_muat_maks) AS sop_pra_muat_maks,
+  `${PROJECT}.kai.num`(sop_inti_muat_min) AS sop_inti_muat_min,
+  `${PROJECT}.kai.num`(sop_inti_muat_maks) AS sop_inti_muat_maks,
+  `${PROJECT}.kai.num`(sop_pasca_muat_min) AS sop_pasca_muat_min,
+  `${PROJECT}.kai.num`(sop_pasca_muat_maks) AS sop_pasca_muat_maks,
+  `${PROJECT}.kai.num`(sop_muat_min) AS sop_muat_min,
+  `${PROJECT}.kai.num`(sop_muat_maks) AS sop_muat_maks,
+  NULLIF(TRIM(varian_muat), "") AS varian_muat,
+  `${PROJECT}.kai.num`(sop_pra_bongkar_min) AS sop_pra_bongkar_min,
+  `${PROJECT}.kai.num`(sop_pra_bongkar_maks) AS sop_pra_bongkar_maks,
+  `${PROJECT}.kai.num`(sop_inti_bongkar_min) AS sop_inti_bongkar_min,
+  `${PROJECT}.kai.num`(sop_inti_bongkar_maks) AS sop_inti_bongkar_maks,
+  `${PROJECT}.kai.num`(sop_pasca_bongkar_min) AS sop_pasca_bongkar_min,
+  `${PROJECT}.kai.num`(sop_pasca_bongkar_maks) AS sop_pasca_bongkar_maks,
+  `${PROJECT}.kai.num`(sop_bongkar_min) AS sop_bongkar_min,
+  `${PROJECT}.kai.num`(sop_bongkar_maks) AS sop_bongkar_maks,
+  NULLIF(TRIM(varian_bongkar), "") AS varian_bongkar,
+  NULLIF(TRIM(status_sop), "") AS status_sop,
+  `${PROJECT}.kai.num`(pola_wtt_muat) AS pola_wtt_muat,
+  `${PROJECT}.kai.num`(pola_wtt_bongkar) AS pola_wtt_bongkar,
+  `${PROJECT}.kai.num`(wpg_program_min_hari) AS wpg_program_min_hari,
+  `${PROJECT}.kai.num`(wpg_program_maks_hari) AS wpg_program_maks_hari,
+  `${PROJECT}.kai.num`(wpg_pola_hari) AS wpg_pola_hari,
+  NULLIF(TRIM(dasar_pasangan), "") AS dasar_pasangan,
+  NULLIF(TRIM(sumber_sop), "") AS sumber_sop
+FROM `${PROJECT}.kai_raw.bb_program_ka`
+WHERE COALESCE(NULLIF(TRIM(versi),""), NULLIF(TRIM(no_ka_isi),""), NULLIF(TRIM(no_ka_kosong),"")) IS NOT NULL;
+
+CREATE OR REPLACE VIEW `${PROJECT}.kai.okup_ka_hari` OPTIONS(description="Penumpang, pendapatan tiket dan penumpang-km per KA per kelas per hari") AS
+SELECT
+  `${PROJECT}.kai.tgl`(tanggal) AS tanggal, tanggal AS tanggal_teks,
+  NULLIF(TRIM(no_ka), "") AS no_ka,
+  NULLIF(TRIM(nama_ka), "") AS nama_ka,
+  NULLIF(TRIM(kelas), "") AS kelas,
+  `${PROJECT}.kai.num`(pnp) AS pnp,
+  `${PROJECT}.kai.num`(pendapatan) AS pendapatan,
+  `${PROJECT}.kai.num`(pnp_km) AS pnp_km,
+  `${PROJECT}.kai.num`(td) AS td,
+  `${PROJECT}.kai.num`(km_maks) AS km_maks,
+  `${PROJECT}.kai.num`(n_relasi) AS n_relasi
+FROM `${PROJECT}.kai_raw.okup_ka_hari`
+WHERE COALESCE(NULLIF(TRIM(tanggal),""), NULLIF(TRIM(no_ka),""), NULLIF(TRIM(nama_ka),"")) IS NOT NULL;
+
+CREATE OR REPLACE VIEW `${PROJECT}.kai.copa_bulan` OPTIONS(description="COPA per grup KA per bulan (pendapatan, BLT, BTLT, BLTT, frekuensi)") AS
+SELECT
+  NULLIF(TRIM(bulan), "") AS bulan,
+  NULLIF(TRIM(nama_ka), "") AS nama_ka,
+  NULLIF(TRIM(jenis_ka), "") AS jenis_ka,
+  NULLIF(TRIM(pemilik), "") AS pemilik,
+  NULLIF(TRIM(grup), "") AS grup,
+  `${PROJECT}.kai.num`(pendapatan) AS pendapatan,
+  `${PROJECT}.kai.num`(blt) AS blt,
+  `${PROJECT}.kai.num`(btlt) AS btlt,
+  `${PROJECT}.kai.num`(bltt) AS bltt,
+  `${PROJECT}.kai.num`(laba_rugi) AS laba_rugi,
+  `${PROJECT}.kai.num`(frekuensi) AS frekuensi,
+  `${PROJECT}.kai.num`(terjual) AS terjual,
+  `${PROJECT}.kai.num`(kapasitas) AS kapasitas,
+  `${PROJECT}.kai.num`(pnp_km) AS pnp_km,
+  `${PROJECT}.kai.num`(km) AS km,
+  NULLIF(TRIM(nomor_komersial), "") AS nomor_komersial
+FROM `${PROJECT}.kai_raw.copa_bulan`
+WHERE COALESCE(NULLIF(TRIM(bulan),""), NULLIF(TRIM(nama_ka),""), NULLIF(TRIM(jenis_ka),"")) IS NOT NULL;
+
+CREATE OR REPLACE VIEW `${PROJECT}.kai.copa_nomor` OPTIONS(description="Nomor KA per grup COPA per bulan") AS
+SELECT
+  NULLIF(TRIM(bulan), "") AS bulan,
+  NULLIF(TRIM(grup), "") AS grup,
+  NULLIF(TRIM(nama_ka), "") AS nama_ka,
+  NULLIF(TRIM(nomor), "") AS nomor
+FROM `${PROJECT}.kai_raw.copa_nomor`
+WHERE COALESCE(NULLIF(TRIM(bulan),""), NULLIF(TRIM(grup),""), NULLIF(TRIM(nama_ka),"")) IS NOT NULL;

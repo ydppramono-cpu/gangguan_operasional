@@ -604,3 +604,133 @@ CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.sarana_sap` (
   usr STRING OPTIONS(description="usr"),
   characteristics_json STRING OPTIONS(description="characteristics_json")
 ) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/115j4MRjEKeUkKULyGGhF2pQ4l_OSGhnyBYmZE-pqSc0"], sheet_range = "Sarana_Knowledge!A:T", skip_leading_rows = 1, description = "Referensi sarana SAP per unit: dipo, pabrikan, mulai dinas, karakteristik (JSON)");
+
+-- bb_real_perjalanan: Perjalanan KA batubara dari KELKA (jam program, lambat, lama perjalanan) (BB!REAL_PERJALANAN)
+CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.bb_real_perjalanan` (
+  tanggal STRING OPTIONS(description="tanggal"),
+  no_ka STRING OPTIONS(description="no_ka"),
+  asal STRING OPTIONS(description="asal"),
+  tujuan STRING OPTIONS(description="tujuan"),
+  muatan STRING OPTIONS(description="muatan"),
+  grup STRING OPTIONS(description="grup"),
+  brk_prog STRING OPTIONS(description="brk_prog"),
+  brk_real STRING OPTIONS(description="brk_real"),
+  tiba_prog STRING OPTIONS(description="tiba_prog"),
+  tiba_real STRING OPTIONS(description="tiba_real"),
+  lambat_brk STRING OPTIONS(description="lambat_brk"),
+  lambat_tiba STRING OPTIONS(description="lambat_tiba"),
+  lama_prog STRING OPTIONS(description="lama_prog"),
+  lama_real STRING OPTIONS(description="lama_real"),
+  batal STRING OPTIONS(description="batal")
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1u51FAMSTLCGIy-F_x7iEttACxO-8kX8rLHOFMGUL1FM"], sheet_range = "REAL_PERJALANAN!A:O", skip_leading_rows = 1, description = "Perjalanan KA batubara dari KELKA (jam program, lambat, lama perjalanan)");
+
+-- bb_real_pranopka: Pranopka harian KA batubara (trainset, EKS KA, stasiun berangkat) (BB!REAL_PRANOPKA)
+CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.bb_real_pranopka` (
+  tanggal STRING OPTIONS(description="tanggal"),
+  grup STRING OPTIONS(description="grup"),
+  kelompok STRING OPTIONS(description="kelompok"),
+  no_ka STRING OPTIONS(description="no_ka"),
+  stasiun_brk STRING OPTIONS(description="stasiun_brk"),
+  lok1 STRING OPTIONS(description="lok1"),
+  lok2 STRING OPTIONS(description="lok2"),
+  lok3 STRING OPTIONS(description="lok3"),
+  jumlah_gerbong STRING OPTIONS(description="jumlah_gerbong"),
+  trainset STRING OPTIONS(description="trainset"),
+  jenis_gerbong STRING OPTIONS(description="jenis_gerbong"),
+  gerbong_awal STRING OPTIONS(description="gerbong_awal"),
+  gerbong_akhir STRING OPTIONS(description="gerbong_akhir"),
+  eks_ka STRING OPTIONS(description="eks_ka"),
+  keterangan STRING OPTIONS(description="keterangan"),
+  batal STRING OPTIONS(description="batal"),
+  timestamp STRING OPTIONS(description="timestamp"),
+  dinas STRING OPTIONS(description="dinas")
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1u51FAMSTLCGIy-F_x7iEttACxO-8kX8rLHOFMGUL1FM"], sheet_range = "REAL_PRANOPKA!A:R", skip_leading_rows = 1, description = "Pranopka harian KA batubara (trainset, EKS KA, stasiun berangkat)");
+
+-- bb_program_ka: Program KA batubara per versi GAPEKA: DPI/DPK, SOP muat & bongkar, pola WTT (BB!PROGRAM_KA)
+CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.bb_program_ka` (
+  versi STRING OPTIONS(description="versi"),
+  no_ka_isi STRING OPTIONS(description="no_ka_isi"),
+  no_ka_kosong STRING OPTIONS(description="no_ka_kosong"),
+  nama_ka STRING OPTIONS(description="nama_ka"),
+  jenis STRING OPTIONS(description="jenis"),
+  relasi STRING OPTIONS(description="relasi"),
+  stasiun_muat STRING OPTIONS(description="stasiun_muat"),
+  stasiun_bongkar STRING OPTIONS(description="stasiun_bongkar"),
+  mitra_penomoran STRING OPTIONS(description="mitra_penomoran"),
+  km_isi STRING OPTIONS(description="km_isi"),
+  km_kosong STRING OPTIONS(description="km_kosong"),
+  brk_isi STRING OPTIONS(description="brk_isi"),
+  dat_isi STRING OPTIONS(description="dat_isi"),
+  dpi_menit STRING OPTIONS(description="dpi_menit"),
+  brk_kosong STRING OPTIONS(description="brk_kosong"),
+  dat_kosong STRING OPTIONS(description="dat_kosong"),
+  dpk_menit STRING OPTIONS(description="dpk_menit"),
+  sop_pra_muat_min STRING OPTIONS(description="sop_pra_muat_min"),
+  sop_pra_muat_maks STRING OPTIONS(description="sop_pra_muat_maks"),
+  sop_inti_muat_min STRING OPTIONS(description="sop_inti_muat_min"),
+  sop_inti_muat_maks STRING OPTIONS(description="sop_inti_muat_maks"),
+  sop_pasca_muat_min STRING OPTIONS(description="sop_pasca_muat_min"),
+  sop_pasca_muat_maks STRING OPTIONS(description="sop_pasca_muat_maks"),
+  sop_muat_min STRING OPTIONS(description="sop_muat_min"),
+  sop_muat_maks STRING OPTIONS(description="sop_muat_maks"),
+  varian_muat STRING OPTIONS(description="varian_muat"),
+  sop_pra_bongkar_min STRING OPTIONS(description="sop_pra_bongkar_min"),
+  sop_pra_bongkar_maks STRING OPTIONS(description="sop_pra_bongkar_maks"),
+  sop_inti_bongkar_min STRING OPTIONS(description="sop_inti_bongkar_min"),
+  sop_inti_bongkar_maks STRING OPTIONS(description="sop_inti_bongkar_maks"),
+  sop_pasca_bongkar_min STRING OPTIONS(description="sop_pasca_bongkar_min"),
+  sop_pasca_bongkar_maks STRING OPTIONS(description="sop_pasca_bongkar_maks"),
+  sop_bongkar_min STRING OPTIONS(description="sop_bongkar_min"),
+  sop_bongkar_maks STRING OPTIONS(description="sop_bongkar_maks"),
+  varian_bongkar STRING OPTIONS(description="varian_bongkar"),
+  status_sop STRING OPTIONS(description="status_sop"),
+  pola_wtt_muat STRING OPTIONS(description="pola_wtt_muat"),
+  pola_wtt_bongkar STRING OPTIONS(description="pola_wtt_bongkar"),
+  wpg_program_min_hari STRING OPTIONS(description="wpg_program_min_hari"),
+  wpg_program_maks_hari STRING OPTIONS(description="wpg_program_maks_hari"),
+  wpg_pola_hari STRING OPTIONS(description="wpg_pola_hari"),
+  dasar_pasangan STRING OPTIONS(description="dasar_pasangan"),
+  sumber_sop STRING OPTIONS(description="sumber_sop")
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1u51FAMSTLCGIy-F_x7iEttACxO-8kX8rLHOFMGUL1FM"], sheet_range = "PROGRAM_KA!A:AQ", skip_leading_rows = 1, description = "Program KA batubara per versi GAPEKA: DPI/DPK, SOP muat & bongkar, pola WTT");
+
+-- okup_ka_hari: Penumpang, pendapatan tiket dan penumpang-km per KA per kelas per hari (OKUP!OKUP_KA_HARI)
+CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.okup_ka_hari` (
+  tanggal STRING OPTIONS(description="tanggal"),
+  no_ka STRING OPTIONS(description="no_ka"),
+  nama_ka STRING OPTIONS(description="nama_ka"),
+  kelas STRING OPTIONS(description="kelas"),
+  pnp STRING OPTIONS(description="pnp"),
+  pendapatan STRING OPTIONS(description="pendapatan"),
+  pnp_km STRING OPTIONS(description="pnp_km"),
+  td STRING OPTIONS(description="td"),
+  km_maks STRING OPTIONS(description="km_maks"),
+  n_relasi STRING OPTIONS(description="n_relasi")
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1SrKSD_ZvXnD4YQW0CL1flOcQJur5TXcGm1wWknPHl3U"], sheet_range = "OKUP_KA_HARI!A:J", skip_leading_rows = 1, description = "Penumpang, pendapatan tiket dan penumpang-km per KA per kelas per hari");
+
+-- copa_bulan: COPA per grup KA per bulan (pendapatan, BLT, BTLT, BLTT, frekuensi) (OKUP!COPA_BULAN)
+CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.copa_bulan` (
+  bulan STRING OPTIONS(description="bulan"),
+  nama_ka STRING OPTIONS(description="nama_ka"),
+  jenis_ka STRING OPTIONS(description="jenis_ka"),
+  pemilik STRING OPTIONS(description="pemilik"),
+  grup STRING OPTIONS(description="grup"),
+  pendapatan STRING OPTIONS(description="pendapatan"),
+  blt STRING OPTIONS(description="blt"),
+  btlt STRING OPTIONS(description="btlt"),
+  bltt STRING OPTIONS(description="bltt"),
+  laba_rugi STRING OPTIONS(description="laba_rugi"),
+  frekuensi STRING OPTIONS(description="frekuensi"),
+  terjual STRING OPTIONS(description="terjual"),
+  kapasitas STRING OPTIONS(description="kapasitas"),
+  pnp_km STRING OPTIONS(description="pnp_km"),
+  km STRING OPTIONS(description="km"),
+  nomor_komersial STRING OPTIONS(description="nomor_komersial")
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1SrKSD_ZvXnD4YQW0CL1flOcQJur5TXcGm1wWknPHl3U"], sheet_range = "COPA_BULAN!A:P", skip_leading_rows = 1, description = "COPA per grup KA per bulan (pendapatan, BLT, BTLT, BLTT, frekuensi)");
+
+-- copa_nomor: Nomor KA per grup COPA per bulan (OKUP!COPA_NOMOR)
+CREATE OR REPLACE EXTERNAL TABLE `${PROJECT}.kai_raw.copa_nomor` (
+  bulan STRING OPTIONS(description="bulan"),
+  grup STRING OPTIONS(description="grup"),
+  nama_ka STRING OPTIONS(description="nama_ka"),
+  nomor STRING OPTIONS(description="nomor")
+) OPTIONS (format = "GOOGLE_SHEETS", uris = ["https://docs.google.com/spreadsheets/d/1SrKSD_ZvXnD4YQW0CL1flOcQJur5TXcGm1wWknPHl3U"], sheet_range = "COPA_NOMOR!A:D", skip_leading_rows = 1, description = "Nomor KA per grup COPA per bulan");

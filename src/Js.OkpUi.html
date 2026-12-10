@@ -60,7 +60,7 @@ document.addEventListener('alpine:init', function () {
         var P = self.T.OKUP_PETAK, J = {}; P.c.forEach(function (c, i) { J[c] = i; }); var L = {};
         P.r.forEach(function (r) {
           var no = String(r[J.no_ka]).toUpperCase(), k = no + '|' + r[J.bulan], st = seat[k]; if (!st) return;
-          var n = Object.keys(st.d).length, ab = String(r[J.petak]).split('-'), key = ab.slice().sort().join('-');
+          var ab = String(r[J.petak]).split('-'), key = ab.slice().sort().join('-');
           var o = L[key] = L[key] || { key: key, pnp: 0, seat: 0, ka: {}, m: {} };
           o.ka[no] = (o.ka[no] || 0) + (+r[J.pnp] || 0); o.m[r[J.bulan]] = 1;
           o.pnp += (+r[J.pnp] || 0); o.seat += st.s;                        // jumlah sebulan; dibagi jumlah bulan saat dibaca

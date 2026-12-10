@@ -9,7 +9,7 @@
     <div class="bb-band mt" x-show="$store.bb.north || core.length">
       <div class="bb-band-h">KPI utama</div>
       <div class="bb-kpis" role="list">
-        <div class="bb-kpi bb-kpi-main" role="listitem" x-show="$store.bb.north" @click="$store.app.go('bb-hariini')" title="Buka Hari ini">
+        <div class="bb-kpi bb-kpi-main" role="listitem" x-show="$store.bb.north" @click="$store.app.go('bb-ringkas')" title="Rincian di Ringkasan">
           <span class="bb-dot" :style="'background:' + stc($store.bb.north && $store.bb.north.d > 0 ? ($store.bb.north.pct > 15 ? 'bad' : 'warn') : 'ok')"></span>
           <div class="grp">Peredaran</div>
           <div class="lbl">Siklus rangkaian (WPKA) aktual</div>
