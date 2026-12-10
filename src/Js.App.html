@@ -15,6 +15,8 @@ KAI.ROUTES = [
   { id: 'sarana', title: 'Sarana & armada', icon: 'i-train', group: 'Laporan' },
   { id: 'eksposur', title: 'Pendapatan terekspos', icon: 'i-coin', group: 'Laporan' },
   { id: 'manfaat', title: 'Manfaat per KA', icon: 'i-rail', group: 'Laporan' },
+  { id: 'okupansi', title: 'Okupansi, pendapatan dan biaya per KA', icon: 'i-coin', group: 'Laporan' },
+  { id: 'keputusan', title: 'Keputusan jalan/batal KA', icon: 'i-coin', group: 'Laporan' },
   { id: 'telusuri', title: 'Telusuri kejadian', icon: 'i-list', group: 'Analisis' },
   { id: 'bb-ringkas', title: 'Ringkasan siklus batubara', icon: 'i-route', group: 'Batubara' },
   { id: 'bb-hariini', title: 'Batubara hari ini', icon: 'i-route', group: 'Batubara' },
@@ -36,7 +38,7 @@ KAI.WORKSPACES = [
   { id: 'ws-kelambatan', title: 'Kelambatan', icon: 'i-signal', pages: [{ id: 'kelambatan', label: 'Kelambatan Daop/Divre' }], hidden: ['prioritas'] },
   { id: 'ws-jaringan', title: 'Jaringan & prasarana', icon: 'i-map', pages: [{ id: 'wilayah', label: 'Wilayah & koridor' }, { id: 'perlintasan', label: 'Perlintasan & JPL' }] },
   { id: 'ws-armada', title: 'Armada', icon: 'i-train', pages: [{ id: 'sarana', label: 'Sarana & armada' }] },
-  { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }, { id: 'manfaat', label: 'Manfaat per KA' }] },
+  { id: 'ws-pendapatan', title: 'Pendapatan', icon: 'i-coin', pages: [{ id: 'eksposur', label: 'Pendapatan terekspos' }, { id: 'manfaat', label: 'Manfaat per KA' }, { id: 'okupansi', label: 'Okupansi' }, { id: 'keputusan', label: 'Jalan/batal' }] },
   { id: 'ws-telusuri', title: 'Telusuri', icon: 'i-list', pages: [{ id: 'telusuri', label: 'Telusuri kejadian' }, { id: 'jalanbatal', label: 'KA jalan / batal' }] },
   { id: 'ws-batubara', title: 'Batubara', icon: 'i-route', pages: [{ id: 'bb-ringkas', label: 'Ringkasan' }, { id: 'bb-hariini', label: 'Hari ini' }, { id: 'bb-capaian', label: 'Capaian' }, { id: 'bb-siklus', label: 'Penyebab' }, { id: 'bb-trainset', label: 'Trainset' }] }
 ];
@@ -52,6 +54,8 @@ KAI.FILTERS = {
   unduh: { p: 1, w: 1, adv: 1 },
   kelambatan: { p: 1, w: 1 }, prioritas: { p: 1 },
   manfaat: { p: 1, note: 'Wilayah tidak berlaku: pendapatan dicatat per KA' },
+  okupansi: { note: 'Periode, Daop/Divre pemilik dan jenis KA dipilih di halaman' },
+  keputusan: { note: 'Periode, Daop/Divre pemilik dan jenis KA dipilih di halaman' },
   jalanbatal: { note: 'Periode & wilayah tidak berlaku: pilih bulan, tanggal, dan area di halaman' },
   'bb-ringkas': { note: 'Angkutan batubara Sumatera Selatan · periode dipilih di halaman' },
   'bb-trainset': { note: 'Angkutan batubara Sumatera Selatan · periode dipilih di halaman' },

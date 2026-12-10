@@ -1,0 +1,66 @@
+<!-- View.Okupansi — Pendapatan › Okupansi & biaya (A, keputusan pemilik 10 Des 2026): portofolio KA (okupansi × kontribusi marjin) + profil KA. -->
+<template x-if="$store.app.route === 'okupansi'">
+  <section class="view" x-data="vOkupansi">
+    <?!= include('Part.OkpFilter'); ?>
+    <div class="headline mt" x-show="tot"><div style="flex:1"><h2>Okupansi, pendapatan dan biaya per KA</h2><p x-text="answer"></p></div></div>
+
+    <div class="kpis mt" x-show="tot">
+      <div class="kpi"><span>Penumpang</span><b x-text="tot ? KAI.fmt.d1(tot.pnp / 1e6) + ' juta' : '–'"></b><em x-text="tot ? KAI.fmt.n(tot.n) + ' KA (satuan COPA)' : ''"></em></div>
+      <div class="kpi"><span>Pendapatan tiket</span><b x-text="tot ? KAI.fmt.rp(tot.pend) : '–'"></b><em>okupansi harian per relasi</em></div>
+      <div class="kpi" title="Σ penumpang-km ÷ Σ (tempat duduk × km rute); km rute = relasi terpanjang (perkiraan)"><span>Okupansi dinamis tertimbang</span><b x-text="tot ? pc(tot.lf) : '–'"></b><em>penumpang-km ÷ tempat duduk-km</em></div>
+      <div class="kpi"><span>Laba/rugi COPA</span><b x-text="tot && tot.laba != null ? KAI.fmt.rp(tot.laba) : 'tidak tercatat'"></b><em x-text="tot && tot.bulanCopa.length ? 'COPA ' + ym2(tot.bulanCopa[0]) + '–' + ym2(tot.bulanCopa[tot.bulanCopa.length - 1]) : 'biaya COPA tidak tercatat untuk periode ini'"></em></div>
+    </div>
+
+    <div class="grid g-2-1 mt" x-show="tot">
+      <div class="card"><div class="card-h"><div><h3>Portofolio KA: okupansi dan kontribusi marjin</h3><p>Median per KA · ukuran = pendapatan · garis putus = batas okupansi rendah dan marjin nol · klik titik untuk profil KA</p></div></div>
+        <div class="card-b fill"><div class="chart tall" x-chart="scOpt" @chart-click="pick($event.detail)"></div></div></div>
+      <div class="card"><div class="card-h"><div><h3>Cara membaca</h3></div></div>
+        <div class="card-b okp-read">
+          <p><b>Kanan atas</b>: penuh dan menutup biaya terhindarkan, pertahankan.</p>
+          <p><b>Kiri atas</b>: sepi tetapi tarif menutup biaya, tinjau kapasitas rangkaian.</p>
+          <p><b>Kanan bawah</b>: penuh tetapi marjin negatif, tinjau tarif atau susunan rangkaian.</p>
+          <p><b>Kiri bawah</b>: sepi dan merugi tiap perjalanan, kandidat pola operasi baru.</p>
+          <p class="muted">Kontribusi marjin = pendapatan hari itu − biaya terhindarkan per perjalanan (COPA ÷ frekuensi, perkiraan). Dasar biaya dipilih di saringan.</p>
+          <button class="btn sm" @click="openKeputusan()">Buka meja keputusan jalan/batal</button>
+        </div></div>
+    </div>
+
+    <div class="card mt" x-show="tot">
+      <div class="card-h"><div><h3>Semua KA</h3><p>Urut pendapatan · klik baris untuk profil</p></div>
+        <input type="search" class="ctl sm" placeholder="Cari nama atau nomor KA" x-model.debounce.200ms="q" aria-label="Cari KA"></div>
+      <div class="card-b tbl-wrap"><table class="tbl" data-pg="15">
+        <thead><tr><th>KA</th><th>Pemilik</th><th>Jenis</th><th class="num">Penumpang</th><th class="num">Pendapatan</th><th class="num">Okupansi</th><th class="num">Marjin hari kerja</th><th class="num">Marjin akhir pekan</th><th>Rekomendasi</th></tr></thead>
+        <tbody><template x-for="x in list" :key="x.u.key"><tr class="click" :class="$store.okp.sel === x.u.key ? 'sel' : ''" @click="pick({ name: x.u.key })">
+          <td><b x-text="x.u.nama"></b><span class="sub-n" x-text="(x.u.grup || x.u.nomor.join(', ')) + (x.u.how === 'perkiraan' ? ' · tautan perkiraan' : '')"></span></td>
+          <td x-text="x.u.pemilik"></td><td x-text="x.u.jenis"></td><td class="num" x-text="KAI.fmt.n(x.u.pnp)"></td><td class="num" x-text="KAI.fmt.rp(x.u.pend)"></td>
+          <td class="num" x-text="pc(x.u.lf)"></td><td class="num" x-text="jt(x.u.kerja.marjin)"></td><td class="num" x-text="jt(x.u.libur.marjin)"></td>
+          <td><span class="tag" :class="'t-' + KAIOkp.LABEL[x.label].c" x-text="KAIOkp.LABEL[x.label].n"></span></td></tr></template></tbody></table></div>
+    </div>
+
+    <div id="okp-profil" class="mt" x-show="U">
+      <div class="headline"><div style="flex:1"><h2 x-text="U ? U.nama + (U.grup ? ' · ' + U.grup : '') : ''"></h2>
+        <p x-text="U ? U.jenis + ' · ' + U.pemilik + ' · nomor ' + U.nomor.join(', ') + (U.how === 'perkiraan' ? ' · tautan COPA lewat nomor dasar (perkiraan)' : U.how === 'tanpa' ? ' · tidak ada di COPA' : '') : ''"></p></div>
+        <span class="tag" x-show="X" :class="X ? 't-' + KAIOkp.LABEL[X.label].c : ''" x-text="X ? KAIOkp.LABEL[X.label].n : ''"></span></div>
+      <div class="grid g-2 mt">
+        <div class="card"><div class="card-h"><div><h3>Okupansi dinamis per hari</h3><p>Warna = okupansi · arahkan kursor untuk penumpang, pendapatan, marjin</p></div></div>
+          <div class="card-b fill"><div class="chart" x-chart="calOpt"></div></div></div>
+        <div class="card"><div class="card-h"><div><h3>Pola per hari dalam pekan</h3><p>Median, tanpa hari libur nasional · oranye = akhir pekan</p></div></div>
+          <div class="card-b fill"><div class="chart" x-chart="dowOpt"></div></div></div>
+      </div>
+      <div class="grid g-2-1 mt">
+        <div class="card"><div class="card-h"><div><h3>Beban penumpang per petak sepanjang rute</h3><p>Penumpang di atas KA rata-rata per hari operasi · rute = stasiun dilewati GAPEKA 2025 · garis = tempat duduk (median)</p></div></div>
+          <div class="card-b fill"><div class="chart" x-chart="loadOpt"></div><p class="muted" x-show="!loadOpt">Rute KA ini tidak ada di GAPEKA 2025 (tidak ditebak).</p></div></div>
+        <div class="card"><div class="card-h"><div><h3>Pendapatan dan biaya COPA</h3><p>Jumlah bulan COPA dalam periode</p></div></div>
+          <div class="card-b fill"><div class="chart" x-chart="wfOpt"></div><p class="muted" x-show="!wfOpt">COPA tidak tercatat untuk KA atau periode ini.</p></div></div>
+      </div>
+      <div class="grid g-2 mt">
+        <div class="card"><div class="card-h"><div><h3>Relasi asal–tujuan terbesar</h3><p>Seluruh bulan tersedia</p></div></div>
+          <div class="card-b"><table class="tbl"><thead><tr><th>Relasi</th><th class="num">Penumpang</th></tr></thead>
+            <tbody><template x-for="r in relRows" :key="r.asal + r.tujuan"><tr><td x-text="r.asal + ' – ' + r.tujuan"></td><td class="num" x-text="KAI.fmt.n(r.pnp)"></td></tr></template></tbody></table></div></div>
+        <div class="card"><div class="card-h"><div><h3>Argumen rekomendasi</h3><p>Dihitung dari data di halaman ini</p></div></div>
+          <div class="card-b"><ul class="okp-arg"><template x-for="(a, i) in (X ? X.alasan : [])" :key="i"><li x-text="a"></li></template></ul>
+            <p class="muted" x-show="X && X.pengganti.length" x-text="X ? 'KA pengganti (relasi sama): ' + X.pengganti.join(', ') : ''"></p></div></div>
+      </div>
+    </div>
+  </section>
+</template>

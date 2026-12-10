@@ -8,8 +8,10 @@ document.addEventListener('alpine:init', function () {
   Alpine.data('vRute', function () {
     return {
       id: 'utara', segKey: '', mapMode: 'ggn', glFail: false, orm: true, kaF: 'all', kaQ: '', kaLimit: 9999, buf: 5,
-      mapModes: [['ggn', 'Gangguan'], ['ka', 'KA/hari'], ['thi', 'THI'], ['jalur', 'Ganda/tunggal']],
-      init: function () { try { var s = KAI.store.get('rute1'); if (s && s.id) this.id = s.id; } catch (e) { } },
+      mapModes: [['ggn', 'Gangguan'], ['ka', 'KA/hari'], ['thi', 'THI'], ['jalur', 'Ganda/tunggal'], ['okp', 'Okupansi']],
+      init: function () { var self = this; try { var s = KAI.store.get('rute1'); if (s && s.id) this.id = s.id; } catch (e) { }
+        this.$watch('mapMode', function (m) { if (m === 'okp') self.$store.okp.need(['copa', 'hari', 'petak']); }); },   // lapisan Okupansi: data dimuat saat dipilih
+      okpOf: function (x) { if (!x || !x.key) return null; var ab = String(x.key).split('-'); return this.$store.okp.loadOf(ab[0], ab[1]); },
       get B() {
         var app = this.$store.app; if (!app.refReady || !KAI.data.ref) return null;
         var end = KAIA.endOf(app.R.P), k = app.ver + '|' + end;
@@ -71,11 +73,13 @@ document.addEventListener('alpine:init', function () {
       segVal: function (x) {
         var m = this.mapMode;
         if (m === 'ka') return x.nTrip; if (m === 'thi') return x.thi ? x.thi.hi : null; if (m === 'jalur') return /GANDA/i.test(x.track) ? 1 : 0;
+        if (m === 'okp') { var o = this.okpOf(x); return o ? o.perHari : null; }
         return x.gN;
       },
       segColor: function (x, max) {
         var m = this.mapMode, v = this.segVal(x);
         if (m === 'jalur') return v ? '#252271' : '#F06A25';
+        if (m === 'okp') { var o = this.okpOf(x), lf = o ? o.lf : null; return lf == null ? '#CBD5E1' : lf >= 0.8 ? '#252271' : lf >= 0.6 ? '#2563EB' : lf >= 0.4 ? '#7FB24A' : lf >= 0.2 ? '#E0861A' : '#C0392B'; }
         if (m === 'thi') return v == null ? '#CBD5E1' : v >= 85 ? '#1F8A2E' : v >= 70 ? '#7FB24A' : v >= 55 ? '#E0A21A' : v >= 40 ? '#E0661A' : '#C0392B';
         if (m === 'ka') return mix('#C7D2FE', '#252271', max ? v / max : 0);
         return v ? mix('#FDBA74', '#C0392B', max ? v / max : 0) : '#475569';
@@ -83,6 +87,7 @@ document.addEventListener('alpine:init', function () {
       get mapLegend() {
         var m = this.mapMode;
         if (m === 'jalur') return [['Ganda', '#252271'], ['Tunggal', '#F06A25'], ['Jaringan lain', '#CBD5E1']];
+        if (m === 'okp') return [['okupansi ≥ 80%', '#252271'], ['60–80%', '#2563EB'], ['40–60%', '#7FB24A'], ['20–40%', '#E0861A'], ['< 20%', '#C0392B'], ['tidak tercatat', '#CBD5E1']];
         if (m === 'thi') return [['≥ 85', '#1F8A2E'], ['70–85', '#7FB24A'], ['55–70', '#E0A21A'], ['40–55', '#E0661A'], ['< 40', '#C0392B'], ['tidak ada THI', '#CBD5E1']];
         if (m === 'ka') return [['sedikit KA', '#C7D2FE'], ['banyak KA', '#252271'], ['Jaringan lain', '#CBD5E1']];
         return [['0 gangguan', '#475569'], ['sedikit', '#FDBA74'], ['terbanyak', '#C0392B'], ['Jaringan lain', '#CBD5E1']];
@@ -116,7 +121,7 @@ document.addEventListener('alpine:init', function () {
             { id: 'ne', type: 'lines', coordinateSystem: 'cartesian2d', polyline: true, silent: true, lineStyle: { color: '#CBD5E1', width: 1 }, data: N.ne.map(function (c) { return { coords: c }; }), z: 2 },
             { id: 'el', type: 'lines', coordinateSystem: 'cartesian2d', polyline: true, silent: true, lineStyle: { color: '#A9B6CC', width: 1.2 }, data: N.el.map(function (c) { return { coords: c }; }), z: 2 },
             { id: 'cor', type: 'lines', coordinateSystem: 'cartesian2d', polyline: true, z: 5, emphasis: { lineStyle: { width: 7 } },
-              data: G.lines.map(function (l) { var x = byKey[l.key]; return { key: l.key, coords: l.coords, lineStyle: { color: self.segColor(x, max), width: self.segKey === l.key ? 7 : 4.2, cap: 'round' } }; }) },
+              data: G.lines.map(function (l) { var x = byKey[l.key], w = self.segKey === l.key ? 7 : 4.2; if (self.mapMode === 'okp') { var v = self.segVal(x || {}); w = v == null ? 2 : 2 + 9 * Math.sqrt(v / max); } return { key: l.key, coords: l.coords, lineStyle: { color: self.segColor(x, max), width: w, cap: 'round' } }; }) },
             { id: 'gap', type: 'lines', coordinateSystem: 'cartesian2d', polyline: true, z: 4,
               data: G.gap.map(function (l) { var x = byKey[l.key]; return { key: l.key, coords: l.coords, lineStyle: { color: self.segColor(x, max), width: 3, type: 'dashed' } }; }) },
             { id: 'st', type: 'scatter', z: 6, data: st.map(function (s) { return { value: [s.lon, s.lat], name: s.name, code: s.code, km: s.km, z: s.z, src: s.src, anchor: s.anchor, symbolSize: s.anchor ? 8 : 4,
@@ -132,7 +137,7 @@ document.addEventListener('alpine:init', function () {
         var max = Math.max.apply(null, D.S.map(function (x) { var v = self.segVal(x); return v == null ? 0 : v; }).concat([1]));
         return {
           orm: this.orm, fitKey: this.id,
-          lines: G.lines.map(function (l) { return { key: l.key, coords: l.coords, color: self.segColor(byKey[l.key], max), width: self.segKey === l.key ? 7 : 4 }; })
+          lines: G.lines.map(function (l) { var w = self.segKey === l.key ? 7 : 4; if (self.mapMode === 'okp') { var v = self.segVal(byKey[l.key] || {}); w = v == null ? 2 : 2 + 9 * Math.sqrt(v / max); } return { key: l.key, coords: l.coords, color: self.segColor(byKey[l.key], max), width: w }; })   // Okupansi: tebal = penumpang per hari, warna = okupansi
             .concat(G.gap.map(function (l) { return { key: l.key, coords: l.coords, color: self.segColor(byKey[l.key], max), width: 3, dashed: true }; })),
           points: D.ST.filter(function (s) { return s.lat != null; }).map(function (s) { return { lon: s.lon, lat: s.lat, name: s.name, code: s.code, anchor: s.anchor }; }),
           tip: function (pr) {

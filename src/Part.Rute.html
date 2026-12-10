@@ -69,6 +69,7 @@
                 <div class="rt-flags"><span class="tag" :class="flagCls(seg.flag)" x-text="seg.flag ? 'Prioritas ' + seg.flag : 'Tidak prioritas'"></span>
                   <span class="tag" x-text="seg.nTrip + ' KA/hari'"></span><span class="tag" x-text="'Gangguan prasarana ' + seg.gN + ' · ' + KAI.fmt.n(seg.gM) + ' menit'"></span>
                   <span class="tag" x-text="'WKP ' + seg.wkN + 'x (JR ' + seg.wkJR + ')'"></span>
+                  <span class="tag t-info" x-show="okpOf(seg)" x-text="okpOf(seg) ? 'Okupansi: ' + KAI.fmt.n(okpOf(seg).perHari) + ' penumpang/hari · ' + KAI.fmt.n(okpOf(seg).lf * 100) + '% tempat duduk · ' + Object.keys(okpOf(seg).ka).length + ' KA penumpang' : ''" title="Okupansi dinamis relasi harian (Jan–Nov 2026), rute GAPEKA 2025"></span>
                   <span class="tag" :class="seg.thi && seg.thi.hi < 70 ? 't-bad' : ''" x-text="seg.thi ? 'THI ' + KAI.fmt.d1(seg.thi.hi) + ' · ' + KAI.fmt.mon(seg.thi.ym) : 'THI petak tidak tersedia'"></span></div>
                 <h4 class="h-s mt">Jam kosong (tanpa KA terjadwal, penyangga ± <span x-text="buf"></span> menit)</h4>
                 <template x-for="r in winRows" :key="r.k">

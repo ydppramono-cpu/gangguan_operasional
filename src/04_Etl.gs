@@ -163,6 +163,8 @@ function syncScheduled_() {
   try { var b = Bb.sync(false); if (b.changed) console.log('Batubara: snapshot ' + b.version); } catch (e) { console.warn('Sinkron Batubara gagal: ' + e); }
   // RHI kereta & gerbong (29_RhiSarana.gs): spreadsheet terpisah, kegagalan tidak menahan snapshot lain.
   try { var rk = RhiS.sync(false); if (rk.changed) console.log('RHI kereta/gerbong: snapshot ' + rk.version); } catch (e) { console.warn('Sinkron RHI kereta/gerbong gagal: ' + e); }
+  // Okupansi & COPA (38_Okupansi.gs): spreadsheet terpisah, kegagalan tidak menahan snapshot lain.
+  try { var ok = Okp.sync(false); if (ok.changed) console.log('Okupansi: snapshot ' + ok.version); } catch (e) { console.warn('Sinkron okupansi gagal: ' + e); }
 }
 
 

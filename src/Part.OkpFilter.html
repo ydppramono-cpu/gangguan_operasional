@@ -1,0 +1,14 @@
+<!-- Part.OkpFilter — saringan menu Okupansi & biaya / Keputusan (store okp). -->
+<div class="bb-filter" x-show="$store.okp.ready">
+  <label class="fld"><span>Bulan</span>
+    <span class="okp-mm"><select class="ctl sm" x-model="$store.okp.f.m0" aria-label="Bulan awal"><template x-for="m in $store.okp.months" :key="m"><option :value="m" x-text="KAI.fmt.mon(m)" :selected="m === $store.okp.f.m0"></option></template></select>
+    <span class="muted">–</span>
+    <select class="ctl sm" x-model="$store.okp.f.m1" aria-label="Bulan akhir"><template x-for="m in $store.okp.months" :key="m"><option :value="m" x-text="KAI.fmt.mon(m)" :selected="m === $store.okp.f.m1"></option></template></select></span></label>
+  <label class="fld"><span>Daop/Divre pemilik</span><select class="ctl sm" x-model="$store.okp.f.pemilik" aria-label="Pemilik KA"><option value="Semua">Semua</option><template x-for="p in $store.okp.pemilikList" :key="p"><option :value="p" x-text="p"></option></template></select></label>
+  <div class="fld"><span>Jenis</span><div class="seg"><template x-for="j in ['Semua', 'KOM', 'PSO']" :key="j"><button :aria-pressed="String($store.okp.f.jenis === j)" @click="$store.okp.f.jenis = j" x-text="j === 'KOM' ? 'Komersial' : j"></button></template></div></div>
+  <div class="fld" title="Biaya yang hilang bila satu perjalanan dibatalkan: jangka pendek = BLTT; jangka menengah = BLTT + BLT (rangkaian & awak dialihkan). BTLT tidak pernah dihitung."><span>Biaya terhindarkan bila batal</span>
+    <div class="seg"><button :aria-pressed="String($store.okp.f.basis === 'bltt')" @click="$store.okp.f.basis = 'bltt'" title="Jangka pendek: hanya biaya langsung tidak tetap">BLTT</button><button :aria-pressed="String($store.okp.f.basis === 'bltt_blt')" @click="$store.okp.f.basis = 'bltt_blt'" title="Jangka menengah: rangkaian & awak dialihkan">BLTT + BLT</button></div></div>
+</div>
+<div class="card mt" x-show="!$store.okp.ready && !$store.okp.empty && !$store.okp.err"><div class="card-b"><div class="skel" style="height:240px"></div><p class="note">Memuat data okupansi…</p></div></div>
+<div class="empty mt" x-show="$store.okp.empty">Data okupansi belum disinkron. Pemilik: isi Script Property OKUP_DB_ID lalu jalankan syncOkupansiNow.</div>
+<div class="empty mt" x-show="$store.okp.err" x-text="'Gagal memuat data okupansi: ' + $store.okp.err"></div>

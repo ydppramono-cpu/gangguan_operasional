@@ -1,0 +1,209 @@
+<script>
+/**
+ * Js.OkpUi — store & komponen menu Pendapatan › Okupansi & biaya (A) dan Keputusan jalan/batal (C), serta lapisan peta
+ * Okupansi di Wilayah › Rute jalur (B). Keputusan pemilik 10 Des 2026. Angka dari KAIOkp (Js.Okupansi, fungsi murni).
+ * Data: apiOkupansiPart (38_Okupansi.gs) — dimuat saat halaman dibuka.
+ */
+document.addEventListener('alpine:init', function () {
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var JC = { KOM: '#252271', PSO: '#F06A25', PTS: '#2E8B57', LRT: '#7C3AED' };
+  var LC = { setiap: '#1F8A2E', kerja: '#2563EB', libur: '#2563EB', batal: '#C0392B', perbaiki: '#E0861A', pso: '#64748B', tanpa: '#94A3B8' };
+  function jt(v) { return v == null ? '–' : (v < 0 ? '−' : '') + 'Rp ' + KAI.fmt.d1(Math.abs(v) / 1e6) + ' juta'; }
+  function pc(v) { return v == null ? '–' : KAI.fmt.n(v * 100) + '%'; }
+  function ym2(m) { return MON[+m.slice(5) - 1] + ' ' + m.slice(0, 4); }
+
+  Alpine.store('okp', {
+    T: {}, parts: {}, busy: false, err: '', empty: false, meta: null, tick: 0, months: [], _memo: {},
+    f: { m0: '', m1: '', pemilik: 'Semua', jenis: 'Semua', basis: 'bltt', lfMin: 40 },
+    sel: '',                                                               // satuan terpilih (profil)
+    need: function (names) {
+      var self = this, miss = names.filter(function (n) { return !self.parts[n]; });
+      if (!miss.length) return Promise.resolve();
+      self.busy = true; self.err = '';
+      return Promise.all(miss.map(function (n) {
+        return KAI.api('apiOkupansiPart', n).then(function (r) {
+          if (r.empty) { self.empty = true; return null; }
+          self.meta = r; return KAI.gunzipJson(r.gz).then(function (d) { Object.keys(d.t).forEach(function (k) { self.T[k] = d.t[k]; }); self.parts[n] = 1; });
+        });
+      })).then(function () {
+        if (self.T.OKUP_KA_HARI && !self.months.length) {
+          var M = {}, I = self.T.OKUP_KA_HARI.c.indexOf('tanggal'); self.T.OKUP_KA_HARI.r.forEach(function (r) { M[String(r[I]).slice(0, 7)] = 1; });
+          self.months = Object.keys(M).sort(); if (self.months.length) { self.f.m0 = self.months[0]; self.f.m1 = self.months[self.months.length - 1]; }
+        }
+        self._memo = {}; self.busy = false; self.tick++;
+      }).catch(function (e) { self.busy = false; self.err = e.message || String(e); });
+    },
+    memo: function (name, fn) { var k = name + '|' + JSON.stringify(this.f) + '|' + this.tick; if (this._memo[k] === undefined) this._memo[k] = fn(); return this._memo[k]; },
+    once: function (name, fn) { var k = name + '|' + this.tick; if (this._memo[k] === undefined) this._memo[k] = fn(); return this._memo[k]; },
+    get ready() { return !!(this.T.OKUP_KA_HARI && this.T.COPA_BULAN); },
+    get M() { var self = this; return this.ready ? this.memo('M', function () { return KAIOkp.build({ hari: self.T.OKUP_KA_HARI, copa: self.T.COPA_BULAN, nomor: self.T.COPA_NOMOR }, self.f); }) : null; },
+    get rute() { var self = this; return this.T.OKUP_PETAK ? this.once('rute', function () { return KAIOkp.rute(self.T.OKUP_PETAK, self.T.OKUP_KA_HARI); }) : {}; },
+    /** Tiga relasi terbesar per satuan (seluruh bulan tersedia). */
+    get relTop() {
+      var self = this; if (!this.T.OKUP_KA_RELASI || !this.ready) return {};
+      return this.once('reltop', function () {
+        var t = self.T.OKUP_KA_RELASI, I = {}; t.c.forEach(function (c, i) { I[c] = i; });
+        var map = KAIOkp.peta(self.T.COPA_NOMOR, self.T.COPA_BULAN), acc = {};
+        t.r.forEach(function (r) { if (r[I.relasi] === 'LAINNYA') return; var m = map(r[I.bulan], r[I.no_ka]), k = m ? m.g : 'NO:' + String(r[I.no_ka]).toUpperCase(); var o = acc[k] = acc[k] || {}; var kk = r[I.asal] + '|' + r[I.tujuan]; o[kk] = (o[kk] || 0) + (+r[I.pnp] || 0); });
+        var out = {}; Object.keys(acc).forEach(function (k) { out[k] = Object.keys(acc[k]).map(function (kk) { return { asal: kk.split('|')[0], tujuan: kk.split('|')[1], pnp: acc[k][kk] }; }).sort(function (a, b) { return b.pnp - a.pnp; }).slice(0, 5); });
+        return out;
+      });
+    },
+    get RK() { var self = this, M = this.M; return M ? this.memo('rk', function () { return KAIOkp.rekom(M, self.rute, self.relTop, { lfMin: self.f.lfMin / 100 }); }) : []; },
+    get pemilikList() { var M = this.T.COPA_BULAN; if (!M) return []; var I = M.c.indexOf('pemilik'), s = {}; M.r.forEach(function (r) { if (r[I]) s[r[I]] = 1; }); return Object.keys(s).sort(); },
+    /** Beban per petak (semua KA): penumpang rata-rata per hari operasi & okupansi = penumpang ÷ tempat duduk. Kunci petak tak berarah. */
+    get petakLoad() {
+      var self = this; if (!this.T.OKUP_PETAK) return null;
+      return this.once('pload', function () {
+        var H = self.T.OKUP_KA_HARI, I = {}; H.c.forEach(function (c, i) { I[c] = i; });
+        var seat = {}; H.r.forEach(function (r) { var k = String(r[I.no_ka]).toUpperCase() + '|' + String(r[I.tanggal]).slice(0, 7), o = seat[k] = seat[k] || { s: 0, d: {} }; o.s += +r[I.td] || 0; o.d[String(r[I.tanggal]).slice(0, 10)] = 1; });
+        var P = self.T.OKUP_PETAK, J = {}; P.c.forEach(function (c, i) { J[c] = i; }); var L = {};
+        P.r.forEach(function (r) {
+          var no = String(r[J.no_ka]).toUpperCase(), k = no + '|' + r[J.bulan], st = seat[k]; if (!st) return;
+          var n = Object.keys(st.d).length, ab = String(r[J.petak]).split('-'), key = ab.slice().sort().join('-');
+          var o = L[key] = L[key] || { key: key, pnp: 0, seat: 0, ka: {}, m: {} };
+          o.ka[no] = (o.ka[no] || 0) + (+r[J.pnp] || 0); o.m[r[J.bulan]] = 1;
+          o.pnp += (+r[J.pnp] || 0); o.seat += st.s;                        // jumlah sebulan; dibagi jumlah bulan saat dibaca
+        });
+        Object.keys(L).forEach(function (k) { var o = L[k], nm = Object.keys(o.m).length; o.perHari = o.pnp / (nm * 30.4); o.lf = o.seat ? o.pnp / o.seat : null; });
+        return L;
+      });
+    },
+    loadOf: function (a, b) { var L = this.petakLoad; return L ? L[[a, b].sort().join('-')] || null : null; },
+    open: function (key) { this.sel = key; Alpine.store('app').go('okupansi', { ka: key }); }
+  });
+
+  /* ---------------- A: portofolio + profil KA ---------------- */
+  Alpine.data('vOkupansi', function () {
+    return {
+      q: '', lblF: '',
+      init: function () {
+        var p = this.$store.app.params || {}; if (p.ka) this.$store.okp.sel = String(p.ka);
+        this.$store.okp.need(['copa', 'hari', 'relasi', 'petak']);
+      },
+      get S() { return this.$store.okp; },
+      get M() { return this.S.M; },
+      jt: jt, pc: pc, ym2: ym2,
+      get tot() {
+        var M = this.M; if (!M || !M.units.length) return null;
+        var U = M.units, pnp = 0, pend = 0, pk = 0, sk = 0, laba = null, bulanCopa = {};
+        U.forEach(function (u) { pnp += u.pnp; pend += u.pend; u.days.forEach(function (d) { pk += d.pkm; sk += d.seats * d.km; d.avoid != null && (bulanCopa[d.ym] = 1); }); if (u.copa && u.copa.laba != null) laba = (laba || 0) + u.copa.laba; });
+        var neg = U.filter(function (u) { return u.kerja.marjin != null && u.kerja.marjin < 0; }).length;
+        return { n: U.length, pnp: pnp, pend: pend, lf: sk ? pk / sk : null, laba: laba, bulanCopa: Object.keys(bulanCopa).sort(), negKerja: neg };
+      },
+      get answer() {
+        var t = this.tot, S = this.S; if (!t) return '';
+        return ym2(S.f.m0) + (S.f.m1 !== S.f.m0 ? '–' + ym2(S.f.m1) : '') + ': ' + KAI.fmt.n(t.n) + ' KA mengangkut ' + KAI.fmt.d1(t.pnp / 1e6) + ' juta penumpang dengan pendapatan ' + KAI.fmt.rp(t.pend) +
+          '; okupansi dinamis tertimbang ' + pc(t.lf) + '. ' + (t.negKerja ? t.negKerja + ' KA memiliki kontribusi marjin negatif pada hari kerja (lihat Keputusan jalan/batal).' : 'Tidak ada KA dengan kontribusi marjin negatif pada hari kerja.');
+      },
+      get list() {
+        var self = this, q = this.q.toLowerCase(), RK = this.S.RK;
+        return RK.filter(function (x) { return (!q || (x.u.nama + ' ' + (x.u.grup || '') + ' ' + x.u.nomor.join(' ')).toLowerCase().indexOf(q) >= 0) && (!self.lblF || x.label === self.lblF); })
+          .sort(function (a, b) { return b.u.pend - a.u.pend; });
+      },
+      /** Sebar portofolio: okupansi dinamis × kontribusi marjin per perjalanan; ukuran = pendapatan; warna = jenis KA. */
+      get scOpt() {
+        var RK = this.S.RK, lfMin = this.S.f.lfMin; if (!RK.length) return null;
+        var mx = Math.max.apply(null, RK.map(function (x) { return x.u.pend; }).concat([1]));
+        var J = {}; RK.forEach(function (x) { if (x.u.lf == null || x.u.marjin == null) return; (J[x.u.jenis] = J[x.u.jenis] || []).push(x); });
+        var series = Object.keys(J).map(function (j) {
+          return { name: j, type: 'scatter', itemStyle: { color: JC[j] || '#94A3B8', opacity: 0.78, borderColor: '#fff', borderWidth: 1 },
+            symbolSize: function (v) { return 6 + 26 * Math.sqrt(v[2] / mx); },
+            data: J[j].map(function (x) { return { value: [+(x.u.lf * 100).toFixed(1), +(x.u.marjin / 1e6).toFixed(2), x.u.pend], name: x.u.key, nm: x.u.nama + (x.u.grup ? ' · ' + x.u.grup : ''), lbl: KAIOkp.LABEL[x.label].n }; }),
+            markLine: j === Object.keys(J)[0] ? { symbol: 'none', silent: true, lineStyle: { color: '#94A3B8', type: 'dashed' }, label: { fontSize: 10, color: '#64748B' },
+              data: [{ xAxis: lfMin, label: { formatter: 'okupansi ' + lfMin + '%' } }, { yAxis: 0, label: { formatter: 'marjin 0' } }] } : undefined };
+        });
+        return { tooltip: { trigger: 'item', formatter: function (p) { var d = p.data; return '<b>' + KAI.esc(d.nm) + '</b><br>okupansi dinamis median ' + d.value[0] + '%<br>kontribusi marjin median ' + KAI.fmt.d1(d.value[1]) + ' juta per perjalanan<br>pendapatan ' + KAI.fmt.rp(d.value[2]) + '<br><i>' + d.lbl + '</i>'; } },
+          legend: { top: 0 }, grid: { left: 56, right: 24, top: 44, bottom: 40 },
+          xAxis: { type: 'value', name: 'Okupansi dinamis (%)', nameLocation: 'middle', nameGap: 26, min: 0 }, yAxis: { type: 'value', name: 'Kontribusi marjin per perjalanan (juta)' }, series: series };
+      },
+      pick: function (d) { if (d && d.name) { this.S.sel = d.name; this.$nextTick(function () { var el = document.getElementById('okp-profil'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); } },
+      /* ----- profil KA terpilih ----- */
+      get X() { var k = this.S.sel; return k ? this.S.RK.filter(function (x) { return x.u.key === k; })[0] || null : null; },
+      get U() { return this.X ? this.X.u : null; },
+      get calOpt() {
+        var U = this.U; if (!U || !U.days.length) return null;
+        var D = U.days, first = D[0].t, last = D[D.length - 1].t;
+        return { tooltip: { formatter: function (p) { return '<b>' + KAI.fmt.day(p.value[0]) + '</b> · ' + (KAIOkp.LIBUR[p.value[0]] || (KAIOkp.tipe(p.value[0]) === 'libur' ? 'akhir pekan' : 'hari kerja')) + '<br>okupansi dinamis ' + p.value[1] + '%<br>' + KAI.fmt.n(p.value[2]) + ' penumpang · ' + KAI.fmt.rp(p.value[3]) + (p.value[4] != null ? '<br>kontribusi marjin ' + jt(p.value[4]) : ''); } },
+          visualMap: { min: 0, max: 100, orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 120, text: ['100%', '0%'], inRange: { color: ['#FDEBDF', '#F6A878', '#2563EB', '#252271'] }, textStyle: { fontSize: 10 }, dimension: 1 },
+          calendar: { top: 24, left: 34, right: 12, bottom: 44, range: [first, last], cellSize: ['auto', 13], splitLine: { lineStyle: { color: '#CBD5E1' } }, itemStyle: { borderColor: '#fff', borderWidth: 2, color: '#F8FAFC' },
+            dayLabel: { firstDay: 1, nameMap: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], fontSize: 9 }, monthLabel: { nameMap: MON, fontSize: 10 }, yearLabel: { show: false } },
+          series: [{ type: 'heatmap', coordinateSystem: 'calendar', data: D.map(function (d) { return [d.t, d.lf == null ? null : Math.round(d.lf * 100), d.pnp, d.pend, d.marjin]; }) }] };
+      },
+      get dowOpt() {
+        var U = this.U; if (!U) return null; var N = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], o = [1, 2, 3, 4, 5, 6, 0];
+        var lf = o.map(function (w) { var v = KAIOkp.med(U.days.filter(function (d) { return d.dow === w && !KAIOkp.LIBUR[d.t]; }).map(function (d) { return d.lf; })); return v == null ? null : Math.round(v * 100); });
+        var mj = o.map(function (w) { var v = KAIOkp.med(U.days.filter(function (d) { return d.dow === w && !KAIOkp.LIBUR[d.t]; }).map(function (d) { return d.marjin; })); return v == null ? null : +(v / 1e6).toFixed(2); });
+        return { tooltip: { trigger: 'axis' }, legend: { top: 0 }, grid: { left: 44, right: 48, top: 40, bottom: 26 }, xAxis: { type: 'category', data: N },
+          yAxis: [{ type: 'value', name: 'Okupansi (%)', max: 100 }, { type: 'value', name: 'Marjin (juta)', splitLine: { show: false } }],
+          series: [{ name: 'Okupansi dinamis median', type: 'bar', barWidth: '50%', data: lf, itemStyle: { color: function (p) { return p.dataIndex >= 5 ? '#F06A25' : '#252271'; } } },
+            { name: 'Kontribusi marjin median', type: 'line', yAxisIndex: 1, data: mj, symbolSize: 7, lineStyle: { color: '#1F8A2E', width: 2.2 }, itemStyle: { color: '#1F8A2E' } }] };
+      },
+      /** Beban per petak sepanjang rute (penumpang rata-rata per hari operasi) vs tempat duduk. */
+      get loadOpt() {
+        var U = this.U, R = this.S.rute; if (!U) return null;
+        var no = U.nomor.filter(function (n) { return R[n]; }).sort(function (a, b) { return Object.keys(R[b].pk).length - Object.keys(R[a].pk).length; })[0]; if (!no) return null;
+        var P = Object.keys(R[no].pk).map(function (k) { return R[no].pk[k]; }).filter(function (p) { return p.urut != null; }).sort(function (a, b) { return a.urut - b.urut; });
+        if (!P.length) return null;
+        var seats = KAIOkp.med(U.days.map(function (d) { return d.seats; }));
+        return { tooltip: { trigger: 'axis' }, grid: { left: 48, right: 16, top: 30, bottom: 64 }, dataZoom: P.length > 40 ? [{ type: 'slider', height: 14, bottom: 4 }] : undefined,
+          xAxis: { type: 'category', data: P.map(function (p) { return p.petak; }), axisLabel: { rotate: 60, fontSize: 9 } }, yAxis: { type: 'value', name: 'Penumpang per hari' },
+          series: [{ name: 'Penumpang di atas KA (' + no + ')', type: 'bar', barWidth: '70%', data: P.map(function (p) { return p.hari ? Math.round(p.pnp / p.hari) : null; }), itemStyle: { color: '#252271' } },
+            { name: 'Tempat duduk', type: 'line', symbol: 'none', step: 'middle', data: P.map(function () { return seats; }), lineStyle: { color: '#F06A25', type: 'dashed' } }] };
+      },
+      /** Air terjun COPA periode: Pendapatan − BLTT − BLT − BTLT = Laba/Rugi. */
+      get wfOpt() {
+        var c = this.U && this.U.copa; if (!c || c.pend == null) return null;
+        var steps = [['Pendapatan', c.pend], ['BLTT', -(c.bltt || 0)], ['BLT', -(c.blt || 0)], ['BTLT', -(c.btlt || 0)]], cur = 0, R = [];
+        steps.forEach(function (st, i) { var nx = i === 0 ? st[1] : cur + st[1]; R.push({ n: st[0], lo: i === 0 ? 0 : Math.min(cur, nx), hi: i === 0 ? st[1] : Math.max(cur, nx), v: st[1], col: i === 0 ? '#252271' : '#E0861A' }); cur = nx; });
+        R.push({ n: 'Laba/Rugi', lo: Math.min(0, cur), hi: Math.max(0, cur), v: cur, col: cur >= 0 ? '#1F8A2E' : '#C0392B' });
+        var b = function (v) { return v / 1e9; };
+        return { tooltip: { trigger: 'item', formatter: function (p) { var r = R[p.dataIndex]; return r.n + ': ' + KAI.fmt.rp(r.v); } },
+          grid: { left: 56, right: 16, top: 24, bottom: 28 }, xAxis: { type: 'category', data: R.map(function (r) { return r.n; }) },
+          yAxis: { type: 'value', name: 'Miliar rupiah', min: Math.min(0, b(Math.min.apply(null, R.map(function (r) { return r.lo; })))), max: b(Math.max.apply(null, R.map(function (r) { return r.hi; }))) * 1.08 },
+          series: [{ type: 'custom', data: R.map(function (r, i) { return [i, b(r.lo), b(r.hi)]; }),
+            renderItem: function (params, api) { var x = api.value(0), p0 = api.coord([x, api.value(1)]), p1 = api.coord([x, api.value(2)]), w = api.size([1, 0])[0] * 0.5;
+              return { type: 'rect', shape: { x: p0[0] - w / 2, y: p1[1], width: w, height: Math.max(1, p0[1] - p1[1]) }, style: { fill: R[params.dataIndex].col } }; } }] };
+      },
+      get relRows() { var U = this.U; return U ? this.S.relTop[U.key] || [] : []; },
+      openKeputusan: function () { this.$store.app.go('keputusan'); }
+    };
+  });
+
+  /* ---------------- C: meja keputusan jalan/batal ---------------- */
+  Alpine.data('vKeputusan', function () {
+    return {
+      lblF: '', buka: '',
+      init: function () { this.$store.okp.need(['copa', 'hari', 'relasi', 'petak']); },
+      get S() { return this.$store.okp; },
+      jt: jt, pc: pc, LC: LC,
+      get count() { var c = {}; this.S.RK.forEach(function (x) { c[x.label] = (c[x.label] || 0) + 1; }); return c; },
+      get rows() {
+        var f = this.lblF, ord = { batal: 0, kerja: 1, libur: 2, perbaiki: 3, pso: 4, tanpa: 5, setiap: 6 };
+        return this.S.RK.filter(function (x) { return !f || x.label === f; }).sort(function (a, b) { return ord[a.label] - ord[b.label] || (a.u.marjin || 0) - (b.u.marjin || 0); });
+      },
+      /** Penghematan biaya terhindarkan (perkiraan) per minggu bila rekomendasi dijalankan: batal = 7 perjalanan, kerja saja = 2 (akhir pekan), libur saja = 5 (hari kerja). */
+      get hemat() {
+        var s = 0, n = 0; this.S.RK.forEach(function (x) {
+          var k = { batal: 7, kerja: 2, libur: 5 }[x.label]; if (!k) return; var av = KAIOkp.med(x.u.days.map(function (d) { return d.avoid; }));
+          var lost = x.label === 'batal' ? KAIOkp.med(x.u.days.map(function (d) { return d.pend; })) : x.label === 'kerja' ? x.u.libur.pend : x.u.kerja.pend;
+          if (av != null && lost != null) { s += k * (av - lost); n++; }
+        });
+        return { rp: s, n: n };
+      },
+      /** Kesempatan jendela WKP per Daop/Divre pemilik: petak di rute KA yang direkomendasikan berkurang perjalanannya. */
+      get wkp() {
+        var R = this.S.rute, by = {};
+        this.S.RK.forEach(function (x) {
+          var k = { batal: 7, kerja: 2, libur: 5 }[x.label]; if (!k) return;
+          var no = x.u.nomor.filter(function (n) { return R[n]; })[0]; if (!no) return;
+          var o = by[x.u.pemilik] = by[x.u.pemilik] || {};
+          Object.keys(R[no].pk).forEach(function (p) { o[p] = (o[p] || 0) + k; });
+        });
+        return Object.keys(by).sort().map(function (w) { var P = Object.keys(by[w]).map(function (p) { return { p: p, n: by[w][p] }; }).sort(function (a, b) { return b.n - a.n; }); return { w: w, n: P.length, top: P.slice(0, 6) }; });
+      },
+      profil: function (x) { this.S.open(x.u.key); }
+    };
+  });
+});
+</script>

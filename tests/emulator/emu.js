@@ -171,6 +171,12 @@ if (require.main === module) {
     out.apiBatubaraPart = { __byArg: true };
     Object.keys(fx).forEach(k => { out.apiBatubaraPart[k] = { ok: true, version: 'sintetis', built: '2026-11-24 00:00', sourceUpdated: '2026-11-24 00:00', db: 'DATA SINTETIS (emulator)', counts: {}, gz: zlib.gzipSync(Buffer.from(JSON.stringify(fx[k]))).toString('base64') }; });
   } catch (eb) { console.log('fixture Batubara tidak ada: ' + eb.message); }
+  // apiOkupansiPart: data SINTETIS (tools/okupansi/fixture_sintetis.py); OKP_FIXTURE = uji lokal data asli (di luar repo).
+  try {
+    const fo = JSON.parse(fs.readFileSync(process.env.OKP_FIXTURE || path.join(__dirname, 'okp_fixture.json'), 'utf8'));
+    out.apiOkupansiPart = { __byArg: true };
+    Object.keys(fo).forEach(k => { out.apiOkupansiPart[k] = { ok: true, version: 'sintetis', built: '2026-12-10 00:00', sourceUpdated: '2026-12-10 00:00', db: 'DATA SINTETIS (emulator)', counts: {}, gz: zlib.gzipSync(Buffer.from(JSON.stringify(fo[k]))).toString('base64') }; });
+  } catch (eo) { console.log('fixture okupansi tidak ada: ' + eo.message); }
   console.log('apiGapeka 2025', out.apiGapeka['2025'].ok, '2026', out.apiGapeka['2026'].ok, 'tahun tak dikenal ditolak:', out.apiGapeka.x.ok === false);
   // apiKaOps: jawaban per nomor KA yang muncul di snapshot (+ satu nomor tak dikenal untuk uji penolakan).
   try {

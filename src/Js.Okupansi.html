@@ -1,0 +1,171 @@
+<script>
+/**
+ * Js.Okupansi — okupansi, pendapatan & biaya per KA + rekomendasi jalan/batal (keputusan pemilik 10 Des 2026).
+ * Fungsi murni (tanpa DOM): dapat diuji di Node (tests/server/test_okupansi.js).
+ *
+ * Sumber (spreadsheet "KAI | Okupansi & COPA 2026", lewat apiOkupansiPart):
+ *   OKUP_KA_HARI   tanggal × no_ka × kelas: pnp, pendapatan, pnp_km, td (tempat duduk), km_maks (relasi terpanjang hari itu)
+ *   OKUP_KA_RELASI 15 relasi asal–tujuan terbesar per bulan × KA (+ LAINNYA)
+ *   OKUP_PETAK     penumpang yang melewati petak per bulan × KA (rute = stasiun dilewati GAPEKA 2025)
+ *   COPA_BULAN     per bulan × grup KA (mis. "Airlangga 1"): Pendapatan, BLT, BTLT, BLTT, Laba/Rugi, Frekuensi, …
+ *   COPA_NOMOR     nomor komersial per grup (tautan ke NO_KA okupansi)
+ *
+ * Satuan keputusan = grup COPA (satu perjalanan KA dengan nomor-nomor variannya). Nomor tanpa grup COPA tetap tampil
+ * sebagai satuan sendiri, berlabel "biaya tidak tercatat". Tautan: nomor sama persis di bulan sama → nomor sama di bulan
+ * lain → nomor dasar (angka depan) yang hanya dimiliki satu grup = "perkiraan tautan".
+ * Okupansi dinamis harian = Σ pnp-km ÷ Σ_kelas(tempat duduk terbesar antarnomor × km rute); km rute = km relasi terpanjang (perkiraan).
+ * Biaya yang dapat dihindari bila satu perjalanan dibatalkan (perkiraan), dua dasar yang dapat dipilih:
+ *   'bltt'     jangka pendek  = BLTT ÷ Frekuensi (BLT & BTLT tetap ditanggung walau KA batal) — bawaan;
+ *   'bltt_blt' jangka menengah = (BLTT + BLT) ÷ Frekuensi (rangkaian & awak dapat dialihkan bila pembatalan permanen).
+ *   BTLT (overhead) tidak pernah dihitung terhindarkan.
+ * Kontribusi marjin per perjalanan = pendapatan hari itu − biaya terhindarkan per perjalanan bulan itu.
+ */
+window.KAIOkp = (function () {
+  var O = {};
+  // Libur nasional & cuti bersama 2026 — SKB Menteri Agama 1497/2025, Menaker 2/2025, MenPANRB 5/2025.
+  O.LIBUR = { '2026-01-01': 'Tahun Baru', '2026-01-16': "Isra Mi'raj", '2026-02-16': 'Cuti bersama Imlek', '2026-02-17': 'Imlek', '2026-03-18': 'Cuti bersama Nyepi', '2026-03-19': 'Nyepi',
+    '2026-03-20': 'Cuti bersama Idulfitri', '2026-03-21': 'Idulfitri', '2026-03-22': 'Idulfitri', '2026-03-23': 'Cuti bersama Idulfitri', '2026-03-24': 'Cuti bersama Idulfitri',
+    '2026-04-03': 'Wafat Yesus Kristus', '2026-04-05': 'Paskah', '2026-05-01': 'Hari Buruh', '2026-05-14': 'Kenaikan Yesus Kristus', '2026-05-15': 'Cuti bersama Kenaikan', '2026-05-27': 'Iduladha',
+    '2026-05-28': 'Cuti bersama Iduladha', '2026-05-31': 'Waisak', '2026-06-01': 'Hari Lahir Pancasila', '2026-06-16': 'Tahun Baru Islam', '2026-08-17': 'Hari Kemerdekaan', '2026-08-25': 'Maulid Nabi',
+    '2026-12-24': 'Cuti bersama Natal', '2026-12-25': 'Natal' };
+  O.TIPE = [{ id: 'kerja', n: 'Hari kerja' }, { id: 'libur', n: 'Akhir pekan & libur' }];
+  O.LABEL = {
+    setiap: { n: 'Jalan setiap hari', c: 'good' }, kerja: { n: 'Hari kerja saja', c: 'info' }, libur: { n: 'Akhir pekan & libur saja', c: 'info' },
+    batal: { n: 'Tinjau batal', c: 'bad' }, perbaiki: { n: 'Pertahankan, perbaiki okupansi', c: 'warn' }, pso: { n: 'PSO: tinjau dengan regulator', c: 'muted' }, tanpa: { n: 'Biaya tidak tercatat', c: 'muted' } };
+
+  function idx(t) { var m = {}; (t.c || []).forEach(function (c, i) { m[c] = i; }); return m; }
+  function num(v) { if (v == null || v === '') return null; var x = +String(v).replace(',', '.'); return isNaN(x) ? null : x; }
+  function base(n) { var m = /^(\d+)/.exec(String(n || '')); return m ? m[1] : String(n || '').toUpperCase(); }
+  function med(a) { a = a.filter(function (x) { return x != null && !isNaN(x); }).sort(function (x, y) { return x - y; }); if (!a.length) return null; var i = (a.length - 1) / 2; return (a[Math.floor(i)] + a[Math.ceil(i)]) / 2; }
+  O.med = med;
+  /** Tipe hari: 'libur' = Sabtu, Minggu, libur nasional, cuti bersama; selain itu 'kerja'. */
+  O.tipe = function (ymd) { if (O.LIBUR[ymd]) return 'libur'; var p = ymd.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); return d === 0 || d === 6 ? 'libur' : 'kerja'; };
+  O.dow = function (ymd) { var p = ymd.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); };
+
+  /** Peta nomor KA → grup COPA. */
+  O.peta = function (copaNomor, copaBulan) {
+    var I = idx(copaNomor), byYm = {}, byNo = {}, byBase = {}, info = {};
+    (copaNomor.r || []).forEach(function (r) {
+      var ym = r[I.bulan], g = r[I.grup], n = String(r[I.nomor]).toUpperCase();
+      (byYm[ym] = byYm[ym] || {})[n] = g; byNo[n] = g;
+      var b = base(n); (byBase[b] = byBase[b] || {})[g] = 1;
+    });
+    var J = idx(copaBulan);
+    (copaBulan.r || []).forEach(function (r) { var g = r[J.grup]; info[g] = info[g] || { grup: g, nama: r[J.nama_ka], jenis: r[J.jenis_ka], pemilik: r[J.pemilik] || 'tidak tercatat' }; });
+    return function (ym, no) {
+      no = String(no).toUpperCase();
+      if (byYm[ym] && byYm[ym][no]) return { g: byYm[ym][no], how: 'nomor' };
+      if (byNo[no]) return { g: byNo[no], how: 'nomor' };
+      var c = byBase[base(no)]; if (c && Object.keys(c).length === 1) return { g: Object.keys(c)[0], how: 'perkiraan' };
+      return null;
+    };
+  };
+
+  /**
+   * Bangun model. D = { hari:{c,r}, copa:{c,r}, nomor:{c,r}, petak?:{c,r}, relasi?:{c,r} }.
+   * f = { m0:'2026-01', m1:'2026-11', pemilik:'Semua', jenis:'Semua', basis:'bltt'|'bltt_blt' }.
+   */
+  O.build = function (D, f) {
+    f = f || {};
+    var map = O.peta(D.nomor, D.copa), I = idx(D.hari), C = idx(D.copa), info = {};
+    var copa = {};                                                        // grup|ym → angka COPA
+    (D.copa.r || []).forEach(function (r) {
+      var g = r[C.grup], ym = r[C.bulan];
+      info[g] = info[g] || { grup: g, nama: r[C.nama_ka], jenis: r[C.jenis_ka], pemilik: r[C.pemilik] || 'tidak tercatat' };
+      var fr = num(r[C.frekuensi]);
+      copa[g + '|' + ym] = { pend: num(r[C.pendapatan]), blt: num(r[C.blt]), btlt: num(r[C.btlt]), bltt: num(r[C.bltt]), laba: num(r[C.laba_rugi]), frek: fr, terjual: num(r[C.terjual]),
+        kap: num(r[C.kapasitas]), pkm: num(r[C.pnp_km]), km: num(r[C.km]), nomor: r[C.nomor_komersial] };
+    });
+    // satuan × tanggal: jumlahkan kelas & nomor; tempat duduk = terbesar antarnomor per kelas
+    var U = {}, tautan = { nomor: 0, perkiraan: 0, tanpa: 0 }, m0 = f.m0 || '0000-00', m1 = f.m1 || '9999-99';
+    (D.hari.r || []).forEach(function (r) {
+      var t = String(r[I.tanggal]).slice(0, 10), ym = t.slice(0, 7); if (ym < m0 || ym > m1) return;
+      var no = String(r[I.no_ka]).toUpperCase(), mp = map(ym, no), key = mp ? mp.g : 'NO:' + no, pnp = num(r[I.pnp]) || 0;
+      tautan[mp ? mp.how : 'tanpa'] += pnp;
+      var u = U[key]; if (!u) u = U[key] = { key: key, grup: mp ? mp.g : null, nama: mp && info[mp.g] ? info[mp.g].nama : r[I.nama_ka], no: {}, how: mp ? mp.how : 'tanpa', d: {} };
+      u.no[no] = 1;
+      var d = u.d[t]; if (!d) d = u.d[t] = { t: t, ym: ym, pnp: 0, pend: 0, pkm: 0, td: {}, km: 0 };
+      var kel = r[I.kelas] || '-', td = num(r[I.td]) || 0;
+      d.pnp += pnp; d.pend += num(r[I.pendapatan]) || 0; d.pkm += num(r[I.pnp_km]) || 0;
+      d.td[kel] = Math.max(d.td[kel] || 0, td); d.km = Math.max(d.km, num(r[I.km_maks]) || 0);
+    });
+    var units = Object.keys(U).map(function (k) {
+      var u = U[k], inf = u.grup ? info[u.grup] : null, days = Object.keys(u.d).sort().map(function (t) {
+        var d = u.d[t], seats = Object.keys(d.td).reduce(function (s, kk) { return s + d.td[kk]; }, 0), cp = u.grup ? copa[u.grup + '|' + d.ym] : null;
+        var avoid = cp && cp.bltt != null && cp.frek ? (cp.bltt + (f.basis === 'bltt_blt' ? (cp.blt || 0) : 0)) / cp.frek : null;
+        return { t: t, ym: d.ym, tipe: O.tipe(t), dow: O.dow(t), pnp: d.pnp, pend: d.pend, pkm: d.pkm, seats: seats, km: d.km,
+          lf: seats && d.km ? d.pkm / (seats * d.km) : null, avoid: avoid, marjin: avoid != null ? d.pend - avoid : null };
+      });
+      var o = { key: k, grup: u.grup, nama: u.nama, nomor: Object.keys(u.no).sort(), how: u.how, jenis: inf ? inf.jenis : 'tidak tercatat', pemilik: inf ? inf.pemilik : 'tidak tercatat', days: days };
+      o.pnp = days.reduce(function (s, d) { return s + d.pnp; }, 0); o.pend = days.reduce(function (s, d) { return s + d.pend; }, 0);
+      o.lf = med(days.map(function (d) { return d.lf; })); o.nHari = days.length;
+      o.marjin = med(days.map(function (d) { return d.marjin; }));
+      O.TIPE.forEach(function (tp) {
+        var L = days.filter(function (d) { return d.tipe === tp.id; });
+        o[tp.id] = { n: L.length, lf: med(L.map(function (d) { return d.lf; })), pnp: med(L.map(function (d) { return d.pnp; })), pend: med(L.map(function (d) { return d.pend; })),
+          marjin: med(L.map(function (d) { return d.marjin; })), neg: L.filter(function (d) { return d.marjin != null; }).length ? L.filter(function (d) { return d.marjin != null && d.marjin < 0; }).length / L.filter(function (d) { return d.marjin != null; }).length : null };
+      });
+      // COPA dalam periode
+      var cs = Object.keys(copa).filter(function (k2) { var p = k2.split('|'); return p[0] === u.grup && p[1] >= m0 && p[1] <= m1; }).map(function (k2) { return copa[k2]; });
+      var sum = function (k3) { var v = cs.map(function (c) { return c[k3]; }).filter(function (x) { return x != null; }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) : null; };
+      o.copa = cs.length ? { n: cs.length, pend: sum('pend'), blt: sum('blt'), btlt: sum('btlt'), bltt: sum('bltt'), laba: sum('laba'), frek: sum('frek'), terjual: sum('terjual') } : null;
+      return o;
+    }).filter(function (o) {
+      if (f.pemilik && f.pemilik !== 'Semua' && o.pemilik !== f.pemilik) return false;
+      if (f.jenis && f.jenis !== 'Semua' && o.jenis !== f.jenis) return false;
+      return o.nHari > 0;
+    });
+    return { units: units, tautan: tautan, info: info };
+  };
+
+  /** Stasiun & petak tiap KA (dari OKUP_PETAK) + beban per petak (penumpang rata-rata per hari operasi). */
+  O.rute = function (petak, hari) {
+    var I = idx(petak), H = idx(hari), dayN = {}, R = {};
+    (hari.r || []).forEach(function (r) { var k = String(r[H.no_ka]).toUpperCase() + '|' + String(r[H.tanggal]).slice(0, 7), t = String(r[H.tanggal]).slice(0, 10); (dayN[k] = dayN[k] || {})[t] = 1; });
+    (petak.r || []).forEach(function (r) {
+      var no = String(r[I.no_ka]).toUpperCase(), ym = r[I.bulan], k = no + '|' + ym, n = Object.keys(dayN[k] || {}).length || null;
+      var x = R[no] = R[no] || { no: no, pk: {}, st: {} };
+      var p = x.pk[r[I.petak]] = x.pk[r[I.petak]] || { petak: r[I.petak], urut: num(r[I.urut]), pnp: 0, hari: 0 };
+      p.pnp += num(r[I.pnp]) || 0; p.hari += n || 0;
+      String(r[I.petak]).split('-').forEach(function (s) { x.st[s] = 1; });
+    });
+    return R;
+  };
+
+  /**
+   * Rekomendasi per satuan (aturan transparan). cfg: { lfMin: 0.4 } (okupansi dinamis di bawah = rendah), { absorb: 0.8 }.
+   * pengganti = satuan lain yang rutenya memuat asal & tujuan relasi utama satuan ini (dan, bila depAt tersedia, berangkat dari
+   * stasiun asal dalam ±3 jam dari KA ini menurut GAPEKA); kursi sisa = median (tempat duduk − penumpang) per hari.
+   * depAt(nomor, kodeStasiun) → menit sejak tengah malam atau null (opsional).
+   */
+  O.rekom = function (M, ruteByNo, relasiTop, cfg, depAt) {
+    cfg = cfg || {}; var lfMin = cfg.lfMin != null ? cfg.lfMin : 0.4, absorb = cfg.absorb != null ? cfg.absorb : 0.8;
+    var stOf = function (u) { var s = {}; u.nomor.forEach(function (n) { var r = ruteByNo[n]; if (r) Object.keys(r.st).forEach(function (k) { s[k] = 1; }); }); return s; };
+    var sts = {}; M.units.forEach(function (u) { sts[u.key] = stOf(u); });
+    return M.units.map(function (u) {
+      var k = u.kerja, l = u.libur, lbl, alasan = [];
+      var od = (relasiTop[u.key] || [])[0];                                  // relasi terbesar satuan ini
+      var dep = function (v) { if (!depAt) return null; for (var i = 0; i < v.nomor.length; i++) { var m = depAt(v.nomor[i], od.asal); if (m != null) return m; } return null; };
+      var d0 = od ? dep(u) : null, jamOk = function (v) { if (d0 == null) return true; var d1 = dep(v); if (d1 == null) return false; var x = Math.abs(d1 - d0); return Math.min(x, 1440 - x) <= 180; };
+      var subs = od ? M.units.filter(function (v) { return v.key !== u.key && sts[v.key][od.asal] && sts[v.key][od.tujuan] && jamOk(v); }) : [];
+      var sisa = subs.reduce(function (s, v) { var sp = med(v.days.map(function (d) { return d.seats - d.pnp; })); return s + Math.max(0, sp || 0); }, 0);
+      var serap = u.lf != null && med(u.days.map(function (d) { return d.pnp; })) ? Math.min(1, sisa / med(u.days.map(function (d) { return d.pnp; }))) : null;
+      var low = function (x) { return x.lf != null && x.lf < lfMin; };
+      if (k.marjin == null && l.marjin == null) {
+        lbl = 'tanpa'; alasan.push('Biaya COPA tidak tercatat untuk satuan ini pada periode terpilih; keputusan hanya dapat memakai okupansi.');
+      } else if ((k.marjin == null || k.marjin >= 0) && (l.marjin == null || l.marjin >= 0)) lbl = 'setiap';
+      else if (k.marjin != null && k.marjin < 0 && (l.marjin == null || l.marjin >= 0)) lbl = 'libur';
+      else if ((k.marjin == null || k.marjin >= 0) && l.marjin != null && l.marjin < 0) lbl = 'kerja';
+      else lbl = serap != null && serap >= absorb && (low(k) || low(l)) ? 'batal' : 'perbaiki';
+      if (/PSO/i.test(u.jenis) && lbl !== 'setiap') { alasan.push('KA PSO: perubahan pola operasi perlu persetujuan regulator (kontrak PSO).'); lbl = 'pso'; }
+      O.TIPE.forEach(function (tp) {
+        var x = u[tp.id]; if (!x.n) return;
+        alasan.push(tp.n + ': okupansi dinamis median ' + (x.lf == null ? 'tidak tercatat' : Math.round(x.lf * 100) + '%') + ', kontribusi marjin median ' + (x.marjin == null ? 'tidak tercatat' : (x.marjin < 0 ? '−' : '') + 'Rp' + Math.round(Math.abs(x.marjin) / 1e6 * 10) / 10 + ' juta') + ' per perjalanan' + (x.neg != null ? ' (' + Math.round(x.neg * 100) + '% hari negatif, ' + x.n + ' hari)' : ''));
+      });
+      if (od) alasan.push('Relasi terbesar ' + od.asal + '–' + od.tujuan + ': ' + subs.length + ' KA lain melewati kedua stasiun' + (d0 != null ? ' dan berangkat ±3 jam dari KA ini' : ' (jam berangkat tidak tercatat di GAPEKA, belum disaring jam)') + ', kursi sisa median ' + Math.round(sisa) + (serap != null ? ' (dapat menampung ±' + Math.round(serap * 100) + '% penumpang KA ini, perkiraan)' : ''));
+      return { u: u, label: lbl, alasan: alasan, pengganti: subs.map(function (v) { return v.nama + (v.grup ? ' (' + v.grup + ')' : ''); }).slice(0, 5), serap: serap };
+    });
+  };
+  return O;
+})();
+</script>

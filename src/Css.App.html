@@ -1096,6 +1096,21 @@ body { font-feature-settings: "tnum" 1, "lnum" 1; letter-spacing: 0; }
 .bb-recs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
 .bb-recs .bb-rec { border-bottom: 0; border-left: 3px solid var(--kai-orange); padding: var(--sp-1) 0 var(--sp-1) var(--sp-3); }
 @media (max-width: 900px) { .bb-recs { grid-template-columns: minmax(0, 1fr); } }
-/* Ruang kerja dengan 5 halaman (Batubara): chip tanggal data disembunyikan di bawah 1600 px agar tombol Unduh tetap di layar (info sama ada di lonceng). */
-@media (max-width: 1599px) { .topbar:has(.ws-sub .seg button:nth-child(5)) .data-chip { display: none !important; } }
+/* Ruang kerja dengan ≥ 4 halaman (Batubara, Pendapatan): chip tanggal data disembunyikan di bawah 1600 px agar tombol Unduh tetap di layar (info sama ada di lonceng). */
+@media (max-width: 1599px) { .topbar:has(.ws-sub .seg button:nth-child(4)) .data-chip { display: none !important; } }
+
+/* v3.34 Okupansi & biaya, Keputusan jalan/batal (keputusan 10 Des 2026) */
+.okp-mm { display: flex; align-items: center; gap: var(--sp-1); }
+.okp-read p { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
+.okp-arg { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-sm); }
+.okp-arg li { margin-bottom: var(--sp-1); }
+.okp-pills { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.okp-dot { display: inline-block; width: 8px; height: 8px; border-radius: var(--r-sm); margin-right: var(--sp-1); }
+.okp-why { margin-top: var(--sp-2); white-space: normal; }
+.okp-wkp { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-3); }
+.okp-wkp-i { border-left: 3px solid var(--kai-orange); padding-left: var(--sp-3); font-size: var(--fs-sm); }
+.okp-wkp-r { display: flex; justify-content: space-between; gap: var(--sp-2); }
+.okp-wkp-r em { font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.t-neg { color: #C0392B; }
+.t-muted { --tc: var(--ink-2); --tb: #EEF1F5; }
 </style>

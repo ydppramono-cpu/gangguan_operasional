@@ -146,3 +146,12 @@ Satu dataset = satu rumah; lokasi resmi dicatat di registri `KAI | Registri Data
 
 Kereta & gerbong harian per unit (±1,5 juta dan ±6 juta sel/bulan) tidak disimpan di Sheets → arsip `rhi_<jenis>_<bulan>.csv.gz` di 03_Kondisi_Sarana_RHI; status & HI harian per unit tetap tersedia di kolom `status_harian`/`hi_harian` tab bulanan.
 Registri kosong atau rusak → web app membaca lokasi lama (tab THI/RHI/WKP basis data utama, `RHI_DB_ID`).
+
+## Okupansi & COPA (v3.34, keputusan pemilik 10 Des 2026)
+Spreadsheet "KAI | Okupansi & COPA 2026" (`02_DB_Database/07_Okupansi_COPA`, Script Property `OKUP_DB_ID`, hanya dibaca) → `38_Okupansi.gs` (`Okp.sync`, `apiOkupansiPart` copa|hari|relasi|petak).
+Tab dibangkitkan `tools/okupansi/agregat_okupansi.py` + `build_copa.py` + `build_okupansi_db.py` dari berkas sumber (jangan disunting tangan):
+- `OKUP_KA_HARI` tanggal, no_ka, nama_ka, kelas, pnp, pendapatan, pnp_km, td, km_maks, n_relasi — dari okupansi dinamis relasi harian.
+- `OKUP_KA_RELASI` bulan, no_ka, nama_ka, relasi, asal, tujuan, km, pnp, pendapatan, pnp_km, hari — 15 relasi terbesar per bulan × KA + LAINNYA.
+- `OKUP_PETAK` bulan, no_ka, petak, urut, pnp — penumpang yang melewati petak (rute = stasiun dilewati GAPEKA 2025; 0,6% penumpang tidak dapat dirutekan, dicatat di KETERANGAN).
+- `COPA_BULAN` apa adanya dari COPA Noka (Laba/Rugi = Pendapatan − BLT − BTLT − BLTT); `COPA_NOMOR` nomor komersial per grup; `KETERANGAN` aturan & cakupan.
+Arsip mentah asal–tujuan: `07_Okupansi_COPA/arsip_mentah_okupansi_2026` (csv.gz per bulan, dipecah ≤ 3,9 MB).
