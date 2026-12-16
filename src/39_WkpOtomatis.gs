@@ -6,7 +6,8 @@
  *     angka/jam bukan perubahan) ditimpa A:T; kolom U:AB (penelusuran) TIDAK disentuh;
  *   - sebelum menulis: salinan spreadsheet WKP ke folder cadangan (7 salinan terakhir dipertahankan).
  * Script Properties: WKP_SUMBER_ID (id berkas xlsx sumber, wajib), WKP_CADANGAN_FOLDER_ID (opsional; bawaan folder induk WKP).
- * Berkas xlsx dibaca dengan menyalinnya sementara sebagai Google Sheets (Drive API v3, token skrip), lalu salinan dibuang.
+ * Berkas xlsx dibaca dengan menyalinnya sementara sebagai Google Sheets (Drive API v3, token skrip; bila salin ditolak: unduh + unggah
+ *   dengan konversi), lalu salinan dibuang. Berkas milik akun lain dibaca lewat Drive API bila DriveApp menolak (v3.37.1).
  * SHA-256 baris baru = sha256 nilai tampilan A:P digabung U+001F (berbeda dari baris lama hasil Python; hanya penanda isi).
  * Editor: wkpOtomatisPasang() (sekali: pemicu tiap 6 jam), wkpPerbaruiSekarang(), wkpOtomatisHenti(). Pemicu: wkpTerjadwal_.
  */
@@ -44,14 +45,48 @@ function wkpTujuan_() {
   return { ss: ss, sh: sh, id: p.id };
 }
 
-function wkpBacaSumber_(fileId) {
-  var meta = DriveApp.getFileById(fileId), tok = ScriptApp.getOAuthToken();
-  var res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '/copy?supportsAllDrives=true', {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
-    payload: JSON.stringify({ name: 'tmp_wkp_' + Date.now(), mimeType: 'application/vnd.google-apps.spreadsheet' })
-  });
-  if (res.getResponseCode() !== 200) throw new Error('Konversi berkas sumber WKP gagal (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 200));
-  var tmpId = JSON.parse(res.getContentText()).id;
+/** Id berkas dari Script Property: boleh id polos atau tautan Drive/Sheets lengkap; spasi dan tanda kutip dibuang. */
+function wkpIdSumber_(v) {
+  var s = String(v || '').trim().replace(/^['"]+|['"]+$/g, ''), m = s.match(/\/d\/([A-Za-z0-9_-]{20,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{20,})/);
+  return m ? m[1] : s;
+}
+
+function wkpApi_(url, opt) {
+  opt = opt || {};
+  opt.muteHttpExceptions = true;
+  opt.headers = Object.assign({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, opt.headers || {});
+  return UrlFetchApp.fetch(url, opt);
+}
+
+/** Nama + tanggal ubah berkas sumber. DriveApp dulu; bila gagal (berkas dibagikan dari akun lain), Drive API v3. */
+function wkpMeta_(fileId) {
+  try { var f = DriveApp.getFileById(fileId); return { nama: f.getName(), diubah: f.getLastUpdated().toISOString() }; } catch (e) { /* coba Drive API */ }
+  var r = wkpApi_('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?fields=name,modifiedTime,capabilities(canCopy,canDownload)&supportsAllDrives=true');
+  if (r.getResponseCode() === 200) { var j = JSON.parse(r.getContentText()); return { nama: j.name, diubah: j.modifiedTime, cap: j.capabilities || {} }; }
+  var akun = ''; try { akun = Session.getEffectiveUser().getEmail(); } catch (e2) { /* tanpa email */ }
+  throw new Error('Berkas sumber WKP (id ' + fileId + ') tidak bisa dibuka oleh akun skrip ' + (akun || '(tidak diketahui)') +
+    '. Periksa Script Property WKP_SUMBER_ID dan bagikan berkas "REKAP WINDOW TIME .xlsx" ke akun itu (minimal Viewer). Kode Drive API: ' + r.getResponseCode());
+}
+
+/** Salinan sementara berkas xlsx sebagai Google Sheets: files.copy; bila ditolak, unduh lalu unggah dengan konversi. */
+function wkpKonversi_(fileId) {
+  var nama = 'tmp_wkp_' + Date.now();
+  var res = wkpApi_('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '/copy?supportsAllDrives=true', {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ name: nama, mimeType: 'application/vnd.google-apps.spreadsheet' }) });
+  if (res.getResponseCode() === 200) return JSON.parse(res.getContentText()).id;
+  var dl = wkpApi_('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true');
+  if (dl.getResponseCode() !== 200) throw new Error('Berkas sumber WKP tidak bisa disalin (' + res.getResponseCode() + ') maupun diunduh (' + dl.getResponseCode() + '): ' + res.getContentText().slice(0, 160));
+  var b = 'wkp' + Date.now(), meta = JSON.stringify({ name: nama, mimeType: 'application/vnd.google-apps.spreadsheet' });
+  var body = Utilities.newBlob('--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + b +
+    '\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n').getBytes()
+    .concat(dl.getBlob().getBytes()).concat(Utilities.newBlob('\r\n--' + b + '--').getBytes());
+  var up = wkpApi_('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true', { method: 'post', contentType: 'multipart/related; boundary=' + b, payload: body });
+  if (up.getResponseCode() !== 200) throw new Error('Konversi berkas sumber WKP gagal (' + up.getResponseCode() + '): ' + up.getContentText().slice(0, 200));
+  return JSON.parse(up.getContentText()).id;
+}
+
+function wkpBacaSumber_(fileId, meta) {
+  var tmpId = wkpKonversi_(fileId);
   try {
     var sh = SpreadsheetApp.openById(tmpId).getSheetByName(WKP_OTO.tab);
     if (!sh) throw new Error('Tab ' + WKP_OTO.tab + ' tidak ada di berkas sumber.');
@@ -60,7 +95,7 @@ function wkpBacaSumber_(fileId) {
       var rg = sh.getRange(WKP_OTO.mulai, 1, n, WKP_OTO.kolom), v = rg.getValues(), d = rg.getDisplayValues(), f = rg.getNumberFormats();
       for (var i = 0; i < n; i++) out.push({ b: WKP_OTO.mulai + i, v: v[i], d: d[i], f: f[i] });
     }
-    return { rows: out, nama: meta.getName(), diubah: meta.getLastUpdated().toISOString() };
+    return { rows: out, nama: meta.nama, diubah: meta.diubah };
   } finally {
     try { DriveApp.getFileById(tmpId).setTrashed(true); } catch (e) { /* biarkan; nama berawalan tmp_wkp_ */ }
   }
@@ -84,14 +119,14 @@ function wkpSha_(d) {
 }
 
 function wkpPerbarui_(paksa) {
-  var props = PropertiesService.getScriptProperties(), fileId = props.getProperty('WKP_SUMBER_ID');
+  var props = PropertiesService.getScriptProperties(), fileId = wkpIdSumber_(props.getProperty('WKP_SUMBER_ID'));
   if (!fileId) throw new Error('Script Property WKP_SUMBER_ID belum diisi (id berkas REKAP WINDOW TIME .xlsx).');
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return { ok: false, pesan: 'Pembaruan WKP lain sedang berjalan.' };
   try {
-    var t0 = Date.now(), mod = DriveApp.getFileById(fileId).getLastUpdated().toISOString();
+    var t0 = Date.now(), meta = wkpMeta_(fileId), mod = meta.diubah;
     if (!paksa && props.getProperty('WKP_SUMBER_MOD') === mod) return { ok: true, pesan: 'Berkas sumber belum berubah sejak ' + mod + '.' };
-    var S = wkpBacaSumber_(fileId), dst = wkpTujuan_(), sh = dst.sh, n = sh.getLastRow() - 1;
+    var S = wkpBacaSumber_(fileId, meta), dst = wkpTujuan_(), sh = dst.sh, n = sh.getLastRow() - 1;
     var H = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
     var cB = H.indexOf('Baris sumber');
     if (cB !== 18) throw new Error('Susunan kolom tab WKP berubah (Baris sumber bukan kolom S); pembaruan dihentikan.');
