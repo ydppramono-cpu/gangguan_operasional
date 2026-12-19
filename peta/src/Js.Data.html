@@ -10,27 +10,29 @@ window.KP = window.KP || {};
   var mode = window.__PAKET__ ? 'pratinjau' : (window.google && google.script && google.script.run ? 'gas' : 'lokal');
   KP.mode = mode;
 
-  function gas(nama, arg) {
+  function gas(nama, arg, arg2) {
     return new Promise(function (ok, gagal) {
       var r = google.script.run.withSuccessHandler(ok).withFailureHandler(gagal);
-      arg === undefined ? r[nama]() : r[nama](arg);
+      arg === undefined ? r[nama]() : arg2 === undefined ? r[nama](arg) : r[nama](arg, arg2);
     });
   }
-  function lokal(nama, arg) {
-    var u = '/api/' + nama + (arg !== undefined ? '?arg=' + encodeURIComponent(arg) : '');
+  function lokal(nama, arg, arg2) {
+    var u = '/api/' + nama + (arg !== undefined ? '?arg=' + encodeURIComponent(arg) : '') +
+      (arg2 !== undefined ? '&arg2=' + encodeURIComponent(JSON.stringify(arg2)) : '');
     return fetch(u).then(function (r) { return r.json(); });
   }
   function pratinjau(nama, arg) {
     var P = window.__PAKET__;
     var o = nama === 'apiKonfig' ? { ok: true, versi: P.versi || '1.0.0', petaDasar: '', lapisan: P.lapisan || [] }
       : nama === 'apiEmplasemen' ? { ok: true, svg: (P.emp || {})[arg] || '' }
-        : arg === 'jaringan' ? { ok: true, geo: P.geo, lisensi: P.lisensi, dibangun: P.dibangun, contoh: !!P.contoh }
-          : arg === 'indeks' ? { ok: true, stasiun: P.stasiun, petak: P.petak, blok: P.blok }
+        : arg === 'jaringan' ? { ok: true, geo: P.geo, lisensi: P.lisensi, dibangun: P.dibangun, contoh: !!P.contoh, statRef: P.statRef }
+          : arg === 'indeks' ? { ok: true, stasiun: P.stasiun, petak: P.petak, blok: P.blok, fasilitas: P.fasilitas || [], jpl: P.jpl || [], resor: P.resor }
+            : nama === 'apiUbin' ? { ok: false, error: 'Pratinjau tanpa ubin luar' }
             : { ok: true, thi: P.thi, kejadian: P.kejadian, stat: P.stat };
     return Promise.resolve(o);
   }
-  KP.api = function (nama, arg) {
-    var p = mode === 'gas' ? gas(nama, arg) : mode === 'lokal' ? lokal(nama, arg) : pratinjau(nama, arg);
+  KP.api = function (nama, arg, arg2) {
+    var p = mode === 'gas' ? gas(nama, arg, arg2) : mode === 'lokal' ? lokal(nama, arg, arg2) : pratinjau(nama, arg);
     return p.then(function (r) { if (!r || r.ok === false) throw new Error((r && r.error) || 'Data tidak terbaca'); return r; });
   };
 
@@ -50,6 +52,12 @@ window.KP = window.KP || {};
   KP.tgl = function (s) { var p = String(s || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + BLN[+p[1] - 1] + ' ' + p[0] : '–'; };
   KP.esc = function (s) {
     return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
+  };
+  /** "KABUPATEN BEKASI" → "Kabupaten Bekasi"; singkatan pendek (DAOP, KM, JPL) dipertahankan. */
+  KP.kapital = function (t) {
+    t = String(t || ''); if (t !== t.toUpperCase()) return t;
+    return t.toLowerCase().replace(/(^|[\s/(-])([a-z])/g, function (_, a, b) { return a + b.toUpperCase(); })
+      .replace(/\b(Daop|Divre|Jpl|Km|Dki|Upt)\b/g, function (w) { return w.toUpperCase(); });
   };
   KP.warnaThi = function (v) { return v === null || v < 0 ? '#B8C0CC' : v < 40 ? '#C2372E' : v < 60 ? '#E58A3A' : v < 80 ? '#D9B23E' : '#3E9465'; };
   KP.KELAS = { prasarana: ['#E36A0A', 'Prasarana'], alam: ['#7B4FA0', 'Alam'], sarana: ['#3B5BA9', 'Sarana'], operasional: ['#535D70', 'Operasional'] };

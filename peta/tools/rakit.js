@@ -40,12 +40,21 @@ function muatPaket() {
 function lokal() {
   const K = konfig(), P = muatPaket(), port = +arg('port', 8787);
   const lap = K.LAPISAN_LUAR.filter(l => /^https:\/\//.test(l.url));
-  const api = (nama, a) => {
+  // Proksi ubin lokal (meniru apiUbin di server): hanya id katalog, z/x/y atau bbox angka.
+  const ubin = async (id, q) => {
+    const l = lap.find(x => x.id === id); if (!l) return { ok: false, error: 'Lapisan tidak dikenal.' };
+    const url = l.jenis === 'xyz' ? l.url.replace('{z}', +q.z).replace('{x}', +q.x).replace('{y}', +q.y)
+      : l.url + '?bbox=' + q.bbox.map(Number).join(',') + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
+    try { const r = await fetch(url); if (!r.ok) return { ok: false, error: 'HTTP ' + r.status };
+      return { ok: true, png: Buffer.from(await r.arrayBuffer()).toString('base64') }; } catch (e) { return { ok: false, error: e.message }; }
+  };
+  const api = (nama, a, b) => {
+    if (nama === 'apiUbin') return ubin(a, b);
     if (nama === 'apiKonfig') return { ok: true, versi: K.VERSI, nama: K.NAMA, petaDasar: K.PETA_DASAR, lapisan: lap };
     if (nama === 'apiEmplasemen') return { ok: true, svg: (P.emp || {})[a] || '' };
     if (nama === 'apiPeta') {
-      if (a === 'jaringan') return { ok: true, geo: P.geo, lisensi: P.lisensi, dibangun: P.dibangun, contoh: !!P.contoh };
-      if (a === 'indeks') return { ok: true, stasiun: P.stasiun, petak: P.petak, blok: P.blok };
+      if (a === 'jaringan') return { ok: true, geo: P.geo, lisensi: P.lisensi, dibangun: P.dibangun, contoh: !!P.contoh, statRef: P.statRef };
+      if (a === 'indeks') return { ok: true, stasiun: P.stasiun, petak: P.petak, blok: P.blok, fasilitas: P.fasilitas, jpl: P.jpl, resor: P.resor };
       if (a === 'operasi') return { ok: true, thi: P.thi, kejadian: P.kejadian, stat: P.stat };
       return { ok: false, error: 'Bagian tidak dikenal.' };
     }
@@ -54,8 +63,11 @@ function lokal() {
   http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname.startsWith('/api/')) {
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify(api(u.pathname.slice(5), u.searchParams.get('arg') || undefined)));
+      const b = u.searchParams.get('arg2');
+      Promise.resolve(api(u.pathname.slice(5), u.searchParams.get('arg') || undefined, b ? JSON.parse(b) : undefined)).then(r => {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(r));
+      });
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -78,7 +90,7 @@ function pratinjau() {
 function paket() {
   const out = arg('keluar', path.join(__dirname, '..', '..', 'dist_peta'));
   fs.mkdirSync(out, { recursive: true });
-  const gs = ['00_Konfig.gs', '01_Model.gs', '02_Sumber.gs', '03_Api.gs', '04_Editor.gs'].map(f => '// ===== ' + f + ' =====\n' + baca(f)).join('\n\n');
+  const gs = ['00_Konfig.gs', '11_SeedReferensi.gs', '01_Model.gs', '02_Sumber.gs', '03_Api.gs', '04_Editor.gs'].map(f => '// ===== ' + f + ' =====\n' + baca(f)).join('\n\n');
   fs.writeFileSync(path.join(out, 'Code.gs'), gs.replace(/\nif \(typeof module !== 'undefined'\) module\.exports = Model;\n/, '\n'));
   fs.copyFileSync(path.join(SRC, '10_SeedGeometri.gs'), path.join(out, 'SeedGeometri.gs'));
   fs.copyFileSync(path.join(SRC, 'appsscript.json'), path.join(out, 'appsscript.json'));

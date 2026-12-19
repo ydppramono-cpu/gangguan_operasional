@@ -4,6 +4,7 @@
   <base target="_top">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>Peta prasarana</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -18,26 +19,30 @@
     </div>
     <div class="cari" role="combobox" aria-expanded="false" aria-haspopup="listbox">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="#8FA0BD" stroke-width="1.6" fill="none"/><path d="m11 11 3.5 3.5" stroke="#8FA0BD" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <input id="cari" type="search" autocomplete="off" placeholder="Cari stasiun, petak (CCR-PRK) atau km (34+000)" aria-label="Cari stasiun, petak atau kilometer" aria-controls="hasil">
+      <input id="cari" type="search" autocomplete="off" placeholder="Cari stasiun, petak (CCR-PRK), km (34+000) atau JPL" aria-label="Cari stasiun, petak, kilometer atau JPL" aria-controls="hasil">
       <div class="hasil" id="hasil" role="listbox"></div>
     </div>
-    <span class="chip-gapeka" title="Sumber jadwal dan km"><i></i>GAPEKA 2026</span>
+    <span class="chip-gapeka" title="Sumber km dan petak"><i></i>GAPEKA 2026</span>
   </header>
 
-  <div id="peta" role="application" aria-label="Peta jaringan rel"></div>
+  <nav class="rel" aria-label="Panel peta">
+    <button class="rel-btn" data-laci="lapisan" aria-controls="laci" aria-expanded="false" title="Lapisan">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 2.5 7 10 11l7.5-4L10 3Zm-7.5 7L10 14l7.5-4M2.5 13 10 17l7.5-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg><span>Lapisan</span></button>
+    <button class="rel-btn" data-laci="legenda" aria-controls="laci" aria-expanded="false" title="Legenda">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="4" height="3" rx="1" fill="currentColor"/><rect x="3" y="9" width="4" height="3" rx="1" fill="currentColor" opacity=".6"/><rect x="3" y="14" width="4" height="3" rx="1" fill="currentColor" opacity=".35"/><path d="M10 5.5h7M10 10.5h7M10 15.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Legenda</span></button>
+    <button class="rel-btn" data-laci="data" aria-controls="laci" aria-expanded="false" title="Data">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="5" rx="6" ry="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M4 5v10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span>Data</span></button>
+    <button class="rel-btn" data-laci="info" aria-controls="laci" aria-expanded="false" title="Info">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 9v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="6.3" r="1" fill="currentColor"/></svg><span>Info</span></button>
+  </nav>
 
-  <aside class="panel" id="panel" aria-label="Lapisan peta">
-    <header>
-      <h1>Lapisan</h1>
-      <p id="ringkas">Memuat jaringan…</p>
-    </header>
-    <div class="gulir" id="lapisan"></div>
-    <footer id="atribusi">© kontributor OpenStreetMap</footer>
+  <aside class="laci" id="laci" aria-labelledby="laciJudul" hidden>
+    <header><h1 id="laciJudul">Lapisan</h1>
+      <button class="tutup" id="tutupLaci" aria-label="Tutup panel"><svg width="14" height="14" viewBox="0 0 14 14"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+    <div class="laci-isi" id="laciIsi"></div>
   </aside>
-  <button class="tombol tombol-lapisan" id="bukaLapisan" aria-controls="panel" aria-expanded="false">
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 1.5 5.5 8 9l6.5-3.5L8 2Zm-6.5 6L8 11.5 14.5 8M1.5 10.5 8 14l6.5-3.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>
-    Lapisan
-  </button>
+
+  <div id="peta" role="application" aria-label="Peta jaringan rel"></div>
 
   <div class="alat">
     <button id="zoomMasuk" aria-label="Perbesar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
@@ -46,7 +51,7 @@
     <button id="layarPenuh" aria-label="Layar penuh"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M6 2H2v4M10 2h4v4M14 10v4h-4M2 10v4h4" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>
   </div>
 
-  <section class="modal" id="modal" role="dialog" aria-modal="false" aria-labelledby="modalJudul"></section>
+  <aside class="lembar-sisi" id="sisi" aria-labelledby="sisiJudul" hidden></aside>
 
   <section class="profil" id="profil" aria-label="Profil lintas">
     <div class="kp"><h3 id="profilJudul">Profil lintas</h3><span id="profilSub"></span>
@@ -54,13 +59,11 @@
     <svg id="profilSvg" role="img" aria-label="Grafik profil lintas"></svg>
   </section>
 
-  <div class="lembar" id="lembar" role="dialog" aria-modal="true" aria-labelledby="lembarJudul">
-    <div class="kartu">
-      <div class="kp"><span class="lencana" id="lembarKode"></span><h3 id="lembarJudul">Skema emplasemen</h3>
-        <button class="tombol" id="tutupLembar" style="margin-left:auto">Tutup</button></div>
-      <div class="kanvas" id="lembarIsi"></div>
-    </div>
-  </div>
+  <dialog class="lembar" id="lembar" aria-labelledby="lembarJudul">
+    <div class="kp"><span class="lencana" id="lembarKode"></span><h3 id="lembarJudul">Skema emplasemen</h3>
+      <button class="tombol" id="tutupLembar">Tutup</button></div>
+    <div class="kanvas" id="lembarIsi"></div>
+  </dialog>
 
   <div class="status" id="status" role="status" aria-live="polite"></div>
 

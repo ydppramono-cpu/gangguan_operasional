@@ -12,7 +12,8 @@ function segarkanPeta() {
   pemilik_();
   var pk = Sumber.paket(true), n = function (k) { return pk.geo[k].features.length; };
   var r = { stasiun: n('stasiun'), petak: n('petak'), batasKecepatan: n('vmax'), kejadian: n('kejadian'), thi: pk.thi.length,
-    penempatanKejadian: pk.stat, dibangun: pk.dibangun };
+    penempatanKejadian: pk.stat, fasilitas: n('fasilitas'), jpl: n('jpl'), referensi: pk.statRef,
+    koordinatReferensiBeda: pk.audit ? pk.audit.koordinatBeda : null, dibangun: pk.dibangun };
   console.log(JSON.stringify(r, null, 1));
   return r;
 }
@@ -21,12 +22,13 @@ function segarkanPeta() {
 function ujiLapisanLuar() {
   pemilik_();
   var bbox = '11878000,-760000,11903000,-735000', hasil = [];
+  CacheService.getScriptCache().removeAll(KONFIG.LAPISAN_LUAR.map(function (l) { return 'cari_' + l.id; }));
   Sumber.lapisan().forEach(function (l) {
     var url = l.jenis === 'xyz' ? l.url.replace('{z}', '10').replace('{x}', '815').replace('{y}', '529')
       : l.url + '?bbox=' + bbox + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
     var kode;
     try { kode = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getResponseCode(); } catch (e) { kode = 'galat: ' + e.message; }
-    hasil.push(l.id + ' → ' + kode);
+    hasil.push(l.id + ' → ' + kode + (l.proksi ? ' (lewat proksi server)' : '') + '  ' + url.split('?')[0]);
   });
   console.log(hasil.join('\n'));
   return hasil;
@@ -39,4 +41,13 @@ function cekPengaturan() {
   Object.keys(KONFIG.PROP).forEach(function (k) { o[KONFIG.PROP[k]] = Sumber.prop(KONFIG.PROP[k]) ? 'terisi' : 'kosong'; });
   console.log(JSON.stringify(o, null, 1));
   return o;
+}
+
+/** Tarik depo & balai yasa dari OpenStreetMap (Overpass) ke Script Properties, lalu bangun ulang paket. */
+function sinkronFasilitasOsm() {
+  pemilik_();
+  var d = Sumber.sinkronOsm();
+  var by = d.filter(function (f) { return /balai\s*yasa/i.test(f.nama); }).length;
+  console.log('OSM: ' + d.length + ' titik (balai yasa ' + by + ')');
+  return segarkanPeta();
 }

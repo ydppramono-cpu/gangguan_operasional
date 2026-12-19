@@ -1,148 +1,268 @@
 <script>
-/* Js.Modal — mini modal stasiun, petak, dan kejadian; lembar skema emplasemen. Semua nilai dari data
- * di-escape sebelum masuk HTML. Desktop: kartu di dekat titik klik; layar sempit: lembar bawah. */
+/* Js.Modal — dua tingkat detail:
+ *  1) kartu ringkas berpanah (maplibregl.Popup) yang menempel pada titik yang diklik dan ikut bergeser bersama peta;
+ *  2) lembar samping bertab ("Rincian") untuk isi lengkap: ringkasan, emplasemen, THI, kecepatan, kejadian, KA dilayani.
+ * Semua nilai dari data di-escape. Layar sempit: kartu ringkas dilewati, langsung lembar bawah. */
 (function (KP) {
   'use strict';
   var el = function (id) { return document.getElementById(id); };
   var X = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var pop = null, sisi = { jenis: null, id: null, tab: 0 };
+  var sempit = function () { return window.innerWidth <= 720; };
 
-  function kepala(lencana, kelasL, judul, sub) {
-    return '<div class="kp"><span class="lencana ' + kelasL + '">' + lencana + '</span><div><h3 id="modalJudul">' + judul + '</h3>' +
+  function kepala(lencana, kelasL, judul, sub, idJudul) {
+    return '<div class="kp"><span class="lencana ' + kelasL + '">' + lencana + '</span><div><h3 class="judul" id="' + idJudul + '">' + judul + '</h3>' +
       (sub ? '<p class="sub">' + sub + '</p>' : '') + '</div><button class="tutup" data-tutup aria-label="Tutup">' + X + '</button></div>';
   }
   function fakta(pasang) {
     return '<div class="fakta">' + pasang.filter(Boolean).map(function (p) { return '<div><span>' + p[0] + '</span><b>' + p[1] + '</b></div>'; }).join('') + '</div>';
   }
   function daftarKejadian(list, maks) {
-    if (!list.length) return '';
-    return '<div class="blok-m"><h4>Kejadian 12 bulan<small>' + list.length + ' kejadian</small></h4><ul class="daftar">' +
-      list.slice(0, maks || 3).map(function (e) {
-        return '<li><i style="background:' + KP.KELAS[e.kelas][0] + '"></i><div>' + KP.esc(e.judul || e.sub) +
-          '<br><span>' + KP.tgl(e.tgl) + (e.menit ? ' · ' + KP.angka(e.menit) + ' menit' : '') + (e.kmTeks ? ' · Km ' + KP.esc(e.kmTeks) : '') + '</span></div></li>';
-      }).join('') + '</ul></div>';
+    if (!list.length) return '<p class="sub">Tidak ada kejadian tercatat dalam 12 bulan terakhir.</p>';
+    return '<ul class="daftar">' + list.slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : -1; }).slice(0, maks || 50).map(function (e) {
+      return '<li><i style="background:' + KP.KELAS[e.kelas][0] + '"></i><div>' + KP.esc(e.judul || e.sub) +
+        '<br><span>' + KP.tgl(e.tgl) + (e.menit ? ', ' + KP.angka(e.menit) + ' menit' : '') + (e.kmTeks ? ', Km ' + KP.esc(e.kmTeks) : '') + '</span></div></li>';
+    }).join('') + '</ul>';
   }
   function nama(kode) { var s = KP.idx.stasiun[kode]; return s ? s.n : kode; }
-
-  function tampil(html, titik) {
-    var m = el('modal');
-    m.innerHTML = html;
-    m.classList.add('buka');
-    if (window.innerWidth > 720 && titik) {
-      var w = 340, h = Math.min(m.offsetHeight || 420, window.innerHeight - 80), kiri = titik.x + 18, atas = titik.y + 56 - 40;
-      if (kiri + w > window.innerWidth - 16) kiri = titik.x - w - 18;
-      kiri = Math.max(336, Math.min(kiri, window.innerWidth - w - 16));
-      atas = Math.max(72, Math.min(atas, window.innerHeight - h - 16));
-      m.style.left = kiri + 'px'; m.style.top = atas + 'px';
-    } else if (window.innerWidth > 720) {
-      m.style.left = (window.innerWidth - 340 - 68) + 'px'; m.style.top = '72px';
-    } else { m.style.left = ''; m.style.top = ''; }
-    m.querySelectorAll('[data-tutup]').forEach(function (b) { b.onclick = KP.tutupModal; });
-    m.querySelectorAll('[data-aksi]').forEach(function (b) { b.onclick = function () { KP.aksi(b.dataset.aksi, b.dataset.arg); }; });
-    var t = m.querySelector('.tutup'); if (t) t.focus({ preventScroll: true });
+  function aksiHtml(btn) {
+    return '<div class="aksi">' + btn.map(function (b) {
+      return '<button class="tombol' + (b[2] ? ' utama' : '') + '" data-aksi="' + b[0] + '" data-arg="' + KP.esc(b[3] || '') + '">' + b[1] + '</button>';
+    }).join('') + '</div>';
   }
-  KP.tutupModal = function () { el('modal').classList.remove('buka'); KP.sorot(null); };
+  function pasangAksi(root) {
+    root.querySelectorAll('[data-tutup]').forEach(function (b) { b.onclick = function () { root === el('sisi') ? KP.tutupSisi() : KP.tutupModal(); }; });
+    root.querySelectorAll('[data-aksi]').forEach(function (b) { b.onclick = function () { KP.aksi(b.dataset.aksi, b.dataset.arg); }; });
+  }
 
-  KP.modalStasiun = function (kode, titik) {
-    var s = KP.idx.stasiun[kode]; if (!s) return;
+  /* ---------- Model isi per jenis objek ---------- */
+  function isiStasiun(kode) {
+    var s = KP.idx.stasiun[kode]; if (!s) return null;
     var kej = KP.op.kejStasiun[kode] || [];
     var km = s.km.length ? s.km.map(function (k) { return '<span class="km">' + KP.km(k[1]) + '</span>'; }).join(' / ') : '–';
     var jalur = s.emp ? s.emp.jalur.filter(function (j) { return j[1]; }) : [];
     var maks = Math.max.apply(null, jalur.map(function (j) { return j[1]; }).concat([1]));
-    var tetangga = (s.petak || []).map(function (p) { return p.replace('-', '–'); });
-    var html = kepala(KP.esc(kode), '', KP.esc(s.n), KP.esc([s.w, s.upt ? 'UPT ' + s.upt + (s.resor ? ' ' + s.resor : '') : ''].filter(Boolean).join(' · '))) +
-      '<div class="isi">' + fakta([
-        ['Km letak', km],
-        ['Ketinggian', s.el !== null && s.el !== undefined ? KP.angka(s.el) + ' m dpl' : '–'],
-        ['Jalur emplasemen', s.emp ? KP.angka(s.emp.jalur.length) + ' jalur' : '–'],
-        ['Petak', tetangga.length ? KP.esc(tetangga.join(', ')) : '–']
-      ]) +
-      (jalur.length ? '<div class="blok-m"><h4>Panjang jalur<small>meter</small></h4>' + jalur.slice(0, 10).map(function (j) {
-        return '<div class="batang"><span class="km">' + KP.esc(j[0]) + '</span><span class="bar"><i style="width:' + Math.round(j[1] / maks * 100) + '%"></i></span><em>' + KP.angka(j[1]) + ' m</em></div>';
-      }).join('') + (jalur.length > 10 ? '<p class="sub">dan ' + (jalur.length - 10) + ' jalur lain di skema</p>' : '') + '</div>' : '') +
-      daftarKejadian(kej) + '</div>' +
-      '<div class="aksi">' + (s.emp ? '<button class="tombol utama" data-aksi="emp" data-arg="' + KP.esc(kode) + '">Skema emplasemen</button>' : '') +
-      '<button class="tombol" data-aksi="profil-st" data-arg="' + KP.esc(kode) + '">Profil lintas</button></div>';
-    tampil(html, titik);
-    KP.sorot({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } });
-  };
-
-  KP.modalPetak = function (id, titik) {
-    var p = KP.idx.petak[id]; if (!p) return;
-    var t = KP.op.thiRuas[id], kej = KP.op.kejRuas[id] || [];
-    var sub = (p.km0 !== null ? 'Km <span class="km">' + KP.km(p.km0) + '</span> sampai <span class="km">' + KP.km(p.km1) + '</span>' : '') +
-      (p.jarak ? ' · ' + KP.angka(p.jarak, 2) + ' km' : '');
-    var thiHtml = '';
-    if (t) {
-      thiHtml = '<div class="blok-m"><h4>Kesehatan jalan rel<small>' + KP.esc(t.bulan) + '</small></h4>' +
-        '<div class="thi-utama"><b style="color:' + KP.warnaThi(t.hi) + '">' + KP.angka(t.hi, 1) + '</b><span>THI' +
-        (t.baris.length > 1 ? ' gabungan ' + t.baris.length + ' baris, tertimbang panjang' : '') +
-        (t.id !== id ? '<br>petak laporan ' + KP.esc(t.id.replace('-', '–')) : '') + '</span></div>' +
-        t.baris.map(function (b) {
-          var m = [['Drainase', b.drainase], ['Badan jalan dan lereng', b.lereng], ['Lingkungan', b.lingkungan]];
-          return '<div class="baris-thi"><div class="atas"><b>' + KP.esc(b.jalur || 'Jalur') + '</b><span>UPT ' + KP.esc(b.upt) + ' · ' + KP.angka(b.panjang) + ' m</span>' +
-            '<em style="color:' + KP.warnaThi(b.hi) + '">' + KP.angka(b.hi, 1) + '</em></div><div class="meter">' + m.map(function (x) {
-            var v = x[1], awas = v !== null && v < 50;
-            return '<div' + (awas ? ' class="awas"' : '') + '>' + x[0] + ' ' + (v === null ? '–' : KP.angka(v)) +
-              '<i><s style="width:' + (v === null ? 0 : v) + '%;background:' + KP.warnaThi(v === null ? -1 : v) + '"></s></i></div>';
-          }).join('') + '</div></div>';
-        }).join('') + '</div>';
+    var resor = KP.idx.resor && KP.idx.resor.stasiun[kode], rm = resor && KP.idx.resor.meta[resor];
+    var depo = (KP.idx.fasilitas || []).filter(function (d) { return d.kode === kode && d.jenis !== 'by'; });
+    var ringkas = fakta([
+      ['Km letak', km],
+      ['Ketinggian', s.el !== null && s.el !== undefined ? KP.angka(s.el) + ' m dpl' : '–'],
+      ['Jalur emplasemen', s.emp ? KP.angka(s.emp.jalur.length) + ' jalur' : '–'],
+      ['Resor JR', resor ? KP.esc(resor + (rm && rm.nama ? ' ' + rm.nama : '')) : (s.upt ? 'UPT ' + KP.esc(s.upt) : '–')]
+    ]);
+    var petak = (s.petak || []).map(function (p) { return '<button class="tombol" data-aksi="petak" data-arg="' + KP.esc(p) + '">' + KP.esc(p.replace('-', '–')) + '</button>'; }).join(' ');
+    var tabs = [['Ringkasan', ringkas +
+      (petak ? '<div class="blok-m"><h4>Petak bersebelahan</h4><div class="ka-chip" style="gap:6px">' + petak + '</div></div>' : '') +
+      (depo.length ? '<div class="blok-m"><h4>Depo di kompleks ini</h4>' + depo.map(function (d) {
+        return '<button class="tombol" data-aksi="depo" data-arg="' + KP.esc(d.id) + '">' + KP.esc(d.judul) + '</button>';
+      }).join(' ') + '</div>' : '')]];
+    if (s.emp) {
+      tabs.push(['Emplasemen', '<div class="emp-mini" id="empMini"><p class="sub">Memuat skema…</p></div>' +
+        (jalur.length ? '<div class="blok-m"><h4>Panjang jalur<small>meter</small></h4>' + jalur.map(function (j) {
+          return '<div class="batang"><span class="km">' + KP.esc(j[0]) + '</span><span class="bar"><i style="width:' + Math.round(j[1] / maks * 100) + '%"></i></span><em>' + KP.angka(j[1]) + ' m</em></div>';
+        }).join('') + '</div>' : ''), function () { muatEmp(s, el('empMini')); }]);
     }
+    tabs.push(['Kejadian' + (kej.length ? ' (' + kej.length + ')' : ''), daftarKejadian(kej)]);
+    return {
+      lencana: KP.esc(kode), kelas: '', judul: KP.esc(s.n), sub: KP.esc([s.w, resor ? 'Resor ' + resor : ''].filter(Boolean).join(', ')),
+      ringkas: ringkas, tabs: tabs, titik: [s.lon, s.lat],
+      aksi: [['rinci-st', 'Rincian', true, kode]].concat(s.emp ? [['emp', 'Skema emplasemen', false, kode]] : []).concat([['profil-st', 'Profil lintas', false, kode]])
+    };
+  }
+
+  function isiPetak(id) {
+    var p = KP.idx.petak[id]; if (!p) return null;
+    var t = KP.op.thiRuas[id], kej = KP.op.kejRuas[id] || [];
+    var rk = KP.peta().querySourceFeatures('petak', { filter: ['==', ['get', 'id'], id] })[0];
+    var resor = rk && rk.properties.resor, rm = resor && KP.idx.resor && KP.idx.resor.meta[resor];
+    var sub = (p.km0 !== null ? 'Km <span class="km">' + KP.km(p.km0) + '</span> sampai <span class="km">' + KP.km(p.km1) + '</span>' : '') +
+      (p.jarak ? ', ' + KP.angka(p.jarak, 2) + ' km' : '');
     var vm = (p.vmax || []).slice().sort(function (a, b) { return a[0] - b[0]; });
-    var vmHtml = vm.length ? '<div class="blok-m"><h4>Batas kecepatan</h4>' + vm.map(function (v) {
+    var ringkas = fakta([
+      ['Wilayah', KP.esc(p.wilayah || '–')],
+      ['THI terakhir', t ? '<span style="color:' + KP.warnaThi(t.hi) + '">' + KP.angka(t.hi, 1) + '</span>' : '–'],
+      ['Batas kecepatan', vm.length ? KP.angka(Math.min.apply(null, vm.map(function (v) { return v[2]; }))) + ' km/jam terendah' : '–'],
+      ['Resor JR', resor ? KP.esc(resor + (rm && rm.nama ? ' ' + rm.nama : '')) : '–']
+    ]);
+    var thiHtml = t ? '<div class="thi-utama"><b style="color:' + KP.warnaThi(t.hi) + '">' + KP.angka(t.hi, 1) + '</b><span>THI ' + KP.esc(t.bulan) +
+      (t.baris.length > 1 ? '<br>gabungan ' + t.baris.length + ' baris, tertimbang panjang' : '') +
+      (t.id !== id ? '<br>petak laporan ' + KP.esc(t.id.replace('-', '–')) : '') + '</span></div>' +
+      t.baris.map(function (b) {
+        var m = [['Drainase', b.drainase], ['Badan jalan dan lereng', b.lereng], ['Lingkungan', b.lingkungan]];
+        return '<div class="baris-thi"><div class="atas"><b>' + KP.esc(b.jalur || 'Jalur') + '</b><span>UPT ' + KP.esc(b.upt) + ', ' + KP.angka(b.panjang) + ' m</span>' +
+          '<em style="color:' + KP.warnaThi(b.hi) + '">' + KP.angka(b.hi, 1) + '</em></div><div class="meter">' + m.map(function (x) {
+          var v = x[1], awas = v !== null && v < 50;
+          return '<div' + (awas ? ' class="awas"' : '') + '>' + x[0] + ' ' + (v === null ? '–' : KP.angka(v)) +
+            '<i><s style="width:' + (v === null ? 0 : v) + '%;background:' + KP.warnaThi(v === null ? -1 : v) + '"></s></i></div>';
+        }).join('') + '</div></div>';
+      }).join('') : '<p class="sub">THI petak ini tidak tercatat.</p>';
+    var vmHtml = vm.length ? vm.map(function (v) {
       return '<div class="vmax-baris"><span class="tanda-v">' + KP.angka(v[2]) + '</span><span class="km">' + KP.km(v[0]) + ' – ' + KP.km(v[1]) + '</span><b>' + KP.angka(v[2]) + ' km/jam</b></div>';
-    }).join('') + '</div>' : '';
-    var html = kepala(KP.esc(p.a + '–' + p.b), 'petak', KP.esc(nama(p.a) + ' – ' + nama(p.b)), sub) +
-      '<div class="isi">' + fakta([
-        ['Wilayah', KP.esc(p.wilayah || '–')],
-        ['Lereng penentu terbesar', p.lereng !== null ? KP.angka(p.lereng) + ' ‰' : '–']
-      ]) + thiHtml + vmHtml + daftarKejadian(kej) + '</div>' +
-      '<div class="aksi"><button class="tombol utama" data-aksi="profil-petak" data-arg="' + KP.esc(id) + '">Profil lintas</button>' +
-      '<button class="tombol" data-aksi="st" data-arg="' + KP.esc(p.a) + '">' + KP.esc(nama(p.a)) + '</button>' +
-      '<button class="tombol" data-aksi="st" data-arg="' + KP.esc(p.b) + '">' + KP.esc(nama(p.b)) + '</button></div>';
-    tampil(html, titik);
-    var f = KP.peta().querySourceFeatures('petak', { filter: ['==', ['get', 'id'], id] });
-    KP.sorot(f.length ? { type: 'Feature', properties: {}, geometry: f[0].geometry } : null);
-  };
+    }).join('') : '<p class="sub">Tidak ada batas kecepatan khusus di petak ini.</p>';
+    var jpl = (KP.idx.jpl || []).map(function (j, i) { return [j, i]; }).filter(function (x) { return x[0].ruas === id; });
+    var tabs = [['Ringkasan', ringkas], ['THI', thiHtml], ['Kecepatan', vmHtml], ['Kejadian' + (kej.length ? ' (' + kej.length + ')' : ''), daftarKejadian(kej)]];
+    if (jpl.length) tabs.push(['JPL (' + jpl.length + ')', '<ul class="daftar">' + jpl.sort(function (a, b) { return a[0].km - b[0].km; }).map(function (x) {
+      return '<li><i style="background:#F2C230"></i><div><button class="tombol" data-aksi="jpl" data-arg="' + x[1] + '">JPL ' + KP.esc(x[0].no || '–') + '</button> Km <span class="km">' + KP.km(x[0].km) + '</span><br><span>' + KP.esc([x[0].jalan, x[0].kab].filter(Boolean).join(', ')) + '</span></div></li>';
+    }).join('') + '</ul>']);
+    return {
+      lencana: KP.esc(p.a + '–' + p.b), kelas: 'petak', judul: KP.esc(nama(p.a) + ' – ' + nama(p.b)), sub: sub, ringkas: ringkas, tabs: tabs,
+      geom: rk ? rk.geometry : null,
+      aksi: [['rinci-petak', 'Rincian', true, id], ['profil-petak', 'Profil lintas', false, id]]
+    };
+  }
 
-  KP.modalKejadian = function (i, titik) {
-    var e = KP.op.kejadian[i]; if (!e) return;
+  function isiKejadian(i) {
+    var e = KP.op.kejadian[i]; if (!e) return null;
     var k = KP.KELAS[e.kelas];
-    var lokasi = e.cara === 'km' ? 'Km <span class="km">' + KP.km(e.km) + '</span>' + (e.petak ? ' · ' + KP.esc(e.petak.replace('-', '–')) : '')
-      : e.cara === 'petak' ? 'Petak ' + KP.esc(e.petak.replace('-', '–')) : 'Stasiun ' + KP.esc(nama(e.stasiun));
-    var html = kepala('<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="' + k[0] + '"/></svg>', 'kej',
-      KP.esc(e.judul || e.sub), KP.tgl(e.tgl) + ' · <span class="chip">' + k[1] + '</span>') +
-      '<div class="isi">' + fakta([
-        ['Andil kelambatan', KP.angka(e.menit) + ' menit'],
-        ['Lokasi', lokasi],
-        e.ka ? ['Nomor KA', KP.esc(e.ka)] : null,
-        e.kmTeks ? ['Km dalam laporan', KP.esc(e.kmTeks)] : null
-      ]) + (e.sub ? '<div class="blok-m"><h4>Subgangguan</h4><p class="sub" style="margin:0">' + KP.esc(e.sub) + '</p></div>' : '') +
-      (e.ket ? '<div class="blok-m"><h4>Uraian</h4><p class="sub" style="margin:0">' + KP.esc(e.ket) + '</p></div>' : '') + '</div>' +
-      (e.ruas ? '<div class="aksi"><button class="tombol utama" data-aksi="petak" data-arg="' + KP.esc(e.ruas) + '">Lihat petak</button>' +
-        '<button class="tombol" data-aksi="profil-petak" data-arg="' + KP.esc(e.ruas) + '">Profil lintas</button></div>' : '');
-    tampil(html, titik);
-    KP.sorot({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [e.lon, e.lat] } });
+    var lokasi = e.cara === 'km' ? 'Km <span class="km">' + KP.km(e.km) + '</span>' + (e.petak ? ', ' + KP.esc(e.petak.replace('-', '–')) : '')
+      : e.cara === 'petak' ? 'Tengah petak ' + KP.esc(e.petak.replace('-', '–')) : 'Stasiun ' + KP.esc(nama(e.stasiun));
+    var ringkas = fakta([
+      ['Andil kelambatan', KP.angka(e.menit) + ' menit'],
+      ['Letak di peta', lokasi],
+      e.ka ? ['Nomor KA', KP.esc(e.ka)] : null,
+      e.kmTeks ? ['Km dalam laporan', KP.esc(e.kmTeks)] : null
+    ]);
+    var uraian = (e.sub ? '<div class="blok-m"><h4>Subgangguan</h4><p class="sub" style="margin:0">' + KP.esc(e.sub) + '</p></div>' : '') +
+      (e.ket ? '<div class="blok-m"><h4>Uraian</h4><p class="sub" style="margin:0">' + KP.esc(e.ket) + '</p></div>' : '');
+    return {
+      lencana: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="' + k[0] + '"/></svg>', kelas: 'kej',
+      judul: KP.esc(e.judul || e.sub), sub: KP.tgl(e.tgl) + ' <span class="chip">' + k[1] + '</span>', ringkas: ringkas,
+      tabs: [['Ringkasan', ringkas + uraian]], titik: [e.lon, e.lat],
+      aksi: [['rinci-kej', 'Rincian', true, String(i)]].concat(e.ruas ? [['petak', 'Lihat petak', false, e.ruas]] : [])
+    };
+  }
+
+  function isiDepo(id) {
+    var d = (KP.idx.fasilitas || []).filter(function (x) { return x.id === id; })[0]; if (!d) return null;
+    var letak = d.lokasi === 'osm' ? 'Bangunan depo di OpenStreetMap' + (d.osmNama && d.osmNama !== d.judul ? ' (' + KP.esc(d.osmNama) + ')' : '')
+      : d.lokasi === 'kurasi' ? KP.esc(d.catatanLokasi || 'Letak hasil kurasi') : 'Kompleks Stasiun ' + KP.esc(d.stasiunNama || d.kode) + (d.catatanLokasi ? '. ' + KP.esc(d.catatanLokasi) : '');
+    var pasang = d.jenis === 'by' ? [['Letak', 'OpenStreetMap']] : [
+      ['Kode depo', KP.esc(d.kode)],
+      d.jenis === 'lok' ? ['Lokomotif siap guna', d.siapGuna !== null && d.siapGuna !== undefined ? KP.angka(d.siapGuna) + ' unit' : '–'] : ['Jenis', KP.esc(d.keterangan || 'Depo kereta')],
+      d.jenis === 'lok' ? ['Siap operasi / perbaikan', (d.siap === null || d.siap === undefined ? '–' : KP.angka(d.siap)) + ' / ' + (d.perbaikan === null || d.perbaikan === undefined ? '–' : KP.angka(d.perbaikan))] : null,
+      d.jenis === 'lok' ? ['Jarak tempuh rata-rata', d.kmHari ? KP.angka(d.kmHari) + ' km per hari' : '–'] : null,
+      d.jenis === 'lok' ? ['Jam efektif / operasi', (d.jamEfektif || '–') + ' / ' + (d.jamOperasi || '–') + ' jam'] : null
+    ];
+    var ringkas = fakta(pasang) + '<div class="blok-m"><h4>Letak di peta</h4><p class="sub" style="margin:0">' + letak + '</p></div>';
+    var ka = String(d.daftarKa || '').split(/[,\s]+/).filter(Boolean);
+    var tabs = [['Ringkasan', ringkas + (d.sumber ? '<p class="sub">Sumber: ' + KP.esc(d.sumber) + (d.sumberLokasi ? '; letak: ' + KP.esc(d.sumberLokasi) : '') + '</p>' : '')]];
+    if (ka.length) tabs.push(['KA dilayani (' + ka.length + ')', '<div class="ka-chip">' + ka.map(function (k) { return '<span>' + KP.esc(k) + '</span>'; }).join('') + '</div>' +
+      '<p class="sub">' + (d.jenis === 'lok' ? 'Dinasan lokomotif' : 'Rangkaian berinduk di depo ini') + ' menurut Buku Dukungan Sarana GAPEKA 2025.</p>']);
+    return {
+      lencana: d.jenis === 'by' ? 'BY' : KP.esc(d.kode), kelas: 'depo', judul: KP.esc(d.judul),
+      sub: d.jenis === 'by' ? 'Balai Yasa' : d.jenis === 'lok' ? 'Depo lokomotif' : 'Depo kereta', ringkas: fakta(pasang.slice(0, 4)), tabs: tabs, titik: [d.lon, d.lat],
+      aksi: [['rinci-depo', 'Rincian', true, id]].concat(d.kode && KP.idx.stasiun[d.kode] ? [['st', 'Stasiun ' + KP.esc(nama(d.kode)), false, d.kode]] : [])
+    };
+  }
+
+  function isiJpl(i) {
+    var j = (KP.idx.jpl || [])[i]; if (!j) return null;
+    var ringkas = fakta([
+      ['Km', '<span class="km">' + KP.km(j.km) + '</span>'],
+      ['Petak', KP.esc(j.ruas ? j.ruas.replace('-', '–') : j.petakTeks)],
+      ['Status jalan', KP.esc(KP.kapital(j.jalan) || '–')],
+      ['Kabupaten/kota', KP.esc(KP.kapital(j.kab) || '–')]
+    ]);
+    return {
+      lencana: 'JPL', kelas: 'jpl', judul: 'JPL ' + KP.esc(j.no || '–'), sub: KP.esc([KP.kapital(j.prov), KP.kapital(j.wilayah)].filter(Boolean).join(', ')), ringkas: ringkas,
+      tabs: [['Ringkasan', ringkas + '<p class="sub">Tertulis di daftar JPL: petak ' + KP.esc(KP.kapital(j.petakTeks)) + ', km ' + KP.esc(j.kmTeks) + '.' +
+        (j.cara === 'dekat' ? ' Satu ujung petak laporan tidak ada di GAPEKA 2026; letak diambil dari km pada lintas stasiun ujung yang dikenal.' : '') + '</p>']],
+      titik: [j.lon, j.lat], aksi: j.ruas ? [['petak', 'Lihat petak', true, j.ruas]] : []
+    };
+  }
+
+  var PEMBUAT = { st: isiStasiun, petak: isiPetak, kej: isiKejadian, depo: isiDepo, jpl: isiJpl };
+
+  /* ---------- Kartu ringkas berpanah ---------- */
+  function sorotDari(m) {
+    if (m.geom) KP.sorot({ type: 'Feature', properties: {}, geometry: m.geom });
+    else if (m.titik) KP.sorot({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: m.titik } });
+  }
+  KP.kartu = function (jenis, id, lngLat) {
+    var m = PEMBUAT[jenis](id); if (!m) return;
+    sorotDari(m);
+    if (sempit() || !lngLat) { KP.bukaSisi(jenis, id); return; }
+    KP.tutupModal(true);
+    var html = '<div class="kartu" role="dialog" aria-labelledby="kartuJudul">' + kepala(m.lencana, m.kelas, m.judul, m.sub, 'kartuJudul') +
+      '<div class="isi">' + m.ringkas + '</div>' + aksiHtml(m.aksi.filter(function (a) { return a[0] !== 'emp'; })) + '</div>';
+    pop = new maplibregl.Popup({ className: 'kartu-pop', closeButton: false, closeOnClick: false, maxWidth: 'none', offset: 14, focusAfterOpen: false })
+      .setLngLat(lngLat).setHTML(html).addTo(KP.peta());
+    var root = pop.getElement();
+    pasangAksi(root);
+    pop.on('close', function () { pop = null; });
+  };
+  KP.tutupModal = function (diam) {
+    if (pop) { var p = pop; pop = null; p.remove(); }
+    if (!diam && !sisi.jenis) KP.sorot(null);
   };
 
+  /* ---------- Lembar samping bertab ---------- */
+  function gantiTab(i) {
+    var jalan = function () { sisi.tab = i; gambarSisi(); };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(jalan); else jalan();
+  }
+  function gambarSisi() {
+    var m = PEMBUAT[sisi.jenis](sisi.id), w = el('sisi'); if (!m) return;
+    var t = Math.min(sisi.tab, m.tabs.length - 1);
+    w.innerHTML = kepala(m.lencana, m.kelas, m.judul, m.sub, 'sisiJudul') +
+      (m.tabs.length > 1 ? '<div class="tab" role="tablist">' + m.tabs.map(function (x, i) {
+        return '<button role="tab" id="tab' + i + '" aria-selected="' + (i === t) + '" aria-controls="tabIsi" tabindex="' + (i === t ? 0 : -1) + '" data-tab="' + i + '">' + x[0] + '</button>';
+      }).join('') + '</div>' : '') +
+      '<div class="tab-isi" id="tabIsi" role="tabpanel" aria-labelledby="tab' + t + '">' + m.tabs[t][1] + '</div>' +
+      aksiHtml(m.aksi.filter(function (a) { return a[0].indexOf('rinci') !== 0; }));
+    pasangAksi(w);
+    w.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.onclick = function () { gantiTab(+b.dataset.tab); };
+      b.onkeydown = function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var n = (t + (e.key === 'ArrowRight' ? 1 : -1) + m.tabs.length) % m.tabs.length; gantiTab(n);
+        setTimeout(function () { var x = el('tab' + n); if (x) x.focus(); }, 0);
+      };
+    });
+    if (m.tabs[t][2]) m.tabs[t][2]();
+    if (!w.querySelector('.aksi .tombol')) { var a = w.querySelector('.aksi'); if (a) a.remove(); }
+  }
+  KP.bukaSisi = function (jenis, id, tab) {
+    var m = PEMBUAT[jenis](id); if (!m) return;
+    KP.tutupModal(true);
+    var sama = sisi.jenis === jenis && sisi.id === id;
+    sisi = { jenis: jenis, id: id, tab: tab !== undefined ? tab : sama ? sisi.tab : 0 };
+    sorotDari(m);
+    el('sisi').hidden = false; document.body.classList.add('sisi-buka');
+    gambarSisi();
+    var tt = el('sisi').querySelector('.tutup'); if (tt) tt.focus({ preventScroll: true });
+  };
+  KP.tutupSisi = function () {
+    el('sisi').hidden = true; document.body.classList.remove('sisi-buka'); sisi = { jenis: null, id: null, tab: 0 }; KP.sorot(null);
+  };
+
+  /* Kompatibel dengan pemanggil lama. */
+  KP.modalStasiun = function (k, ll) { KP.kartu('st', k, ll); };
+  KP.modalPetak = function (k, ll) { KP.kartu('petak', k, ll); };
+  KP.modalKejadian = function (k, ll) { KP.kartu('kej', k, ll); };
+
+  /* ---------- Skema emplasemen ---------- */
+  function amanSvg(svg) { return svg && !/<script|on\w+=|javascript:|<foreignObject/i.test(svg); }
+  function muatEmp(s, wadah) {
+    if (!wadah) return;
+    KP.api('apiEmplasemen', s.emp.id).then(function (r) {
+      var svg = String(r.svg || '');
+      wadah.innerHTML = amanSvg(svg) ? svg : '<p class="sub">Skema emplasemen stasiun ini belum ada di berkas skema.</p>';
+    }).catch(function (e) { wadah.innerHTML = '<p class="sub">Skema emplasemen tidak dapat dimuat: ' + KP.esc(e.message) + '</p>'; });
+  }
   KP.lembarEmp = function (kode) {
     var s = KP.idx.stasiun[kode]; if (!s || !s.emp) return;
     el('lembarKode').textContent = kode;
     el('lembarJudul').textContent = 'Skema emplasemen ' + s.n;
     el('lembarIsi').innerHTML = '<p class="sub">Memuat skema…</p>';
-    el('lembar').classList.add('buka');
-    el('tutupLembar').focus();
-    KP.api('apiEmplasemen', s.emp.id).then(function (r) {
-      var svg = String(r.svg || '');
-      // SVG berasal dari berkas sendiri; tetap disaring: hanya elemen gambar dasar tanpa skrip/atribut on*.
-      if (!svg || /<script|on\w+=|javascript:/i.test(svg)) { el('lembarIsi').innerHTML = '<p class="sub">Skema emplasemen tidak tersedia.</p>'; return; }
-      el('lembarIsi').innerHTML = svg;
-    }).catch(function () { el('lembarIsi').innerHTML = '<p class="sub">Skema emplasemen tidak dapat dimuat.</p>'; });
+    el('lembar').showModal();
+    muatEmp(s, el('lembarIsi'));
   };
-  el('tutupLembar').onclick = function () { el('lembar').classList.remove('buka'); };
-  el('lembar').addEventListener('click', function (e) { if (e.target.id === 'lembar') el('lembar').classList.remove('buka'); });
+  el('tutupLembar').onclick = function () { el('lembar').close(); };
+  el('lembar').addEventListener('click', function (e) { if (e.target === el('lembar')) el('lembar').close(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (el('lembar').classList.contains('buka')) el('lembar').classList.remove('buka'); else KP.tutupModal();
+    if (e.key !== 'Escape' || el('lembar').open) return;
+    if (pop) KP.tutupModal(); else if (!el('sisi').hidden) KP.tutupSisi(); else if (KP.tutupLaci) KP.tutupLaci();
   });
 })(window.KP);
 </script>

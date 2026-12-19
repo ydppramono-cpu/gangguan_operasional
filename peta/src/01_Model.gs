@@ -330,6 +330,170 @@ var Model = (function () {
     return { daftar: out, stat: stat };
   }
 
+
+  /* ---------- Data referensi (KAI_Referensi_Turunan) ---------- */
+
+  function normNama(s) { return teks(s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+  /** Indeks nama → kode dari stasiun GAPEKA dan master stasiun (seed). */
+  function indeksNama(prs, geo) {
+    var ix = {};
+    function add(n, k) { var x = normNama(n); if (!x) return; (ix[x] = ix[x] || []); if (ix[x].indexOf(k) < 0) ix[x].push(k); }
+    Object.keys(prs.stasiun).forEach(function (k) { add(prs.stasiun[k].n, k); });
+    Object.keys(geo.stasiun).forEach(function (k) { add(geo.stasiun[k][3], k); });
+    return ix;
+  }
+  function kodeDari(part, prs, geo, ix) {
+    var t = teks(part).toUpperCase().replace(/\s+/g, ' ');
+    if (prs.stasiun[t] || geo.stasiun[t]) return t;
+    var c = ix[normNama(t)] || [];
+    return c.length === 1 ? c[0] : null;
+  }
+
+  /**
+   * JPL (perlintasan sebidang). Ditempatkan hanya bila km tertulis jatuh pada petak yang benar:
+   * (1) petak laporan A-B dikenal → km harus di rentang petak ±0,5 km;
+   * (2) hanya satu ujung dikenal sebagai stasiun GAPEKA → km harus jatuh di petak GAPEKA yang berujung di stasiun itu
+   *     (≤ 8 km dari km stasiun tersebut).
+   * Selain itu tidak digambar (dihitung di stat), agar tidak menyesatkan.
+   */
+  function jpl(rows, prs, geo) {
+    var ix = indeksNama(prs, geo), out = [], stat = { petak: 0, dekat: 0, kmTidakTerbaca: 0, petakTidakDikenal: 0, kmDiLuar: 0 };
+    baris(rows).forEach(function (r) {
+      var pt = teks(r.petak), km = parseKm(r.km), ujung = pt.split('-');
+      var base = { no: teks(r.no_jpl), petakTeks: pt, kmTeks: teks(r.km), prov: teks(r.provinsi), kab: teks(r.kabupaten_kota),
+        jalan: teks(r.status_jalan), wilayah: teks(r.wilayah) };
+      if (km === null) { stat.kmTidakTerbaca++; return; }
+      if (ujung.length !== 2) { stat.petakTidakDikenal++; return; }
+      var a = kodeDari(ujung[0], prs, geo, ix), b = kodeDari(ujung[1], prs, geo, ix), pos = null, cara = '';
+      var ruas = a && b ? rentangPetak(prs, a, b) : [];
+      if (ruas.length) {
+        var lo = Math.min(ruas[0].km0, ruas[ruas.length - 1].km1), hi = Math.max(ruas[0].km0, ruas[ruas.length - 1].km1);
+        if (km >= lo - 0.5 && km <= hi + 0.5) {
+          pos = posisiKm(prs, ruas[0].blok, Math.max(lo, Math.min(hi, km)), ruas[0].rantai); cara = 'petak';
+        } else { stat.kmDiLuar++; return; }
+      } else {
+        var kenal = [a, b].filter(function (k) { return k && prs.stasiun[k] && prs.stasiun[k].km.length; });
+        kenal.some(function (k) {
+          return prs.stasiun[k].km.some(function (bk) {
+            var blk = prs.blok[bk[0]]; if (!blk || Math.abs(km - bk[1]) > 8) return false;
+            return blk.rantai.some(function (rt, ri) {
+              if (!rt.some(function (x) { return x.a === k || x.b === k; })) return false;
+              // Hanya bila km jatuh di petak yang berujung di stasiun yang dikenal itu (stasiun lain di laporan
+              // biasanya halte/nama lama di dalam petak tersebut); selain itu tidak digambar.
+              var p = posisiKm(prs, bk[0], km, ri);
+              if (p && String(p[2]).split('-').indexOf(k) >= 0) { pos = p; cara = 'dekat'; return true; }
+              return false;
+            });
+          });
+        });
+        if (!pos) { stat.petakTidakDikenal++; return; }
+      }
+      if (!pos) { stat.kmDiLuar++; return; }
+      stat[cara]++;
+      base.km = km; base.lon = pos[0]; base.lat = pos[1]; base.ruas = pos[2]; base.cara = cara;
+      out.push(base);
+    });
+    return { daftar: out, stat: stat };
+  }
+
+  /**
+   * Resor JR per petak: tab resor_petak (kedua arah A-B / B-A) lebih dulu; bila tidak ada, dari resor_stasiun
+   * (kedua ujung sama, atau hanya satu ujung tercatat). Ujung beda resor = batas antar-resor (tidak diwarnai satu resor).
+   */
+  function resor(meta, rStasiun, rPetak, prs) {
+    var m = {}, perSt = {}, perPt = {}, perPetak = {}, stat = { tabPetak: 0, stasiun: 0, batas: 0, tanpa: 0 };
+    baris(meta).forEach(function (r) {
+      var k = teks(r.kode_resor); if (!k) return;
+      m[k] = { kode: k, nama: teks(r.nama), wilayah: teks(r.wilayah), kmAwal: num(r.km_awal), kmAkhir: num(r.km_akhir), cakupan: teks(r.cakupan) };
+    });
+    baris(rStasiun).forEach(function (r) { var s = teks(r.kode_stasiun), k = teks(r.kode_resor); if (s && k) perSt[s] = k; });
+    baris(rPetak).forEach(function (r) { var p = teks(r.petak), k = teks(r.kode_resor); if (p && k) perPt[p] = k; });
+    prs.petak.forEach(function (p) {
+      var t = perPt[p.a + '-' + p.b] || perPt[p.b + '-' + p.a];
+      if (t) { perPetak[p.id] = t; stat.tabPetak++; return; }
+      var ra = perSt[p.a], rb = perSt[p.b];
+      if (ra && (ra === rb || !rb)) { perPetak[p.id] = ra; stat.stasiun++; }
+      else if (rb && !ra) { perPetak[p.id] = rb; stat.stasiun++; }
+      else if (ra && rb) { perPetak[p.id] = ra + '|' + rb; stat.batas++; }
+      else stat.tanpa++;
+    });
+    return { meta: m, stasiun: perSt, petak: perPetak, stat: stat };
+  }
+
+  var JENIS_DEPO = { ka: 'Depo kereta', lok: 'Depo lokomotif', by: 'Balai Yasa' };
+  function cocokOsm(osm, lon, lat, jenis, radiusKm) {
+    var best = null;
+    (osm || []).forEach(function (f) {
+      var n = teks(f.nama).toLowerCase();
+      // Depo kereta ≠ depo gerbong; depo lokomotif hanya bila namanya menyebut lokomotif.
+      if (jenis === 'lok' ? !/lokomotif/.test(n) : !/kereta|rangkaian/.test(n)) return;
+      if (!/depo|dipo/.test(n)) return;
+      var d = jarakM([lon, lat], [f.lon, f.lat]) / 1000;
+      if (d <= radiusKm && (!best || d < best.d)) best = { f: f, d: d };
+    });
+    return best;
+  }
+
+  /**
+   * Depo (dari Buku Dukungan Sarana) dan Balai Yasa (dari OSM).
+   * Letak depo: bangunan depo OSM terdekat (≤ 3 km dari stasiun induk, jenis cocok) bila ada; selain itu kompleks stasiun induk.
+   */
+  function fasilitas(depoKa, depoLok, osm, prs, geo, kurasi) {
+    var kur = {}; (kurasi || []).forEach(function (k) { kur[k.jenis + '|' + k.kode] = k; });
+    var per = {}, out = [];
+    function titik(kode) {
+      var s = prs.stasiun[kode], g = geo.stasiun[kode];
+      if (s && s.lat !== null) return [s.lon, s.lat, s.n];
+      if (g) return [g[1], g[0], g[3]];
+      return null;
+    }
+    baris(depoKa).forEach(function (r) {
+      var k = teks(r.kode); if (!k) return;
+      per['ka|' + k] = { jenis: 'ka', kode: k, nama: teks(r.depo), keterangan: teks(r.jenis), daftarKa: teks(r.daftar_ka), sumber: teks(r.kol_5) };
+    });
+    baris(depoLok).forEach(function (r) {
+      var k = teks(r.depo); if (!k) return;
+      per['lok|' + k] = { jenis: 'lok', kode: k, nama: '', buku: teks(r.book), siap: num(r.siap_operasi), perbaikan: num(r.perbaikan),
+        siapGuna: num(r.siap_guna), kmHari: num(r.km_per_hari), jamEfektif: num(r.jam_efektif), jamOperasi: num(r.jam_operasi), daftarKa: teks(r.daftar_ka),
+        sumber: 'Buku Dukungan Sarana GAPEKA 2025' };
+    });
+    var stat = { osm: 0, stasiun: 0, tanpaLokasi: 0, balaiYasa: 0 };
+    Object.keys(per).forEach(function (id) {
+      var d = per[id], k = kur[id], t = titik(k && k.stasiun ? k.stasiun : d.kode);
+      if (!t) { stat.tanpaLokasi++; return; }
+      if (k) { d.catatanLokasi = k.catatan; d.sumberLokasi = k.sumber; }
+      d.stasiunNama = t[2];
+      if (!d.nama || /^[A-Za-z]{2,4}$/.test(d.nama)) d.nama = t[2];
+      var c = k && k.lat !== undefined ? { f: { lon: k.lon, lat: k.lat, nama: k.nama || '', id: '' }, d: 0, kurasi: true }
+        : cocokOsm(osm, t[0], t[1], d.jenis, 3);
+      if (c && c.kurasi) { d.lon = c.f.lon; d.lat = c.f.lat; d.lokasi = 'kurasi'; stat.kurasi = (stat.kurasi || 0) + 1; }
+      else if (c) { d.lon = c.f.lon; d.lat = c.f.lat; d.lokasi = 'osm'; d.osmNama = c.f.nama; d.osmId = c.f.id; d.jarakKm = Math.round(c.d * 10) / 10; stat.osm++; }
+      else { d.lon = t[0]; d.lat = t[1]; d.lokasi = 'stasiun'; stat.stasiun++; }
+      d.id = id; d.judul = JENIS_DEPO[d.jenis] + ' ' + (d.jenis === 'ka' ? d.nama : t[2]);
+      out.push(d);
+    });
+    (osm || []).forEach(function (f) {
+      if (!/balai\s*yasa/i.test(f.nama)) return;
+      stat.balaiYasa++;
+      out.push({ id: 'by|' + f.id, jenis: 'by', judul: f.nama, nama: f.nama, lon: f.lon, lat: f.lat, lokasi: 'osm', osmId: f.id, osmNama: f.nama });
+    });
+    return { daftar: out, stat: stat };
+  }
+
+  /** Pemeriksaan silang referensi (untuk log editor, tidak tampil di peta). */
+  function auditReferensi(koordRows, prs, geo) {
+    var beda = [];
+    baris(koordRows).forEach(function (r) {
+      var k = teks(r.kode_stasiun), g = geo.stasiun[k], lat = num(r.lat), lon = num(r.lon);
+      if (!g || lat === null || lon === null) return;
+      var d = jarakM([lon, lat], [g[1], g[0]]) / 1000;
+      if (d > 1) beda.push({ kode: k, selisihKm: Math.round(d * 10) / 10, sumberLembar: teks(r.sumber_koordinat) });
+    });
+    beda.sort(function (a, b) { return b.selisihKm - a.selisihKm; });
+    return { koordinatBeda: beda };
+  }
+
   /** Paket untuk klien: GeoJSON ringkas + indeks stasiun/petak. */
   function paket(prs, geo, op) {
     var fJalur = geo.jalur.map(function (j, i) {
@@ -339,8 +503,9 @@ var Model = (function () {
     var thi = {}; (op && op.thi || []).forEach(function (t) { t.ruas.forEach(function (id) { thi[id] = t; }); });
     var fPetak = prs.petak.filter(function (p) { return p.g; }).map(function (p, i) {
       var t = thi[p.id];
+      var rs = op && op.resor ? (op.resor.petak[p.id] || '') : '';
       return { type: 'Feature', id: i, properties: { id: p.id, a: p.a, b: p.b, blok: p.blok, km0: p.km0, km1: p.km1,
-        jarak: p.jarak, lurus: p.lurus ? 1 : 0, thi: t ? t.hi : -1, vmin: p.vmax.length ? Math.min.apply(null, p.vmax.map(function (v) { return v[2]; })) : 0 },
+        jarak: p.jarak, lurus: p.lurus ? 1 : 0, thi: t ? t.hi : -1, resor: rs.split('|')[0], resorWarna: warnaResor(rs.split('|')[0]), vmin: p.vmax.length ? Math.min.apply(null, p.vmax.map(function (v) { return v[2]; })) : 0 },
         geometry: { type: 'LineString', coordinates: p.g.map(function (c) { return [r5(c[0]), r5(c[1])]; }) } };
     });
     var fVmax = [];
@@ -361,6 +526,12 @@ var Model = (function () {
     var fKej = (op && op.kejadian ? op.kejadian.daftar : []).map(function (e, i) {
       return { type: 'Feature', id: i, properties: { i: i, kelas: e.kelas, menit: e.menit, tgl: e.tgl, cara: e.cara },
         geometry: { type: 'Point', coordinates: [r5(e.lon), r5(e.lat)] } };
+    });
+    var fFas = (op && op.fasilitas ? op.fasilitas.daftar : []).map(function (d) {
+      return { type: 'Feature', properties: { id: d.id, jenis: d.jenis, lokasi: d.lokasi }, geometry: { type: 'Point', coordinates: [r5(d.lon), r5(d.lat)] } };
+    });
+    var fJpl = (op && op.jpl ? op.jpl.daftar : []).map(function (d, i) {
+      return { type: 'Feature', properties: { i: i, jalan: d.jalan }, geometry: { type: 'Point', coordinates: [r5(d.lon), r5(d.lat)] } };
     });
     var fWil = geo.wilayah.map(function (w, i) {
       return { type: 'Feature', id: i, properties: { nama: w[0] },
@@ -383,17 +554,28 @@ var Model = (function () {
         titik: b.titik.filter(function (t) { return t.kode; }).map(function (t) { return [t.kode, t.km]; }) };
     });
     return {
-      geo: { jalur: fc(fJalur), petak: fc(fPetak), vmax: fc(fVmax), stasiun: fc(fSt), kejadian: fc(fKej), wilayah: fc(fWil) },
+      geo: { jalur: fc(fJalur), petak: fc(fPetak), vmax: fc(fVmax), stasiun: fc(fSt), kejadian: fc(fKej), wilayah: fc(fWil), fasilitas: fc(fFas), jpl: fc(fJpl) },
       stasiun: stasiun, petak: petak, blok: blok,
       thi: op && op.thi ? op.thi : [], kejadian: op && op.kejadian ? op.kejadian.daftar : [],
-      stat: op && op.kejadian ? op.kejadian.stat : null, lisensi: geo.lisensi
+      stat: op && op.kejadian ? op.kejadian.stat : null, lisensi: geo.lisensi,
+      fasilitas: op && op.fasilitas ? op.fasilitas.daftar : [], jpl: op && op.jpl ? op.jpl.daftar : [],
+      resor: op && op.resor ? { meta: op.resor.meta, stasiun: op.resor.stasiun } : null,
+      statRef: { fasilitas: op && op.fasilitas ? op.fasilitas.stat : null, jpl: op && op.jpl ? op.jpl.stat : null, resor: op && op.resor ? op.resor.stat : null }
     };
+  }
+  /** Warna kategori stabil per kode resor (12 warna redup, beda terang). */
+  var PALET_RESOR = ['#4E79A7', '#F28E2B', '#59A14F', '#B07AA1', '#76B7B2', '#EDC948', '#E15759', '#9C755F', '#BAB0AC', '#86BCB6', '#D37295', '#8CD17D'];
+  function warnaResor(k) {
+    if (!k) return '#B8C0CC';
+    var h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+    return PALET_RESOR[h % PALET_RESOR.length];
   }
   function fc(f) { return { type: 'FeatureCollection', features: f }; }
   function r5(x) { return Math.round(x * 1e5) / 1e5; }
 
   return { dekode: dekode, baris: baris, num: num, parseKm: parseKm, parseTanggal: parseTanggal, prasarana: prasarana,
     posisiKm: posisiKm, rentangPetak: rentangPetak, thiPetak: thiPetak, kejadian: kejadian, paket: paket,
+    jpl: jpl, resor: resor, fasilitas: fasilitas, auditReferensi: auditReferensi, jarakM: jarakM,
     titikPada: titikPada, potongGaris: potongGaris, panjangGaris: panjangGaris };
 })();
 

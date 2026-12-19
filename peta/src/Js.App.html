@@ -17,18 +17,26 @@
 
   function klik(f, e) {
     if (!f) { KP.tutupModal(); return; }
-    var lay = f.layer.id;
-    if (lay === 'kejadian') KP.modalKejadian(f.properties.i, e.point);
-    else if (lay === 'stasiun' || lay === 'stasiun-besar') KP.modalStasiun(f.properties.k, e.point);
-    else KP.modalPetak(f.properties.id, e.point);
+    var lay = f.layer.id, ll = f.geometry.type === 'Point' ? f.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
+    if (lay === 'kejadian') KP.kartu('kej', f.properties.i, ll);
+    else if (lay === 'stasiun' || lay === 'stasiun-besar') KP.kartu('st', f.properties.k, ll);
+    else if (lay === 'depo' || lay === 'balaiyasa') KP.kartu('depo', f.properties.id, ll);
+    else if (lay === 'jpl') KP.kartu('jpl', f.properties.i, ll);
+    else KP.kartu('petak', f.properties.id, ll);
   }
 
   KP.aksi = function (jenis, arg) {
     if (jenis === 'emp') KP.lembarEmp(arg);
     else if (jenis === 'profil-st') KP.profilStasiun(arg);
     else if (jenis === 'profil-petak') KP.profilPetak(arg);
-    else if (jenis === 'st') { var s = KP.idx.stasiun[arg]; if (s && s.lat !== null) { KP.terbang([s.lon, s.lat], 13); KP.modalStasiun(arg, null); } }
+    else if (jenis === 'rinci-st') KP.bukaSisi('st', arg);
+    else if (jenis === 'rinci-petak') KP.bukaSisi('petak', arg);
+    else if (jenis === 'rinci-kej') KP.bukaSisi('kej', +arg);
+    else if (jenis === 'rinci-depo') KP.bukaSisi('depo', arg);
+    else if (jenis === 'st') { var s = KP.idx.stasiun[arg]; if (s && s.lat !== null) { KP.terbang([s.lon, s.lat], 13); KP.bukaSisi('st', arg); } }
     else if (jenis === 'petak') bukaPetak(arg);
+    else if (jenis === 'depo') { var d = KP.idx.fasilitas.filter(function (x) { return x.id === arg; })[0]; if (d) { KP.terbang([d.lon, d.lat], 14); KP.bukaSisi('depo', arg); } }
+    else if (jenis === 'jpl') { var j = KP.idx.jpl[+arg]; if (j) { if (!KP.lapisanAktif('jpl')) KP.setLapisan('jpl', true); KP.terbang([j.lon, j.lat], 15); KP.bukaSisi('jpl', +arg); } }
   };
 
   function bukaPetak(id, km) {
@@ -44,7 +52,7 @@
           { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: titik } }]); }, 50);
       }
     }
-    KP.modalPetak(id, null);
+    KP.bukaSisi('petak', id);
   }
 
   function jarak(a, b) {
@@ -84,6 +92,17 @@
       var n = s.n.toUpperCase(), skor = k === Q ? 0 : n.indexOf(Q) === 0 ? 1 : k.indexOf(Q) === 0 ? 2 : n.indexOf(Q) > 0 ? 3 : -1;
       if (skor >= 0) out.push({ jenis: 'st', id: k, skor: skor, label: s.n + ' (' + k + ')', ket: s.w });
     });
+    var mJ = Q.match(/^JPL\s*(\S+)/);
+    if (mJ) {
+      (KP.idx.jpl || []).forEach(function (j, i) {
+        if (String(j.no).toUpperCase().indexOf(mJ[1]) === 0) out.push({ jenis: 'jpl', id: i, skor: String(j.no).toUpperCase() === mJ[1] ? 0 : 1, label: 'JPL ' + j.no + ' · Km ' + KP.km(j.km), ket: j.ruas || j.petakTeks });
+      });
+      out.sort(function (a, b) { return a.skor - b.skor; });
+      return out.slice(0, 8);
+    }
+    (KP.idx.fasilitas || []).forEach(function (d) {
+      if (d.judul.toUpperCase().indexOf(Q) >= 0 && Q.length >= 3) out.push({ jenis: 'depo', id: d.id, skor: 2, label: d.judul, ket: d.jenis === 'by' ? 'Balai Yasa' : 'Depo' });
+    });
     var qp = Q.replace(/\s|–/g, '-');
     if (/^[A-Z0-9]+-[A-Z0-9]*$/.test(qp)) {
       Object.keys(KP.idx.petak).forEach(function (id) { if (id.indexOf(qp) === 0) out.push({ jenis: 'petak', id: id, skor: 1, label: 'Petak ' + id.replace('-', '–'), ket: KP.idx.petak[id].wilayah }); });
@@ -107,6 +126,8 @@
     var r = hasil[i]; if (!r) return;
     $('hasil').classList.remove('buka'); $('cari').blur();
     if (r.jenis === 'st') KP.aksi('st', r.id);
+    else if (r.jenis === 'jpl') KP.aksi('jpl', r.id);
+    else if (r.jenis === 'depo') KP.aksi('depo', r.id);
     else if (r.jenis === 'petak') bukaPetak(r.id);
     else bukaPetak(r.id, r.km);
   }
@@ -119,9 +140,59 @@
   });
   $('cari').addEventListener('blur', function () { setTimeout(function () { $('hasil').classList.remove('buka'); }, 120); });
 
-  $('bukaLapisan').onclick = function () {
-    var p = $('panel'), b = p.classList.toggle('buka'); this.setAttribute('aria-expanded', b);
+  /* Rel ikon + laci */
+  var laciAktif = null, ringkasData = null;
+  var JUDUL = { lapisan: 'Lapisan', legenda: 'Legenda', data: 'Data', info: 'Tentang peta' };
+  function isiLaci(n) {
+    var w = $('laciIsi'); w.dataset.laci = n;
+    if (n === 'lapisan') { KP.gambarPanel(); return; }
+    if (n === 'legenda') {
+      var lg = KP.legendaAktif ? KP.legendaAktif() : [];
+      w.innerHTML = lg.length ? lg.map(function (b) {
+        return '<section class="legenda-blok"><h2>' + KP.esc(b[0]) + '</h2><div class="legenda">' + b[1].map(function (x) {
+          return '<span><i style="background:' + KP.esc(x[0]) + '"></i>' + KP.esc(x[1]) + '</span>'; }).join('') + '</div>' +
+          (b[2] ? '<p>' + KP.esc(b[2]) + '</p>' : '') + '</section>';
+      }).join('') : '<p class="kosong-laci">Belum ada lapisan aktif.</p>';
+      return;
+    }
+    if (n === 'data') {
+      var r = ringkasData || {}, st = KP.op && KP.op.stat, ref = r.statRef || {};
+      var kotak = [[r.nSt, 'stasiun'], [r.nPk, 'petak GAPEKA 2026'], [r.nK, 'kejadian 12 bulan'], [r.nThi, 'petak ber-THI'],
+        [r.nDepo, 'depo'], [r.nBy, 'balai yasa'], [r.nJpl, 'JPL tergambar'], [r.nResor, 'resor JR']].filter(function (x) { return x[0]; });
+      w.innerHTML = '<div class="angka-ringkas">' + kotak.map(function (x) { return '<div><b>' + KP.angka(x[0]) + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>' +
+        '<div class="info-teks">' +
+        (r.dibangun ? '<p>Data dibangun ' + KP.esc(r.dibangun) + (r.contoh ? '. THI dan kejadian berupa data contoh.' : '.') + '</p>' : '') +
+        (st ? '<p><b>Letak kejadian di peta</b><br>' + KP.angka(st.km) + ' pada km tercatat, ' + KP.angka(st.petak) + ' di tengah petak (km kosong atau di luar rentang), ' +
+          KP.angka(st.stasiun) + ' di stasiun' + (st.tanpaLokasi ? ', ' + KP.angka(st.tanpaLokasi) + ' tanpa lokasi yang dapat dikenali (tidak digambar)' : '') + '.</p>' : '') +
+        (ref.jpl ? '<p><b>JPL</b><br>' + KP.angka(ref.jpl.petak) + ' pada rentang km petaknya, ' + KP.angka(ref.jpl.dekat) + ' dari km stasiun ujung yang dikenal. Tidak digambar: ' +
+          KP.angka(ref.jpl.kmDiLuar) + ' km di luar rentang petak, ' + KP.angka(ref.jpl.petakTidakDikenal) + ' petak tidak ada di GAPEKA 2026, ' + KP.angka(ref.jpl.kmTidakTerbaca) + ' km tidak terbaca.</p>' : '') +
+        (ref.fasilitas ? '<p><b>Depo</b><br>' + KP.angka(ref.fasilitas.osm) + ' pada bangunan depo OpenStreetMap, ' + KP.angka(ref.fasilitas.kurasi || 0) + ' hasil kurasi bersumber, ' +
+          KP.angka(ref.fasilitas.stasiun) + ' di kompleks stasiun induknya.</p>' : '') +
+        (ref.resor ? '<p><b>Resor JR per petak</b><br>' + KP.angka(ref.resor.tabPetak) + ' dari daftar petak resor, ' + KP.angka(ref.resor.stasiun) + ' dari resor stasiun ujung, ' +
+          KP.angka(ref.resor.batas) + ' petak batas antar-resor.</p>' : '') + '</div>';
+      return;
+    }
+    w.innerHTML = '<div class="info-teks"><p>Peta jaringan rel berbasis petak GAPEKA 2026 dengan kondisi jalan rel, kejadian gangguan, sarana dan perlintasan. ' +
+      'Klik objek untuk kartu ringkas, lalu <b>Rincian</b> untuk lembar lengkap bertab.</p><p><b>Sumber dan lisensi</b></p><ul>' +
+      (KP.atribusi ? KP.atribusi() : []).map(function (a) { return '<li>' + KP.esc(a) + '</li>'; }).join('') +
+      '<li>Petak, km, emplasemen: Basis Data Prasarana GAPEKA 2026</li><li>Depo: Buku Dukungan Sarana GAPEKA 2025</li><li>Resor dan JPL: KAI Referensi Turunan</li></ul>' +
+      '<p>Versi ' + KP.esc(KP.versi || '') + '</p></div>';
+  }
+  function bukaLaci(n) {
+    var tutup = laciAktif === n;
+    document.querySelectorAll('.rel-btn').forEach(function (b) { b.setAttribute('aria-expanded', !tutup && b.dataset.laci === n); });
+    if (tutup) { KP.tutupLaci(); return; }
+    var jalan = function () { laciAktif = n; $('laciJudul').textContent = JUDUL[n]; $('laci').hidden = false; document.body.classList.add('laci-buka'); isiLaci(n); };
+    if (laciAktif && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(jalan); else jalan();
+    if (window.innerWidth <= 720) KP.tutupSisi && !$('sisi').hidden && KP.tutupSisi();
+  }
+  KP.tutupLaci = function () {
+    laciAktif = null; $('laci').hidden = true; document.body.classList.remove('laci-buka');
+    document.querySelectorAll('.rel-btn').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
   };
+  KP.ubahLaci = function () { if (laciAktif && laciAktif !== 'lapisan') isiLaci(laciAktif); };
+  document.querySelectorAll('.rel-btn').forEach(function (b) { b.onclick = function () { bukaLaci(b.dataset.laci); }; });
+  $('tutupLaci').onclick = KP.tutupLaci;
   $('layarPenuh').onclick = function () {
     var d = document.documentElement;
     try { if (!document.fullscreenElement) d.requestFullscreen(); else document.exitFullscreen(); } catch (e) { KP.status('Layar penuh tidak tersedia di sini'); }
@@ -129,11 +200,14 @@
 
   Promise.all([KP.api('apiKonfig'), KP.api('apiPeta', 'jaringan'), KP.api('apiPeta', 'indeks'), KP.api('apiPeta', 'operasi')])
     .then(function (r) {
-      KP.idx = { stasiun: r[2].stasiun, petak: r[2].petak, blok: r[2].blok };
+      KP.idx = { stasiun: r[2].stasiun, petak: r[2].petak, blok: r[2].blok, fasilitas: r[2].fasilitas || [], jpl: r[2].jpl || [], resor: r[2].resor || null };
       KP.op = indeksOperasi(r[3]);
-      var nSt = r[1].geo.stasiun.features.length, nPk = r[1].geo.petak.features.length, nK = KP.op.kejadian.length;
-      $('ringkas').textContent = KP.angka(nSt) + ' stasiun · ' + KP.angka(nPk) + ' petak' + (nK ? ' · ' + KP.angka(nK) + ' kejadian 12 bulan' : '') +
-        (r[1].dibangun ? ' · data ' + r[1].dibangun : '') + (r[1].contoh ? ' · THI dan kejadian berupa data contoh' : '');
+      KP.versi = r[0].versi;
+      var g = r[1].geo, fas = KP.idx.fasilitas;
+      ringkasData = { nSt: g.stasiun.features.length, nPk: g.petak.features.length, nK: KP.op.kejadian.length, nThi: KP.op.thi.length,
+        nDepo: fas.filter(function (d) { return d.jenis !== 'by'; }).length, nBy: fas.filter(function (d) { return d.jenis === 'by'; }).length,
+        nJpl: KP.idx.jpl.length, nResor: KP.idx.resor ? Object.keys(KP.idx.resor.meta).length : 0,
+        dibangun: r[1].dibangun, contoh: r[1].contoh, statRef: r[1].statRef };
       return KP.mulaiPeta(r[0], r[1], r[3], klik);
     })
     .then(function () {
@@ -141,6 +215,6 @@
       if (h && KP.idx.stasiun[h]) KP.aksi('st', h);
       else if (h && KP.idx.petak[h]) bukaPetak(h);
     })
-    .catch(function (e) { $('ringkas').textContent = 'Data peta tidak dapat dimuat: ' + e.message; KP.status('Data peta tidak dapat dimuat', 6000); });
+    .catch(function (e) { KP.status('Data peta tidak dapat dimuat: ' + e.message, 8000); });
 })(window.KP);
 </script>

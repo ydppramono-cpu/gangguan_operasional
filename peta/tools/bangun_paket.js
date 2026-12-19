@@ -8,6 +8,8 @@
  *   thi.json      : [[judul...], [nilai...]] tab THI (bentuk getValues).
  *   gangguan.json : [[judul...], [nilai...]] tab Gangguan_Induk (bentuk getValues).
  *   emp           : peta id emplasemen → SVG (berkas emplasemen_svg.json); hanya stasiun di paket yang dibawa.
+ *   ref.json      : {tab: getValues} tab KAI_Referensi_Turunan (xlsx_ke_tab.py --referensi).
+ *   osm.json      : [{id,nama,lat,lon,rw}] titik depo/balai yasa (bentuk keluaran sinkronFasilitasOsm).
  */
 'use strict';
 const fs = require('fs');
@@ -20,18 +22,27 @@ const SRC = path.join(__dirname, '..', 'src');
 function muat() {
   const ctx = { console, module: undefined };
   vm.createContext(ctx);
-  for (const f of ['10_SeedGeometri.gs', '01_Model.gs']) vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f });
-  return { Model: vm.runInContext('Model', ctx), GEO: vm.runInContext('SEED_GEOMETRI', ctx) };
+  for (const f of ['10_SeedGeometri.gs', '11_SeedReferensi.gs', '01_Model.gs']) vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f });
+  return { Model: vm.runInContext('Model', ctx), GEO: vm.runInContext('SEED_GEOMETRI', ctx), KUR: vm.runInContext('KURASI_FASILITAS', ctx) };
 }
 
 function main() {
-  const { Model, GEO } = muat();
+  const { Model, GEO, KUR } = muat();
   const tab = JSON.parse(fs.readFileSync(arg('tab'), 'utf8'));
   const prs = Model.prasarana(tab, GEO);
   const op = {};
   if (arg('thi')) op.thi = Model.thiPetak(JSON.parse(fs.readFileSync(arg('thi'), 'utf8')), prs);
   if (arg('gangguan')) op.kejadian = Model.kejadian(JSON.parse(fs.readFileSync(arg('gangguan'), 'utf8')), prs, arg('dari', ''));
+  const osm = arg('osm') ? JSON.parse(fs.readFileSync(arg('osm'), 'utf8')) : [];
+  if (arg('ref')) {
+    const rt = JSON.parse(fs.readFileSync(arg('ref'), 'utf8'));
+    op.fasilitas = Model.fasilitas(rt.depo_ka_2025, rt.duksar_lok_depo, osm, prs, GEO, KUR);
+    op.jpl = Model.jpl(rt.jpl, prs, GEO);
+    op.resor = Model.resor(rt.resor_meta, rt.resor_stasiun, rt.resor_petak, prs);
+    op.audit = Model.auditReferensi(rt.stasiun_koordinat, prs, GEO);
+  } else op.fasilitas = Model.fasilitas([], [], osm, prs, GEO, []);
   const pk = Model.paket(prs, GEO, op);
+  pk.audit = op.audit || null;
   if (arg('emp')) {
     const svg = JSON.parse(fs.readFileSync(arg('emp'), 'utf8'));
     pk.emp = {};
@@ -48,7 +59,7 @@ function main() {
   const n = k => pk.geo[k].features.length;
   console.log('paket', arg('keluar'), Math.round(fs.statSync(arg('keluar')).size / 1024) + ' KB',
     { jalur: n('jalur'), petak: n('petak'), vmax: n('vmax'), stasiun: n('stasiun'), kejadian: n('kejadian'), wilayah: n('wilayah'),
-      thi: pk.thi.length, stat: pk.stat });
+      fasilitas: n('fasilitas'), jpl: n('jpl'), thi: pk.thi.length, stat: pk.stat, statRef: pk.statRef });
 }
 
 main();

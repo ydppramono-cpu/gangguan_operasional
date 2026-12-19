@@ -12,13 +12,14 @@ OpenRailwayMap, InaRISK BNPB, Badan Geologi, dan ESDM. Proyek ini terpisah dari 
 | `src/00_Konfig.gs` | Versi, nama Script Properties, katalog lapisan luar |
 | `src/01_Model.gs` | Fungsi murni: tab → jaringan, rantai km, posisi km, THI per petak, penempatan kejadian, paket GeoJSON |
 | `src/02_Sumber.gs` | Baca Sheets/Drive (hanya baca), cache gzip di CacheService |
-| `src/03_Api.gs` | `doGet`, `apiKonfig`, `apiPeta(bagian)`, `apiEmplasemen(id)` (masukan daftar tertutup) |
-| `src/04_Editor.gs` | Fungsi pemilik: `segarkanPeta`, `ujiLapisanLuar`, `cekPengaturan` |
+| `src/03_Api.gs` | `doGet`, `apiKonfig`, `apiPeta(bagian)`, `apiEmplasemen(id)`, `apiUbin(id, q)` proksi ubin (masukan daftar tertutup) |
+| `src/04_Editor.gs` | Fungsi pemilik: `segarkanPeta`, `sinkronFasilitasOsm`, `ujiLapisanLuar`, `cekPengaturan` |
+| `src/11_SeedReferensi.gs` | Kurasi letak depo yang tidak berada di stasiun kodenya sendiri (bersumber) |
 | `src/10_SeedGeometri.gs` | Dibangkitkan `tools/siapkan_geometri.py`: rel & petak OSM, koordinat stasiun, batas kab/kota |
 | `src/Index.html`, `Css.html`, `Js.*.html` | Tampilan: MapLibre GL 5.24.1, IBM Plex Sans/Mono, tanpa kerangka kerja |
 | `data/contoh_*.json` | Data contoh repo: prasarana blok I-3-S2 dan II-2-S1; THI dan kejadian **sintetis** |
 | `tools/` | `xlsx_ke_tab.py`, `bangun_paket.js`, `rakit.js` (lokal, pratinjau, paket tempel), `contoh_sintetis.py` |
-| `tests/` | `test_model.js` (fungsi murni), `tangkap.js` (Chromium: semua modal, profil, seluler) |
+| `tests/` | `qc.js` (QC lengkap), `test_model.js` (fungsi murni), `qc_data.js` (mutu data paket), `tangkap.js` (Chromium: laci, kartu, lembar rincian, seluler) |
 
 ## Pasang di editor Apps Script
 
@@ -33,11 +34,15 @@ OpenRailwayMap, InaRISK BNPB, Badan Geologi, dan ESDM. Proyek ini terpisah dari 
 | `EMP_SVG_ID` | id berkas `emplasemen_svg.json` di Drive | untuk skema emplasemen |
 | `THI_DB_ID` | id spreadsheet berisi tab `THI` (mis. "KAI \| THI Jalan Rel") | untuk lapisan THI |
 | `GANGGUAN_DB_ID` | id spreadsheet berisi tab `Gangguan_Induk` | untuk lapisan kejadian |
+| `REFERENSI_DB_ID` | id spreadsheet `KAI_Referensi_Turunan` (depo, JPL, resor) | untuk depo, JPL, resor |
 | `LAPISAN_LUAR_JSON` | ubahan katalog lapisan luar, mis. `[{"id":"esdm-wiup","url":"https://…/MapServer/export"}]` | tidak |
 
-   Nilai boleh id polos atau tautan lengkap.
-4. Jalankan `cekPengaturan`, lalu `segarkanPeta` (izinkan akses baca Sheets/Drive dan permintaan luar).
-5. Jalankan `ujiLapisanLuar` untuk melihat layanan luar yang menjawab dari server.
+   Nilai boleh id polos atau tautan lengkap. Bila `EMP_SVG_ID` kosong, server mencari berkas bernama
+   `emplasemen_svg.json` yang dapat dibaca akun skrip.
+4. Jalankan `cekPengaturan`, lalu `sinkronFasilitasOsm` (mengambil depo & balai yasa dari OpenStreetMap lewat Overpass,
+   disimpan di Script Properties `FASILITAS_OSM_JSON_*`, lalu membangun ulang paket). Ulangi bila OSM diperbarui.
+5. Jalankan `ujiLapisanLuar` untuk melihat layanan luar yang menjawab dari server (nama layanan InaRISK dicari otomatis
+   di folder layanan; lapisan yang menolak CORS peramban dimuat lewat proksi server `apiUbin`).
 6. Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone).
 
 Paket disimpan di cache 6 jam. Sesudah data prasarana, THI, atau kejadian diperbarui, jalankan `segarkanPeta`.
@@ -84,3 +89,25 @@ FONT_DIR=…/@fontsource node peta/tests/tangkap.js halaman.html keluar/   # den
 Rel dan petak: © kontributor OpenStreetMap, ODbL 1.0. Batas kabupaten/kota: geoBoundaries IDN ADM2 (sumber BPS, WFP,
 OCHA ROAP), CC BY 3.0 IGO. Ubin OpenRailwayMap: CC-BY-SA 2.0. Peta dasar OpenFreeMap. Lapisan luar mengikuti
 ketentuan pemiliknya (BNPB, Badan Geologi, ESDM) dan atribusinya tampil di panel.
+
+## QC setiap ada kode atau data baru
+
+```bash
+npm run peta:qc                                         # data contoh repo
+PETA_PAKET=/luar/paket.json FONT_DIR=… npm run peta:qc   # data asli
+```
+
+Langkah: ESLint → `test_model.js` → `qc_data.js` (titik di daratan Indonesia, JPL/kejadian ≤ 300 m dari garis petaknya,
+depo ≤ 3 km dari stasiun induk kecuali kurasi bersumber, THI 0–100, tanpa teks catatan verifikasi di UI) → pratinjau →
+`tangkap.js` (desktop 1440 px & seluler 400 px: galat konsol, teks meluap, kartu menutupi rel/laci, garis skema emplasemen).
+Tangkapan layar di `/tmp/peta_qc`; periksa dengan mata sebelum rilis.
+
+## Data referensi
+
+| Lapisan | Sumber | Aturan penempatan |
+|---|---|---|
+| Depo kereta & lokomotif | tab `depo_ka_2025`, `duksar_lok_depo` (Buku Dukungan Sarana GAPEKA 2025) | bangunan depo OSM sejenis (kereta ≠ gerbong; lokomotif harus disebut) ≤ 3 km dari stasiun induk; selain itu kurasi `11_SeedReferensi.gs`; selain itu kompleks stasiun induk |
+| Balai Yasa | OpenStreetMap (`sinkronFasilitasOsm`) | titik/area OSM bernama "Balai Yasa" |
+| JPL | tab `jpl` | nama stasiun petak → kode; km harus di rentang petak ±0,5 km, atau (satu ujung dikenal) di petak yang berujung di stasiun itu; selain itu tidak digambar |
+| Resor JR | tab `resor_meta`, `resor_petak` (dua arah), `resor_stasiun` | warna petak per resor; ujung beda resor = batas, tidak diwarnai satu resor |
+| Koordinat stasiun | master (`10_SeedGeometri.gs`) | tab `stasiun_koordinat` hanya dibandingkan (selisih > 1 km dicatat di `segarkanPeta`) |

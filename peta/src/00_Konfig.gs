@@ -3,7 +3,7 @@
  * ID spreadsheet/berkas TIDAK ditulis di sini: isi Script Properties (lihat peta/README.md).
  */
 var KONFIG = {
-  VERSI: '1.0.0',
+  VERSI: '1.1.0',
   NAMA: 'Peta Prasarana KAI',
   CACHE_DETIK: 6 * 3600,
   KEJADIAN_BULAN: 12,
@@ -12,8 +12,12 @@ var KONFIG = {
     EMP_SVG: 'EMP_SVG_ID',          // berkas emplasemen_svg.json di Drive
     THI: 'THI_DB_ID',               // spreadsheet berisi tab THI (opsional)
     GANGGUAN: 'GANGGUAN_DB_ID',     // spreadsheet berisi tab Gangguan_Induk (opsional)
-    LAPISAN: 'LAPISAN_LUAR_JSON'    // tambahan/ubahan katalog lapisan luar (opsional, JSON array)
+    LAPISAN: 'LAPISAN_LUAR_JSON',   // tambahan/ubahan katalog lapisan luar (opsional, JSON array)
+    REFERENSI: 'REFERENSI_DB_ID',   // spreadsheet KAI_Referensi_Turunan (depo, JPL, resor) — opsional
+    OSM: 'FASILITAS_OSM_JSON'       // diisi sinkronFasilitasOsm() (depo & balai yasa dari OpenStreetMap)
   },
+  TAB_REFERENSI: ['depo_ka_2025', 'duksar_lok_depo', 'jpl', 'resor_meta', 'resor_stasiun', 'resor_petak', 'stasiun_koordinat'],
+  OVERPASS: 'https://overpass-api.de/api/interpreter',
   TAB_PRASARANA: ['lembar_blok', 'stasiun', 'titik_km', 'petak', 'profil_segmen', 'batas_kecepatan', 'tinggi_profil',
     'catatan_titik', 'emplasemen', 'emplasemen_jalur'],
   TAB_THI: 'THI',
@@ -34,14 +38,15 @@ var KONFIG = {
       url: 'https://tiles.openrailwaymap.org/electrification/{z}/{x}/{y}.png', maks: 19,
       atribusi: 'Gaya © OpenRailwayMap (CC-BY-SA 2.0), data © kontributor OpenStreetMap' },
     { id: 'bnpb-banjir', grup: 'risiko', nama: 'Bahaya banjir (InaRISK BNPB)', jenis: 'arcgis', aktif: false, opasitas: 0.55,
-      url: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK/layer_bahaya_banjir/ImageServer/exportImage',
-      warna: '#2F7FC1', atribusi: 'InaRISK © BNPB' },
+      url: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK/INDEKS_BAHAYA_BANJIR/ImageServer/exportImage',
+      cari: { folder: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK', pola: ['^layer_bahaya_banjir$', '^layer_.*banjir(?!.*bandang)', '^INDEKS_BAHAYA_BANJIR$'] },
+      warna: '#2F7FC1', legenda: [['#2F7FC1', 'Bahaya banjir (rendah → tinggi)']], atribusi: 'InaRISK © BNPB' },
     { id: 'bnpb-longsor', grup: 'risiko', nama: 'Bahaya tanah longsor (InaRISK BNPB)', jenis: 'arcgis', aktif: false, opasitas: 0.55,
       url: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK/layer_bahaya_tanah_longsor/ImageServer/exportImage',
-      warna: '#7B4FA0', atribusi: 'InaRISK © BNPB' },
+      warna: '#7B4FA0', legenda: [['#7B4FA0', 'Bahaya tanah longsor (rendah → tinggi)']], atribusi: 'InaRISK © BNPB' },
     { id: 'pvmbg-zkgt', grup: 'risiko', nama: 'Zona kerentanan gerakan tanah (Badan Geologi)', jenis: 'arcgis', aktif: false, opasitas: 0.6,
-      url: 'https://sigi.pu.go.id/portalpupr/rest/services/Zonasi_Overlay/MapServer/export',
-      warna: '#B8B3FC', atribusi: 'Zona kerentanan gerakan tanah © PVMBG Badan Geologi, layanan SIGI PUPR' },
+      url: 'https://sigi.pu.go.id/portalpupr/rest/services/Zonasi_Overlay/MapServer/export', proksi: true,
+      warna: '#B8B3FC', legenda: [['#FCF3BB', 'Tinggi'], ['#B8B3FC', 'Menengah'], ['#B6F2FC', 'Rendah'], ['#FCC5C9', 'Berpotensi banjir bandang']], atribusi: 'Zona kerentanan gerakan tanah © PVMBG Badan Geologi, layanan SIGI PUPR' },
     { id: 'esdm-wiup', grup: 'sumberdaya', nama: 'Wilayah izin usaha pertambangan (ESDM)', jenis: 'arcgis', aktif: false, opasitas: 0.6,
       url: '', warna: '#8A5A2B', atribusi: 'Minerba One Map Indonesia © Kementerian ESDM' },
     { id: 'esdm-potensi', grup: 'sumberdaya', nama: 'Potensi mineral dan batubara (Badan Geologi)', jenis: 'arcgis', aktif: false, opasitas: 0.6,

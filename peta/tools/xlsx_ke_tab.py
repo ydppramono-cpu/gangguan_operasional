@@ -3,6 +3,7 @@ bentuk yang sama dengan Range.getValues() di Apps Script. Dipakai alat lokal; ke
 di luar repo (repo publik).
 
 Pemakaian: python3 -I peta/tools/xlsx_ke_tab.py prasarana.xlsx keluar.json [--blok I-3-S2,II-2-S1]
+           python3 -I peta/tools/xlsx_ke_tab.py referensi.xlsx ref.json --referensi   (KAI_Referensi_Turunan)
   --blok : hanya simpan baris milik blok tertentu (untuk data contoh).
 """
 import json, sys
@@ -10,6 +11,8 @@ import openpyxl
 
 TAB = ['lembar_blok', 'stasiun', 'titik_km', 'petak', 'profil_segmen', 'batas_kecepatan', 'tinggi_profil',
        'catatan_titik', 'emplasemen', 'emplasemen_jalur']
+
+TAB_REF = ['depo_ka_2025', 'duksar_lok_depo', 'jpl', 'resor_meta', 'resor_stasiun', 'resor_petak', 'stasiun_koordinat']
 
 
 def main():
@@ -19,7 +22,8 @@ def main():
         blok = set(sys.argv[sys.argv.index('--blok') + 1].split(','))
     wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
     hasil = {}
-    for n in TAB:
+    daftar = TAB_REF if '--referensi' in sys.argv else TAB
+    for n in daftar:
         rows = [list(r) for r in wb[n].iter_rows(values_only=True) if any(c is not None for c in r)]
         h = [str(c or '') for c in rows[0]]
         data = [['' if c is None else c for c in r[:len(h)]] for r in rows[1:]]

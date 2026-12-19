@@ -4,7 +4,7 @@
  */
 var Sumber = (function () {
   'use strict';
-  var KUNCI = 'peta_paket_v1';
+  var KUNCI = 'peta_paket_v2';
   var POTONG = 90000;
 
   function prop_(k) { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim().replace(/^['"]|['"]$/g, ''); }
@@ -39,9 +39,53 @@ var Sumber = (function () {
       var batas = Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd');
       op.kejadian = Model.kejadian(gangguanTerbaru_(SpreadsheetApp.openById(gId), batas), prs, batas);
     }
+    var refId = idDari_(prop_(KONFIG.PROP.REFERENSI));
+    if (refId) {
+      var rs = SpreadsheetApp.openById(refId), rt = {};
+      KONFIG.TAB_REFERENSI.forEach(function (n) { rt[n] = tab_(rs, n); });
+      op.fasilitas = Model.fasilitas(rt.depo_ka_2025, rt.duksar_lok_depo, osm_(), prs, SEED_GEOMETRI, KURASI_FASILITAS);
+      op.jpl = Model.jpl(rt.jpl, prs, SEED_GEOMETRI);
+      op.resor = Model.resor(rt.resor_meta, rt.resor_stasiun, rt.resor_petak, prs);
+      op.audit = Model.auditReferensi(rt.stasiun_koordinat, prs, SEED_GEOMETRI);
+    } else {
+      op.fasilitas = Model.fasilitas([], [], osm_(), prs, SEED_GEOMETRI, []);
+    }
     var pk = Model.paket(prs, SEED_GEOMETRI, op);
+    pk.audit = op.audit || null;
     pk.dibangun = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm');
     return pk;
+  }
+
+  /** Titik depo/balai yasa OSM (diisi sinkronFasilitasOsm, dipecah per 8.500 karakter di Script Properties). */
+  function osm_() {
+    var P = PropertiesService.getScriptProperties(), n = +(P.getProperty(KONFIG.PROP.OSM + '_N') || 0), s = '';
+    for (var i = 0; i < n; i++) s += P.getProperty(KONFIG.PROP.OSM + '_' + i) || '';
+    if (!s) return [];
+    try { return JSON.parse(s); } catch (e) { console.warn('FASILITAS_OSM_JSON rusak: ' + e.message); return []; }
+  }
+
+  /** Ambil depo & balai yasa Indonesia dari Overpass API (OSM, ODbL) lalu simpan ringkas. Hanya editor. */
+  function sinkronOsm() {
+    var q = '[out:json][timeout:90];area["ISO3166-1"="ID"][admin_level=2]->.a;(' +
+      'nwr["railway"~"^(depot|workshop)$"](area.a);nwr["name"~"^(Depo|Dipo|Balai Yasa)",i](area.a););out center tags;';
+    var res = UrlFetchApp.fetch(KONFIG.OVERPASS, { method: 'post', payload: { data: q }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('Overpass ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    var el = JSON.parse(res.getContentText()).elements || [], out = [], lihat = {};
+    el.forEach(function (e) {
+      var t = e.tags || {}, nama = String(t.name || t['name:id'] || '').trim();
+      var lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+      if (!nama || lat === undefined || !/depo|dipo|balai\s*yasa/i.test(nama)) return;
+      var k = nama.toLowerCase() + '|' + Math.round(lat * 200) + '|' + Math.round(lon * 200);
+      if (lihat[k]) return; lihat[k] = 1;
+      out.push({ id: e.type[0] + e.id, nama: nama, lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, rw: t.railway || '' });
+    });
+    var js = JSON.stringify(out), P = PropertiesService.getScriptProperties(), lama = +(P.getProperty(KONFIG.PROP.OSM + '_N') || 0), isi = {};
+    var n = Math.ceil(js.length / 8500);
+    for (var i = 0; i < n; i++) isi[KONFIG.PROP.OSM + '_' + i] = js.slice(i * 8500, (i + 1) * 8500);
+    isi[KONFIG.PROP.OSM + '_N'] = String(n);
+    P.setProperties(isi);
+    for (var j = n; j < lama; j++) P.deleteProperty(KONFIG.PROP.OSM + '_' + j);
+    return out;
   }
 
   function simpan_(obj) {
@@ -79,8 +123,14 @@ var Sumber = (function () {
   function emplasemen(id) {
     var c = CacheService.getScriptCache(), k = 'emp_' + Utilities.base64EncodeWebSafe(id).slice(0, 200);
     var ada = c.get(k); if (ada !== null) return ada;
-    var fid = idDari_(prop_(KONFIG.PROP.EMP_SVG));
-    if (!fid) return '';
+    var fid = idDari_(prop_(KONFIG.PROP.EMP_SVG)) || c.get('emp_berkas_id') || '';
+    if (!fid) {
+      // EMP_SVG_ID kosong: cari berkas bernama emplasemen_svg.json yang dapat dibaca akun skrip.
+      var it = DriveApp.getFilesByName('emplasemen_svg.json');
+      if (!it.hasNext()) throw new Error('Berkas emplasemen_svg.json tidak ditemukan; isi Script Property ' + KONFIG.PROP.EMP_SVG + '.');
+      fid = it.next().getId();
+      c.put('emp_berkas_id', fid, 21600);
+    }
     var semua = JSON.parse(DriveApp.getFileById(fid).getBlob().getDataAsString());
     var svg = semua[id] || '';
     if (svg.length < 90000) c.put(k, svg, KONFIG.CACHE_DETIK);
@@ -99,8 +149,61 @@ var Sumber = (function () {
         });
       } catch (e) { console.warn('LAPISAN_LUAR_JSON tidak terbaca: ' + e.message); }
     }
+    daftar.forEach(function (l) { if (l.cari) l.url = cariLayanan_(l) || l.url; delete l.cari; });
     return daftar.filter(function (l) { return /^https:\/\//.test(l.url || ''); });
   }
 
-  return { paket: paket, emplasemen: emplasemen, lapisan: lapisan, prop: prop_ };
+  /** Cari nama layanan ArcGIS yang benar di folder (pola berurutan), disimpan 24 jam. Gagal → url bawaan. */
+  function cariLayanan_(l) {
+    var c = CacheService.getScriptCache(), k = 'cari_' + l.id, ada = c.get(k);
+    if (ada !== null) return ada;
+    var hasil = '';
+    try {
+      var r = UrlFetchApp.fetch(l.cari.folder + '?f=json', { muteHttpExceptions: true });
+      if (r.getResponseCode() === 200) {
+        var sv = JSON.parse(r.getContentText()).services || [], folder = l.cari.folder.replace(/.*\/services\//, '');
+        l.cari.pola.some(function (p) {
+          var re = new RegExp(p, 'i');
+          return sv.some(function (x) {
+            var nm = String(x.name).replace(folder + '/', '');
+            if (!re.test(nm)) return false;
+            hasil = l.cari.folder + '/' + nm + '/' + x.type + '/' + (x.type === 'ImageServer' ? 'exportImage' : 'export');
+            return true;
+          });
+        });
+      }
+    } catch (e) { console.warn('cari layanan ' + l.id + ': ' + e.message); }
+    c.put(k, hasil, 86400);
+    return hasil;
+  }
+
+  /**
+   * Proksi ubin untuk layanan yang menolak CORS peramban. id harus ada di katalog; q = {z,x,y} atau {bbox:[4 angka]}.
+   * Mengembalikan PNG base64 (disimpan 6 jam per ubin bila < 90 KB).
+   */
+  function ubin(id, q) {
+    var l = lapisan().filter(function (x) { return x.id === id; })[0];
+    if (!l) throw new Error('Lapisan tidak dikenal.');
+    var url;
+    if (l.jenis === 'xyz') {
+      var z = +q.z, x = +q.x, y = +q.y;
+      if (!(z >= 0 && z <= 20 && x >= 0 && y >= 0 && x < Math.pow(2, z) && y < Math.pow(2, z) && x % 1 === 0 && y % 1 === 0 && z % 1 === 0)) throw new Error('Ubin tidak sah.');
+      url = l.url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    } else {
+      var b = (q.bbox || []).map(Number);
+      if (b.length !== 4 || b.some(function (v) { return !isFinite(v) || Math.abs(v) > 20037509; }) || b[2] <= b[0] || b[3] <= b[1]) throw new Error('bbox tidak sah.');
+      url = l.url + '?bbox=' + b.join(',') + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
+    }
+    var c = CacheService.getScriptCache(), k = 'u_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
+    var ada = c.get(k); if (ada !== null) return ada;
+    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    if (r.getResponseCode() !== 200 || !/image/.test(String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || ''))) {
+      throw new Error('Layanan ' + id + ' menjawab ' + r.getResponseCode());
+    }
+    var b64 = Utilities.base64Encode(r.getContent());
+    if (b64.length < 90000) c.put(k, b64, KONFIG.CACHE_DETIK);
+    return b64;
+  }
+
+  return { paket: paket, emplasemen: emplasemen, lapisan: lapisan, ubin: ubin, sinkronOsm: sinkronOsm, prop: prop_ };
 })();

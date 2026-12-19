@@ -95,6 +95,12 @@ GAPEKA 2025 (berlaku 1 Feb 2025) dan 2026 (berlaku 1 Des 2026) dianalisis **masi
 ## Peta
 Peta koridor (v3.30, keputusan pemilik 1 Des 2026): `Js.Peta` (`x-railmap`, MapLibre GL 5 dimuat saat perlu) = basemap OpenFreeMap positron (gratis, tanpa kunci) + ubin raster OpenRailwayMap standard (jalur, emplasemen; aplikasi publik gratis tanpa registrasi diizinkan, atribusi wajib) + lapisan data petak/stasiun. Gagal (WebGL/CDN) → peta vektor ECharts lama (`mapOpt`, `SEED_PETA`, © kontributor OpenStreetMap, ODbL). Basemap gagal → latar polos, lapisan rel & data tetap.
 
+## QC setiap kode baru (keputusan pemilik 19 Des 2026, berlaku di setiap chat & sesi Claude Code)
+Setiap perubahan kode atau data WAJIB lolos QC tampilan dan data sebelum commit/rilis, lalu tangkapan layar diperiksa dengan mata:
+- Peta (`peta/`): `npm run peta:qc` (data contoh) dan, bila data asli tersedia di luar repo, `PETA_PAKET=… npm run peta:qc`.
+- Dashboard: `npm run check` + `STRICT=1 npm run test:emu` + `npm run test:visual`.
+Temuan QC diperbaiki dulu; jangan menyatakan selesai sebelum QC lulus.
+
 ## Perintah
 - `npm run check` — ESLint + `tools/check_build.py` (include, sintaks, urutan push) + uji koordinat stasiun (`tools/peta/koreksi_koordinat.py --cek`: pulau, koordinat kembar seperti KTG/KTP Ketapang, jarak tetangga rute). Wajib lulus sebelum commit.
 - `npm run test:emu` — pipeline .gs asli di Node + semua menu (dan semua tab) di Chromium desktop/400 px, termasuk pemeriksa kerapian (teks sisa, tab bergulir, label kelas, bento, baris kosong); `STRICT=1` = gagal bila ada temuan (data sintetis dari seed repo; pustaka di `tests/emulator/node_modules`).

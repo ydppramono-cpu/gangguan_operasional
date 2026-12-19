@@ -35,8 +35,8 @@ function apiPeta(bagian) {
   return aman_(function () {
     if (BAGIAN_.indexOf(bagian) < 0) return { ok: false, error: 'Bagian tidak dikenal.' };
     var pk = Sumber.paket(false);
-    if (bagian === 'jaringan') return { ok: true, geo: pk.geo, lisensi: pk.lisensi, dibangun: pk.dibangun };
-    if (bagian === 'indeks') return { ok: true, stasiun: pk.stasiun, petak: pk.petak, blok: pk.blok };
+    if (bagian === 'jaringan') return { ok: true, geo: pk.geo, lisensi: pk.lisensi, dibangun: pk.dibangun, statRef: pk.statRef };
+    if (bagian === 'indeks') return { ok: true, stasiun: pk.stasiun, petak: pk.petak, blok: pk.blok, fasilitas: pk.fasilitas, jpl: pk.jpl, resor: pk.resor };
     return { ok: true, thi: pk.thi, kejadian: pk.kejadian, stat: pk.stat };
   });
 }
@@ -49,5 +49,13 @@ function apiEmplasemen(id) {
     var pk = Sumber.paket(false), dikenal = Object.keys(pk.stasiun).some(function (k) { return pk.stasiun[k].emp && pk.stasiun[k].emp.id === id; });
     if (!dikenal) return { ok: false, error: 'Emplasemen tidak dikenal.' };
     return { ok: true, svg: Sumber.emplasemen(id) };
+  });
+}
+
+/** Ubin lapisan luar lewat server (untuk layanan tanpa CORS). id dari katalog; q = {z,x,y} atau {bbox}. */
+function apiUbin(id, q) {
+  return aman_(function () {
+    if (!/^[a-z0-9-]{2,30}$/.test(String(id || '')) || !q || typeof q !== 'object') return { ok: false, error: 'Permintaan ubin tidak sah.' };
+    return { ok: true, png: Sumber.ubin(String(id), q) };
   });
 }
