@@ -4,7 +4,7 @@
   "private": true,
   "description": "KAI Dashboard Gangguan Operasional (Google Apps Script) + KAI Data Platform",
   "scripts": {
-    "lint": "eslint \"src/**/*.{gs,html}\" \"platform/**/*.gs\"",
+    "lint": "eslint \"src/**/*.{gs,html}\" \"platform/**/*.gs\" \"peta/src/**/*.{gs,html}\" \"peta/tools/*.js\" \"peta/tests/*.js\"",
     "check": "npm run lint && python3 tools/check_build.py && python3 -I tools/peta/koreksi_koordinat.py --cek && python3 -I tools/desain/normalisasi_css.py --cek",
     "pack": "python3 tools/pack.py dist",
     "test:emu": "node tests/emulator/emu.js && python3 tests/emulator/build.py && node tests/emulator/shoot.js",
@@ -22,6 +22,10 @@
     "test:visual": "python3 tools/visual/kunci_tampilan.py",
     "visual:setujui": "python3 tools/visual/kunci_tampilan.py --setujui",
     "test:interaksi": "node tests/emulator/uji_interaksi.js",
+    "peta:geometri": "python3 -I peta/tools/siapkan_geometri.py",
+    "peta:lokal": "node peta/tools/rakit.js lokal",
+    "peta:pack": "node peta/tools/rakit.js paket --keluar dist_peta",
+    "peta:uji": "node peta/tests/test_model.js && node peta/tools/rakit.js pratinjau --paket peta/data/contoh_paket.json --keluar /tmp/peta_contoh.html --awal 106.70,-6.95,106.98,-6.57 && node peta/tests/tangkap.js /tmp/peta_contoh.html /tmp/peta_shots",
     "test:rumus": "node tools/bigquery/banding_r04.js /tmp/banding_r04"
   },
   "devDependencies": {

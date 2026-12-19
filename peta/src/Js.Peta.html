@@ -1,0 +1,235 @@
+<script>
+/* Js.Peta — membangun peta MapLibre: peta dasar (OpenFreeMap; cadangan latar darat sendiri), lapisan luar
+ * (OpenRailwayMap, InaRISK, Badan Geologi, ESDM), lapisan data (rel GAPEKA, rel OSM, batas kecepatan, THI,
+ * kejadian, stasiun, batas wilayah), label stasiun DOM berhuruf IBM Plex, dan sorotan pilihan. */
+(function (KP) {
+  'use strict';
+  var map, data = {}, lapLuar = [], gagalLuar = {}, berhasilLuar = {};
+
+  var GRUP = [
+    ['jaringan', 'Jaringan rel dan stasiun'],
+    ['operasi', 'Kondisi dan kejadian'],
+    ['wilayah', 'Wilayah'],
+    ['risiko', 'Risiko bencana'],
+    ['sumberdaya', 'Tambang dan mineral']
+  ];
+
+  /** Lapisan data sendiri: id → { grup, nama, ket, aktif, layers[], sw (swatch html), legenda } */
+  var LAP = {
+    'rel-gapeka': { grup: 'jaringan', nama: 'Petak jalan GAPEKA 2026', ket: 'Garis petak antarstasiun dari Lembar GAPEKA', aktif: true, layers: ['rel-gapeka-tepi', 'rel-gapeka'],
+      sw: '<svg width="20" height="20"><path d="M2 14 18 6" stroke="#1B2B48" stroke-width="3" stroke-linecap="round"/></svg>' },
+    'rel-osm': { grup: 'jaringan', nama: 'Seluruh rel (OpenStreetMap)', ket: 'Termasuk jalur di luar petak GAPEKA', aktif: true, layers: ['rel-osm'],
+      sw: '<svg width="20" height="20"><path d="M2 14 18 6" stroke="#9AA4B5" stroke-width="2" stroke-linecap="round"/></svg>' },
+    'stasiun': { grup: 'jaringan', nama: 'Stasiun dan perhentian', ket: 'Klik untuk ringkasan dan skema emplasemen', aktif: true, layers: ['stasiun', 'stasiun-besar'],
+      sw: '<svg width="20" height="20"><circle cx="10" cy="10" r="5" fill="#fff" stroke="#1B2B48" stroke-width="2"/></svg>' },
+    'vmax': { grup: 'jaringan', nama: 'Batas kecepatan GAPEKA', ket: 'Ruas dengan pembatasan kecepatan', aktif: false, layers: ['vmax'],
+      sw: '<svg width="20" height="20"><path d="M2 14 18 6" stroke="#C2372E" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>',
+      legenda: [['#C2372E', '≤ 20 km/jam'], ['#E58A3A', '≤ 40'], ['#D9B23E', '≤ 60'], ['#3E9465', '> 60']] },
+    'thi': { grup: 'operasi', nama: 'Kesehatan jalan rel (THI)', ket: 'Warna petak menurut THI bulan terakhir', aktif: true, layers: [],
+      sw: '<svg width="20" height="20"><path d="M2 14 10 10" stroke="#C2372E" stroke-width="4"/><path d="M10 10 18 6" stroke="#3E9465" stroke-width="4"/></svg>',
+      legenda: [['#C2372E', '< 40'], ['#E58A3A', '40–60'], ['#D9B23E', '60–80'], ['#3E9465', '≥ 80'], ['#B8C0CC', 'tidak tercatat']] },
+    'kejadian': { grup: 'operasi', nama: 'Kejadian gangguan 12 bulan', ket: 'Besar titik menurut andil kelambatan', aktif: true, layers: ['kejadian'],
+      sw: '<svg width="20" height="20"><circle cx="8" cy="11" r="4" fill="#E36A0A"/><circle cx="14" cy="7" r="3" fill="#7B4FA0"/></svg>',
+      legenda: Object.keys(KP.KELAS).map(function (k) { return KP.KELAS[k]; }) },
+    'wilayah': { grup: 'wilayah', nama: 'Batas kabupaten dan kota', ket: 'BPS melalui geoBoundaries', aktif: false, layers: ['wilayah-garis'],
+      sw: '<svg width="20" height="20"><rect x="3" y="3" width="14" height="14" rx="2" fill="none" stroke="#8B95A7" stroke-dasharray="3 2"/></svg>' }
+  };
+
+  function sumberLuar(l) {
+    if (l.jenis === 'xyz') return { type: 'raster', tiles: [l.url], tileSize: 256, maxzoom: l.maks || 19, attribution: l.atribusi };
+    var q = l.url.indexOf('ImageServer') > 0
+      ? '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png&transparent=true&f=image'
+      : '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&dpi=96';
+    return { type: 'raster', tiles: [l.url + q], tileSize: 256, attribution: l.atribusi };
+  }
+
+  function gayaCadangan() {
+    return { version: 8, sources: {}, layers: [{ id: 'latar', type: 'background', paint: { 'background-color': '#D3E3EF' } }] };
+  }
+
+  function ambilGayaDasar(url) {
+    if (!url || KP.mode === 'pratinjau') return Promise.resolve(null);
+    var t = new Promise(function (ok) { setTimeout(function () { ok(null); }, 6000); });
+    var f = fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return Promise.race([f, t]);
+  }
+
+  function tambahData(dasar) {
+    var g = data.geo;
+    map.addSource('wilayah', { type: 'geojson', data: g.wilayah });
+    map.addSource('jalur', { type: 'geojson', data: g.jalur, attribution: '© kontributor OpenStreetMap' });
+    map.addSource('petak', { type: 'geojson', data: g.petak, promoteId: 'id' });
+    map.addSource('vmax', { type: 'geojson', data: g.vmax });
+    map.addSource('stasiun', { type: 'geojson', data: g.stasiun, promoteId: 'k' });
+    map.addSource('kejadian', { type: 'geojson', data: g.kejadian });
+    map.addSource('pilih', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+
+    if (!dasar) {
+      map.addLayer({ id: 'darat', type: 'fill', source: 'wilayah', paint: { 'fill-color': '#F4F5F7' } });
+      map.addLayer({ id: 'darat-tepi', type: 'line', source: 'wilayah', paint: { 'line-color': '#E1E4EA', 'line-width': 0.6 } });
+    }
+    lapLuar.forEach(function (l) {
+      map.addSource('luar-' + l.id, sumberLuar(l));
+      map.addLayer({ id: 'luar-' + l.id, type: 'raster', source: 'luar-' + l.id,
+        layout: { visibility: l.aktif && KP.mode !== 'pratinjau' ? 'visible' : 'none' }, paint: { 'raster-opacity': l.opasitas || 0.7 } });
+    });
+    map.addLayer({ id: 'wilayah-garis', type: 'line', source: 'wilayah', layout: { visibility: 'none' },
+      paint: { 'line-color': '#8B95A7', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 10, 1.2], 'line-dasharray': [3, 2] } });
+    map.addLayer({ id: 'rel-osm', type: 'line', source: 'jalur', layout: { 'line-cap': 'round' },
+      paint: { 'line-color': ['case', ['==', ['get', 'listrik'], 1], '#7F8BA0', '#9AA4B5'],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 10, 1.4, 14, 2.4] } });
+    map.addLayer({ id: 'vmax', type: 'line', source: 'vmax', layout: { visibility: 'none', 'line-cap': 'butt' },
+      paint: { 'line-color': ['step', ['get', 'kmj'], '#C2372E', 21, '#E58A3A', 41, '#D9B23E', 61, '#3E9465'],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 4, 13, 12], 'line-opacity': 0.55 } });
+    map.addLayer({ id: 'rel-gapeka-tepi', type: 'line', source: 'petak', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.4, 10, 5, 14, 8] } });
+    map.addLayer({ id: 'rel-gapeka', type: 'line', source: 'petak', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': warnaRel(true), 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 10, 3, 14, 5],
+        'line-dasharray': ['case', ['==', ['get', 'lurus'], 1], ['literal', [2, 1.5]], ['literal', [1, 0]]] } });
+    map.addLayer({ id: 'pilih-garis', type: 'line', source: 'pilih', filter: ['==', ['geometry-type'], 'LineString'],
+      paint: { 'line-color': '#E36A0A', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 4, 14, 10], 'line-opacity': 0.9 } });
+    map.addLayer({ id: 'kejadian', type: 'circle', source: 'kejadian', paint: {
+      'circle-color': ['match', ['get', 'kelas'], 'prasarana', '#E36A0A', 'alam', '#7B4FA0', 'sarana', '#3B5BA9', '#535D70'],
+      'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'menit']], 0, 3.5, 10, 7, 30, 13],
+      'circle-opacity': 0.85, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } });
+    map.addLayer({ id: 'stasiun', type: 'circle', source: 'stasiun', minzoom: 7.5, filter: ['==', ['get', 'besar'], 0], paint: {
+      'circle-color': '#fff', 'circle-stroke-color': '#1B2B48',
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 7.5, 2, 12, 4.5, 15, 6], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 1, 13, 2] } });
+    map.addLayer({ id: 'stasiun-besar', type: 'circle', source: 'stasiun', minzoom: 5, filter: ['==', ['get', 'besar'], 1], paint: {
+      'circle-color': '#fff', 'circle-stroke-color': '#1B2B48',
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 12, 6, 15, 8], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 13, 2.5] } });
+    map.addLayer({ id: 'pilih-titik', type: 'circle', source: 'pilih', filter: ['==', ['geometry-type'], 'Point'],
+      paint: { 'circle-radius': 11, 'circle-color': 'rgba(227,106,10,.12)', 'circle-stroke-color': '#E36A0A', 'circle-stroke-width': 2.5 } });
+  }
+
+  function warnaRel(thi) {
+    return thi ? ['case', ['<', ['get', 'thi'], 0], '#1B2B48',
+      ['step', ['get', 'thi'], '#C2372E', 40, '#E58A3A', 60, '#D9B23E', 80, '#3E9465']] : '#1B2B48';
+  }
+
+  /** Label stasiun sebagai elemen DOM (huruf merek, tanpa ketergantungan glyph server). */
+  var label = [];
+  function perbaruiLabel() {
+    label.forEach(function (m) { m.remove(); }); label = [];
+    var z = map.getZoom(); if (z < 8.6 || !LAP.stasiun.aktif) return;
+    var f = map.queryRenderedFeatures({ layers: ['stasiun', 'stasiun-besar'] }), terpakai = [];
+    f.sort(function (a, b) { return b.properties.besar - a.properties.besar; });
+    var seen = {};
+    f.forEach(function (ft) {
+      var k = ft.properties.k; if (seen[k]) return; seen[k] = 1;
+      var p = map.project(ft.geometry.coordinates), lebar = ft.properties.n.length * 6.2 + 10;
+      var kotak = [p.x + 6, p.y - 8, p.x + 6 + lebar, p.y + 8];
+      if (terpakai.some(function (q) { return !(kotak[2] < q[0] || kotak[0] > q[2] || kotak[3] < q[1] || kotak[1] > q[3]); })) return;
+      if (label.length > 140) return;
+      terpakai.push(kotak);
+      var el = document.createElement('div');
+      el.className = 'label-st' + (ft.properties.besar ? ' besar' : '');
+      el.textContent = ft.properties.n;
+      label.push(new maplibregl.Marker({ element: el, anchor: 'left', offset: [ft.properties.besar ? 11 : 8, 0] }).setLngLat(ft.geometry.coordinates).addTo(map));
+    });
+  }
+
+  function setLapisan(id, nyala) {
+    if (LAP[id]) {
+      LAP[id].aktif = nyala;
+      LAP[id].layers.forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', nyala ? 'visible' : 'none'); });
+      if (id === 'thi') map.setPaintProperty('rel-gapeka', 'line-color', warnaRel(nyala));
+      if (id === 'stasiun') perbaruiLabel();
+    } else {
+      var l = lapLuar.filter(function (x) { return x.id === id; })[0]; if (!l) return;
+      l.aktif = nyala;
+      map.setLayoutProperty('luar-' + id, 'visibility', nyala ? 'visible' : 'none');
+    }
+    KP.gambarPanel();
+  }
+
+  /** Panel lapisan dari katalog (data sendiri + lapisan luar). */
+  KP.gambarPanel = function () {
+    var html = GRUP.map(function (g) {
+      var baris = Object.keys(LAP).filter(function (k) { return LAP[k].grup === g[0] && tersedia(k); }).map(function (k) {
+        var l = LAP[k];
+        return barisLap(k, l.nama, l.ket, l.aktif, false, l.sw, l.aktif ? l.legenda : null);
+      }).concat(lapLuar.filter(function (l) { return l.grup === g[0]; }).map(function (l) {
+        var mati = KP.mode === 'pratinjau' || gagalLuar[l.id] >= 4 && !berhasilLuar[l.id];
+        var ket = KP.mode === 'pratinjau' ? 'Tampil di aplikasi GAS dan lokal' : mati ? 'Layanan tidak merespons saat ini' : sumberSingkat(l);
+        var sw = l.jenis === 'xyz' ? '<svg width="20" height="20"><path d="M2 14 18 6" stroke="#0B1A33" stroke-width="2"/><path d="M5 15 7 11M10 13l2-4M15 10l2-4" stroke="#0B1A33" stroke-width="1.2"/></svg>'
+          : '<span class="sw" style="background:' + KP.esc(l.warna || '#8B95A7') + ';opacity:.75"></span>';
+        return barisLap(l.id, l.nama, ket, l.aktif && !mati, mati, sw, null);
+      }));
+      return baris.length ? '<section class="grup"><h2>' + g[1] + '</h2>' + baris.join('') + '</section>' : '';
+    }).join('');
+    var wadah = document.getElementById('lapisan');
+    wadah.innerHTML = html;
+    wadah.querySelectorAll('.saklar').forEach(function (b) {
+      b.addEventListener('click', function () { setLapisan(b.dataset.id, b.getAttribute('aria-checked') !== 'true'); });
+    });
+    var atr = lapLuar.filter(function (l) { return l.aktif; }).map(function (l) { return l.atribusi; });
+    document.getElementById('atribusi').textContent = ['Rel © kontributor OpenStreetMap (ODbL)', 'Batas wilayah BPS/geoBoundaries (CC BY 3.0 IGO)']
+      .concat(atr).concat(KP.mode !== 'pratinjau' ? ['Peta dasar OpenFreeMap'] : []).join(' · ');
+  };
+  function sumberSingkat(l) { return (l.atribusi || '').replace(/^.*©\s*/, '').split(',')[0]; }
+  function tersedia(k) {
+    if (k === 'thi') return data.thi && data.thi.length;
+    if (k === 'kejadian') return data.geo && data.geo.kejadian.features.length;
+    return true;
+  }
+  function barisLap(id, nama, ket, aktif, mati, sw, leg) {
+    return '<div class="lap"' + (mati ? ' aria-disabled="true"' : '') + '><span class="sw">' + sw + '</span><div><b>' + KP.esc(nama) + '</b><small>' + KP.esc(ket) + '</small></div>' +
+      '<button class="saklar" role="switch" data-id="' + id + '" aria-checked="' + (aktif ? 'true' : 'false') + '" aria-label="' + KP.esc(nama) + '"' + (mati ? ' disabled' : '') + '></button></div>' +
+      (leg ? '<div class="legenda">' + leg.map(function (x) { return '<span><i style="background:' + x[0] + '"></i>' + KP.esc(x[1]) + '</span>'; }).join('') + '</div>' : '');
+  }
+
+  KP.sorot = function (fitur) {
+    if (!map.getSource('pilih')) return;
+    map.getSource('pilih').setData({ type: 'FeatureCollection', features: fitur ? [].concat(fitur) : [] });
+  };
+  KP.terbang = function (lonlat, zoom) { map.flyTo({ center: lonlat, zoom: Math.max(map.getZoom(), zoom || 12), speed: 1.4 }); };
+  KP.pasKotak = function (b, pad) { map.fitBounds(b, { padding: pad || { top: 60, bottom: 60, left: window.innerWidth > 720 ? 360 : 30, right: 60 }, maxZoom: 13 }); };
+  KP.peta = function () { return map; };
+
+  function kotakSemua() {
+    var b = new maplibregl.LngLatBounds();
+    data.geo.petak.features.forEach(function (f) { f.geometry.coordinates.forEach(function (c) { b.extend(c); }); });
+    return b;
+  }
+
+  KP.mulaiPeta = function (konfig, jaringan, operasi, onKlik) {
+    data.geo = jaringan.geo; data.thi = operasi.thi || [];
+    lapLuar = (konfig.lapisan || []).map(function (l) { return Object.assign({}, l); });
+    return ambilGayaDasar(konfig.petaDasar).then(function (dasar) {
+      map = new maplibregl.Map({ container: 'peta', style: dasar || gayaCadangan(), center: [110.2, -6.9], zoom: 6, attributionControl: { compact: true },
+        maxBounds: [[90, -15], [146, 10]], dragRotate: false, pitchWithRotate: false, cooperativeGestures: false });
+      map.touchZoomRotate.disableRotation();
+      return new Promise(function (ok) {
+        map.on('load', function () {
+          tambahData(dasar);
+          KP.gambarPanel();
+          var awal = window.__AWAL__;
+          if (awal) map.fitBounds(awal, { padding: { top: 40, bottom: 40, left: window.innerWidth > 720 ? 340 : 20, right: 60 }, duration: 0 });
+          else map.fitBounds(kotakSemua(), { padding: 40, duration: 0 });
+          map.on('moveend', perbaruiLabel); map.once('idle', perbaruiLabel);
+          ['kejadian', 'stasiun', 'stasiun-besar', 'rel-gapeka'].forEach(function (l) {
+            map.on('mouseenter', l, function () { map.getCanvas().style.cursor = 'pointer'; });
+            map.on('mouseleave', l, function () { map.getCanvas().style.cursor = ''; });
+          });
+          map.on('click', function (e) {
+            var kotak = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
+            var f = map.queryRenderedFeatures(kotak, { layers: ['kejadian', 'stasiun-besar', 'stasiun', 'rel-gapeka'].filter(function (l) { return map.getLayer(l); }) });
+            onKlik(f[0] || null, e);
+          });
+          map.on('error', function (e) {
+            var s = e && e.sourceId; if (!s || s.indexOf('luar-') !== 0) return;
+            var id = s.slice(5); gagalLuar[id] = (gagalLuar[id] || 0) + 1;
+            if (gagalLuar[id] === 4 && !berhasilLuar[id]) KP.gambarPanel();
+          });
+          map.on('sourcedata', function (e) { if (e.sourceId && e.sourceId.indexOf('luar-') === 0 && e.tile) berhasilLuar[e.sourceId.slice(5)] = 1; });
+          document.getElementById('zoomMasuk').onclick = function () { map.zoomIn(); };
+          document.getElementById('zoomKeluar').onclick = function () { map.zoomOut(); };
+          document.getElementById('pas').onclick = function () { map.fitBounds(kotakSemua(), { padding: 40 }); };
+          ok(map);
+        });
+      });
+    });
+  };
+})(window.KP);
+</script>

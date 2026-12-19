@@ -24,3 +24,4 @@ tests/emulator/shots/
 .scratch/
 tests/visual/laporan/
 tests/emulator/uji_interaksi.json
+dist_peta/

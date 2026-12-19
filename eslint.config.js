@@ -21,6 +21,8 @@ function topLevelNames(files, extraPatterns) {
 const list = (dir, re) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => re.test(f)).map((f) => path.join(dir, f)) : []);
 const gsFiles = [...list('src', /\.gs$/), ...list('platform', /\.gs$/)];
 const htmlFiles = list('src', /\.html$/);
+const petaGs = list('peta/src', /\.gs$/).filter((f) => !/Seed/.test(f));
+const petaHtml = list('peta/src', /\.html$/);
 
 const GAS = Object.fromEntries(
   ['SpreadsheetApp', 'DriveApp', 'HtmlService', 'CacheService', 'PropertiesService', 'LockService', 'Utilities', 'Logger', 'ScriptApp',
@@ -47,7 +49,7 @@ const rules = {
 };
 
 module.exports = [
-  { ignores: ['node_modules/**', 'dist/**', 'src/1[0-9]_Seed*.gs', 'src/2[0-9]_Seed*.gs', 'src/11_SeedJadwal.gs', 'src/13_AsetLaporan.gs', 'src/18_SeedPeta.gs', 'src/Ui.Logo.html'] },
+  { ignores: ['node_modules/**', 'dist/**', 'src/1[0-9]_Seed*.gs', 'src/2[0-9]_Seed*.gs', 'src/11_SeedJadwal.gs', 'src/13_AsetLaporan.gs', 'src/18_SeedPeta.gs', 'src/Ui.Logo.html', 'peta/src/10_SeedGeometri.gs', 'peta/data/**'] },
   {
     files: ['src/**/*.gs', 'platform/**/*.gs'],
     languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: { ...GAS, ...serverGlobals, console: 'readonly' } },
@@ -59,5 +61,17 @@ module.exports = [
     languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: { ...globals.browser, ...browserGlobals } },
     rules: { ...rules, 'no-redeclare': ['error', { builtinGlobals: false }] }
   },
+  {
+    files: ['peta/src/**/*.gs'],
+    languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: { ...GAS, ...topLevelNames(petaGs, []), SEED_GEOMETRI: 'readonly', module: 'writable', console: 'readonly' } },
+    rules: { ...rules, 'no-redeclare': ['error', { builtinGlobals: false }] }
+  },
+  {
+    files: ['peta/src/**/*.html'],
+    plugins: { html },
+    languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: { ...globals.browser, ...topLevelNames(petaHtml, []), google: 'readonly', maplibregl: 'readonly' } },
+    rules: { ...rules, 'no-redeclare': ['error', { builtinGlobals: false }] }
+  },
+  { files: ['peta/tools/**/*.js', 'peta/tests/**/*.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: globals.node }, rules },
   { files: ['eslint.config.js', 'tools/**/*.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: globals.node }, rules }
 ];

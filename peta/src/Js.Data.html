@@ -1,0 +1,61 @@
+<script>
+/* Js.Data — satu pintu data untuk tiga lingkungan:
+ *  GAS      : google.script.run (apiKonfig, apiPeta, apiEmplasemen)
+ *  lokal    : fetch('/api/<nama>?arg=') dari peta/tools/lokal.js
+ *  pratinjau: window.__PAKET__ tertanam (tanpa ubin luar)
+ * Juga format angka/km Indonesia yang dipakai semua modul. */
+window.KP = window.KP || {};
+(function (KP) {
+  'use strict';
+  var mode = window.__PAKET__ ? 'pratinjau' : (window.google && google.script && google.script.run ? 'gas' : 'lokal');
+  KP.mode = mode;
+
+  function gas(nama, arg) {
+    return new Promise(function (ok, gagal) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(gagal);
+      arg === undefined ? r[nama]() : r[nama](arg);
+    });
+  }
+  function lokal(nama, arg) {
+    var u = '/api/' + nama + (arg !== undefined ? '?arg=' + encodeURIComponent(arg) : '');
+    return fetch(u).then(function (r) { return r.json(); });
+  }
+  function pratinjau(nama, arg) {
+    var P = window.__PAKET__;
+    var o = nama === 'apiKonfig' ? { ok: true, versi: P.versi || '1.0.0', petaDasar: '', lapisan: P.lapisan || [] }
+      : nama === 'apiEmplasemen' ? { ok: true, svg: (P.emp || {})[arg] || '' }
+        : arg === 'jaringan' ? { ok: true, geo: P.geo, lisensi: P.lisensi, dibangun: P.dibangun, contoh: !!P.contoh }
+          : arg === 'indeks' ? { ok: true, stasiun: P.stasiun, petak: P.petak, blok: P.blok }
+            : { ok: true, thi: P.thi, kejadian: P.kejadian, stat: P.stat };
+    return Promise.resolve(o);
+  }
+  KP.api = function (nama, arg) {
+    var p = mode === 'gas' ? gas(nama, arg) : mode === 'lokal' ? lokal(nama, arg) : pratinjau(nama, arg);
+    return p.then(function (r) { if (!r || r.ok === false) throw new Error((r && r.error) || 'Data tidak terbaca'); return r; });
+  };
+
+  var NF = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+  KP.angka = function (x, d) {
+    if (x === null || x === undefined || isNaN(x)) return '–';
+    return d === undefined ? NF.format(x) : new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
+  };
+  /** 34.359 → "34+359" */
+  KP.km = function (x) {
+    if (x === null || x === undefined || isNaN(x)) return '–';
+    var k = Math.floor(x + 1e-9), m = Math.round((x - k) * 1000);
+    if (m === 1000) { k++; m = 0; }
+    return k + '+' + String(m).padStart(3, '0');
+  };
+  var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  KP.tgl = function (s) { var p = String(s || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + BLN[+p[1] - 1] + ' ' + p[0] : '–'; };
+  KP.esc = function (s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
+  };
+  KP.warnaThi = function (v) { return v === null || v < 0 ? '#B8C0CC' : v < 40 ? '#C2372E' : v < 60 ? '#E58A3A' : v < 80 ? '#D9B23E' : '#3E9465'; };
+  KP.KELAS = { prasarana: ['#E36A0A', 'Prasarana'], alam: ['#7B4FA0', 'Alam'], sarana: ['#3B5BA9', 'Sarana'], operasional: ['#535D70', 'Operasional'] };
+  KP.status = function (t, lama) {
+    var el = document.getElementById('status'); el.textContent = t; el.classList.add('buka');
+    clearTimeout(KP._st); KP._st = setTimeout(function () { el.classList.remove('buka'); }, lama || 2600);
+  };
+})(window.KP);
+</script>

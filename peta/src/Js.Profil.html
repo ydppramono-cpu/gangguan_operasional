@@ -1,0 +1,131 @@
+<script>
+/* Js.Profil — profil lintas memanjang untuk satu rantai petak (satu basis km): ketinggian stasiun, pita THI,
+ * batas kecepatan, dan kejadian pada km yang sama. Digambar sebagai SVG selebar wadahnya. */
+(function (KP) {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg', aktif = null;
+
+  /** Rantai stasiun [kode, km] dari blok yang memuat petak/stasiun; dipisah saat km mengecil. */
+  function rantaiDari(blokId, kodeA, kodeB) {
+    var b = KP.idx.blok[blokId]; if (!b) return null;
+    var rantai = [], cur = [];
+    b.titik.forEach(function (t) {
+      if (cur.length && t[1] < cur[cur.length - 1][1]) { rantai.push(cur); cur = []; }
+      cur.push(t);
+    });
+    if (cur.length) rantai.push(cur);
+    for (var i = 0; i < rantai.length; i++) {
+      var kodes = rantai[i].map(function (t) { return t[0]; });
+      if (kodes.indexOf(kodeA) >= 0 && (!kodeB || kodes.indexOf(kodeB) >= 0)) return { blok: b, titik: rantai[i] };
+    }
+    return null;
+  }
+
+  KP.profilPetak = function (id) {
+    var p = KP.idx.petak[id]; if (!p) return;
+    var r = rantaiDari(p.blok, p.a, p.b); if (r) gambar(r, id);
+  };
+  KP.profilStasiun = function (kode) {
+    var s = KP.idx.stasiun[kode]; if (!s || !s.km.length) { KP.status('Profil lintas tidak tersedia untuk stasiun ini'); return; }
+    var r = rantaiDari(s.km[0][0], kode); if (r) gambar(r, null, kode);
+  };
+
+  function mk(tag, at, txt) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); });
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+
+  function gambar(r, petakPilih, stPilih) {
+    aktif = { r: r, petak: petakPilih, st: stPilih };
+    var el = document.getElementById('profil'); el.classList.add('buka');
+    var t = r.titik, awal = t[0], akhir = t[t.length - 1];
+    var na = KP.idx.stasiun[awal[0]], nb = KP.idx.stasiun[akhir[0]];
+    document.getElementById('profilJudul').textContent = 'Profil lintas ' + (na ? na.n : awal[0]) + ' – ' + (nb ? nb.n : akhir[0]);
+    document.getElementById('profilSub').textContent = r.blok.wilayah + ' · Lembar ' + r.blok.lembar + ' · ' + KP.angka(akhir[1] - awal[1], 1) + ' km';
+    requestAnimationFrame(ulang);
+  }
+
+  function ulang() {
+    if (!aktif) return;
+    var svg = document.getElementById('profilSvg'), W = svg.clientWidth || 800, H = svg.clientHeight || 210;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var t = aktif.r.titik, k0 = t[0][1], k1 = t[t.length - 1][1], L = 70, R = 30, T = 14;
+    var x = function (km) { return L + (km - k0) / Math.max(0.001, k1 - k0) * (W - L - R); };
+    var yEl0 = T, yEl1 = H - 120, yThi = H - 106, yV = H - 88, yK = H - 70, yLbl = H - 30;
+
+    var kodeSet = {}; t.forEach(function (x2) { kodeSet[x2[0]] = 1; });
+    var petak = Object.keys(KP.idx.petak).map(function (k) { return KP.idx.petak[k]; })
+      .filter(function (p) { return p.blok === aktif.r.blok.id && kodeSet[p.a] && kodeSet[p.b] && p.km0 >= k0 - 0.01 && p.km1 <= k1 + 0.01; });
+
+    if (aktif.petak) {
+      var ps = KP.idx.petak[aktif.petak];
+      if (ps) svg.appendChild(mk('rect', { x: x(ps.km0), y: T - 6, width: Math.max(2, x(ps.km1) - x(ps.km0)), height: H - T - 22, fill: '#FCE7D6', rx: 4 }));
+    }
+
+    var el = t.map(function (s) { var st = KP.idx.stasiun[s[0]]; return st && st.el !== null && st.el !== undefined ? [s[1], st.el] : null; }).filter(Boolean);
+    if (el.length > 1) {
+      var lo = Math.min.apply(null, el.map(function (e) { return e[1]; })), hi = Math.max.apply(null, el.map(function (e) { return e[1]; }));
+      var pad = Math.max(10, (hi - lo) * 0.12); lo -= pad; hi += pad;
+      var y = function (v) { return yEl1 - (v - lo) / (hi - lo) * (yEl1 - yEl0); };
+      var d = el.map(function (e, i) { return (i ? 'L' : 'M') + x(e[0]).toFixed(1) + ' ' + y(e[1]).toFixed(1); }).join(' ');
+      svg.appendChild(mk('path', { d: d + ' L' + x(el[el.length - 1][0]) + ' ' + yEl1 + ' L' + x(el[0][0]) + ' ' + yEl1 + 'Z', fill: '#DCE5F2', opacity: 0.6 }));
+      svg.appendChild(mk('path', { d: d, fill: 'none', stroke: '#2C4F86', 'stroke-width': 1.6 }));
+      [lo + pad, hi - pad].forEach(function (v) {
+        svg.appendChild(mk('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, KP.angka(Math.round(v)) + ' m'));
+      });
+    } else {
+      svg.appendChild(mk('text', { x: L, y: (yEl0 + yEl1) / 2 }, 'Ketinggian stasiun tidak tercatat pada lintas ini'));
+    }
+
+    svg.appendChild(mk('text', { x: L - 8, y: yThi + 9, 'text-anchor': 'end' }, 'THI'));
+    svg.appendChild(mk('text', { x: L - 8, y: yV + 9, 'text-anchor': 'end' }, 'Batas'));
+    svg.appendChild(mk('text', { x: L - 8, y: yK + 9, 'text-anchor': 'end' }, 'Kejadian'));
+    petak.forEach(function (p) {
+      var th = KP.op.thiRuas[p.id];
+      var rc = mk('rect', { x: x(p.km0) + 0.5, y: yThi, width: Math.max(1, x(p.km1) - x(p.km0) - 1), height: 12, rx: 2, fill: KP.warnaThi(th ? th.hi : -1), style: 'cursor:pointer' });
+      rc.appendChild(mk('title', {}, p.a + '–' + p.b + (th ? ' · THI ' + KP.angka(th.hi, 1) : ' · THI tidak tercatat')));
+      rc.addEventListener('click', function () { KP.modalPetak(p.id, null); });
+      svg.appendChild(rc);
+      svg.appendChild(mk('rect', { x: x(p.km0), y: yV + 5, width: Math.max(1, x(p.km1) - x(p.km0)), height: 2, fill: '#EEF1F5' }));
+      (p.vmax || []).forEach(function (v) {
+        var w = Math.max(3, x(Math.min(v[1], p.km1)) - x(Math.max(v[0], p.km0)));
+        var c = v[2] <= 20 ? '#C2372E' : v[2] <= 40 ? '#E58A3A' : v[2] <= 60 ? '#D9B23E' : '#3E9465';
+        var b = mk('rect', { x: x(Math.max(v[0], p.km0)), y: yV, width: w, height: 12, rx: 2, fill: c });
+        b.appendChild(mk('title', {}, KP.km(v[0]) + '–' + KP.km(v[1]) + ' · ' + v[2] + ' km/jam'));
+        svg.appendChild(b);
+      });
+    });
+
+    var idxP = {}; petak.forEach(function (p) { idxP[p.id] = p; });
+    KP.op.kejadian.forEach(function (e, i) {
+      var km = null;
+      if (e.cara === 'km' && idxP[e.ruas]) km = e.km;
+      else if (e.cara === 'petak' && idxP[e.ruas]) km = (idxP[e.ruas].km0 + idxP[e.ruas].km1) / 2;
+      else if (e.cara === 'stasiun') t.forEach(function (s) { if (s[0] === e.stasiun) km = s[1]; });
+      if (km === null || km < k0 || km > k1) return;
+      var c = mk('circle', { cx: x(km), cy: yK + 6, r: Math.min(7, 3 + Math.sqrt(e.menit || 0) / 2), fill: KP.KELAS[e.kelas][0], opacity: 0.85, stroke: '#fff', 'stroke-width': 1, style: 'cursor:pointer' });
+      c.appendChild(mk('title', {}, KP.tgl(e.tgl) + ' · ' + (e.judul || e.sub)));
+      c.addEventListener('click', function () { KP.modalKejadian(i, null); });
+      svg.appendChild(c);
+    });
+
+    svg.appendChild(mk('line', { x1: L, x2: W - R, y1: yLbl - 10, y2: yLbl - 10, stroke: '#1B2B48', 'stroke-width': 2 }));
+    var akhirKanan = -1e9;
+    t.forEach(function (s, i) {
+      var px = x(s[1]), st = KP.idx.stasiun[s[0]], pilih = s[0] === aktif.st, nm = st ? st.n : s[0], lebar = nm.length * 6.4 + 10;
+      svg.appendChild(mk('circle', { cx: px, cy: yLbl - 10, r: pilih ? 5 : 3.5, fill: '#fff', stroke: pilih ? '#E36A0A' : '#1B2B48', 'stroke-width': 2 }));
+      if (px - lebar / 2 > akhirKanan && px + lebar / 2 < W + 8) {
+        svg.appendChild(mk('text', { x: px, y: yLbl + 6, 'text-anchor': 'middle', style: pilih ? 'font-weight:600;fill:#131A28' : '' }, nm));
+        svg.appendChild(mk('text', { x: px, y: yLbl + 19, 'text-anchor': 'middle', class: 'kmt' }, KP.km(s[1])));
+        akhirKanan = px + lebar / 2;
+      }
+    });
+  }
+
+  new ResizeObserver(function () { ulang(); }).observe(document.getElementById('profil'));
+  document.getElementById('tutupProfil').onclick = function () { document.getElementById('profil').classList.remove('buka'); aktif = null; };
+})(window.KP);
+</script>

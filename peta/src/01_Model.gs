@@ -1,0 +1,400 @@
+/**
+ * 01_Model.gs — fungsi murni peta prasarana: membaca nilai tab (bentuk getValues), menggabungkan geometri,
+ * rujukan km, THI per petak, dan kejadian. Tidak memanggil layanan Google sehingga dapat diuji di Node
+ * (peta/tests/test_model.js) dan dipakai alat lokal (peta/tools/bangun_paket.js).
+ */
+var Model = (function () {
+  'use strict';
+
+  /** Dekode deret selisih bilangan bulat → [[lon, lat], ...]. */
+  function dekode(a, sk) {
+    var out = [], x = 0, y = 0;
+    for (var i = 0; i + 1 < a.length; i += 2) { x += a[i]; y += a[i + 1]; out.push([x / sk, y / sk]); }
+    return out;
+  }
+
+  /** Tab [[judul...], [nilai...]] → array objek. Baris kosong dilewati. */
+  function baris(tab) {
+    if (!tab || tab.length < 2) return [];
+    var h = tab[0].map(function (x) { return String(x).trim(); }), out = [];
+    for (var i = 1; i < tab.length; i++) {
+      var r = tab[i], o = {}, isi = false;
+      for (var j = 0; j < h.length; j++) {
+        var v = r[j];
+        if (v !== '' && v !== null && v !== undefined) isi = true;
+        o[h[j]] = v === undefined ? '' : v;
+      }
+      if (isi) out.push(o);
+    }
+    return out;
+  }
+
+  function num(v) {
+    if (v === '' || v === null || v === undefined) return null;
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v).trim().replace(/\s/g, '');
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(',', '.');
+    var n = parseFloat(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function teks(v) { return v === null || v === undefined ? '' : String(v).trim(); }
+
+  function jarakM(a, b) {
+    var R = 6371000, r = Math.PI / 180;
+    var dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+
+  function panjangGaris(g) { var t = 0; for (var i = 1; i < g.length; i++) t += jarakM(g[i - 1], g[i]); return t; }
+
+  /** Titik pada pecahan f (0..1) panjang garis. */
+  function titikPada(g, f) {
+    if (!g || !g.length) return null;
+    if (g.length === 1 || f <= 0) return g[0].slice();
+    var L = panjangGaris(g), tuju = Math.min(1, f) * L, jalan = 0;
+    for (var i = 1; i < g.length; i++) {
+      var d = jarakM(g[i - 1], g[i]);
+      if (jalan + d >= tuju && d > 0) {
+        var t = (tuju - jalan) / d;
+        return [g[i - 1][0] + (g[i][0] - g[i - 1][0]) * t, g[i - 1][1] + (g[i][1] - g[i - 1][1]) * t];
+      }
+      jalan += d;
+    }
+    return g[g.length - 1].slice();
+  }
+
+  /** Potongan garis antara pecahan f0..f1. */
+  function potongGaris(g, f0, f1) {
+    if (!g || g.length < 2) return [];
+    var L = panjangGaris(g), a = Math.max(0, Math.min(f0, f1)) * L, b = Math.min(1, Math.max(f0, f1)) * L;
+    var out = [], jalan = 0;
+    out.push(titikPada(g, a / L));
+    for (var i = 1; i < g.length; i++) {
+      jalan += jarakM(g[i - 1], g[i]);
+      if (jalan > a && jalan < b) out.push(g[i].slice());
+    }
+    out.push(titikPada(g, b / L));
+    return out;
+  }
+
+  /** Kilometer dari teks laporan: "34+000", "Km 22+2/3" (hektometer), "16 + 100/200" (meter), "37,500/600". */
+  function parseKm(v) {
+    var s = teks(v).toLowerCase().replace(/km\.?/g, '').replace(/\s+/g, '');
+    if (!s) return null;
+    var m = s.match(/^(\d{1,3})[+,](\d+)(?:\/(\d+))?/);
+    if (!m) { var n = num(s); return n !== null && n < 1500 ? n : null; }
+    var km = +m[1], a = m[2], b = m[3];
+    if (b === undefined) return km + (a.length >= 3 ? +a / 1000 : +a / 10);
+    var fa = +a, fb = +b;
+    if (a.length <= 2 && b.length <= 2 && fa < 10 && fb <= 10) return km + (fa + fb) / 20;
+    return km + (fa + fb) / 2000;
+  }
+
+  /** Tanggal laporan: serial Excel, Date, "Minggu, 02 Maret 2025", "2025-03-02". Mengembalikan "YYYY-MM-DD". */
+  var BLN = { januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6, juli: 7, agustus: 8, september: 9,
+    oktober: 10, november: 11, desember: 12 };
+  function parseTanggal(v) {
+    if (v instanceof Date) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
+    var n = typeof v === 'number' ? v : (/^\d{5}(\.\d+)?$/.test(teks(v)) ? +teks(v) : null);
+    if (n && n > 20000 && n < 80000) {
+      var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86400000);
+      return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    }
+    var s = teks(v).toLowerCase(), m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = s.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    if (m && BLN[m[2]]) return m[3] + '-' + pad(BLN[m[2]]) + '-' + pad(+m[1]);
+    return '';
+  }
+  function pad(x) { return (x < 10 ? '0' : '') + x; }
+
+  /** Bangun jaringan prasarana dari tab Basis Data Prasarana + seed geometri. */
+  function prasarana(tab, geo) {
+    var sk = geo.skala;
+    var gPetak = {};
+    Object.keys(geo.petak).forEach(function (k) { gPetak[k] = dekode(geo.petak[k], sk.petak); });
+    var koord = geo.stasiun;
+
+    var blok = {};
+    baris(tab.lembar_blok).forEach(function (b) {
+      blok[b.blok_id] = { id: b.blok_id, lembar: teks(b.lembar), wilayah: teks(b.wilayah),
+        awal: teks(b.stasiun_awal), akhir: teks(b.stasiun_akhir), titik: [], ruas: [] };
+    });
+    baris(tab.titik_km).forEach(function (t) {
+      var b = blok[t.blok_id]; if (!b) return;
+      b.titik.push({ id: t.titik_id, urut: num(t.urut), km: num(t.km), kode: teks(t.kode), nama: teks(t.nama),
+        jenis: teks(t.jenis) });
+    });
+    Object.keys(blok).forEach(function (k) { blok[k].titik.sort(function (a, b) { return a.urut - b.urut; }); });
+
+    var st = {};
+    baris(tab.stasiun).forEach(function (s) {
+      var kode = teks(s.kode); if (!kode) return;
+      var c = koord[kode];
+      st[kode] = { k: kode, n: teks(s.nama), w: teks(s.wilayah), lembar: teks(s.lembar),
+        lat: c ? c[0] : null, lon: c ? c[1] : null, el: c ? c[2] : null,
+        upt: c ? teks(c[5]) : '', resor: c ? teks(c[6]) : '', km: [], emp: null, petak: [] };
+    });
+
+    var petak = [];
+    baris(tab.petak).forEach(function (p) {
+      var a = teks(p.dari_stasiun), b = teks(p.ke_stasiun);
+      if (!a || !b || a === b) return;
+      var km0 = num(p.km_dari), km1 = num(p.km_ke);
+      if (km1 !== null && km0 !== null && km1 < km0) return;   // pindah basis km (blok baru) bukan petak
+      var g = gPetak[a + '-' + b], arah = 1;
+      if (!g && gPetak[b + '-' + a]) { g = gPetak[b + '-' + a].slice().reverse(); arah = -1; }
+      var lurus = false;
+      if (!g && st[a] && st[b] && st[a].lat !== null && st[b].lat !== null) {
+        var gl = [[st[a].lon, st[a].lat], [st[b].lon, st[b].lat]], jk = num(p.jarak_km);
+        // garis lurus hanya bila jarak udara wajar terhadap jarak tertulis (mencegah garis antar-lembar)
+        if (jk !== null && jarakM(gl[0], gl[1]) <= jk * 1000 * 1.3 + 1500) { g = gl; lurus = true; }
+      }
+      var o = { id: a + '-' + b, a: a, b: b, blok: teks(p.blok_id), wilayah: teks(p.wilayah), dari: teks(p.dari_titik),
+        km0: km0, km1: km1, jarak: num(p.jarak_km), g: g || null, lurus: lurus, arah: arah, vmax: [], lereng: [] };
+      petak.push(o);
+      if (blok[o.blok]) blok[o.blok].ruas.push(o);
+      if (st[a]) st[a].petak.push(o.id);
+      if (st[b]) st[b].petak.push(o.id);
+    });
+    var urut = {};
+    Object.keys(blok).forEach(function (k) { blok[k].titik.forEach(function (t) { urut[t.id] = t.urut; }); });
+    Object.keys(blok).forEach(function (k) {
+      var b = blok[k];
+      b.ruas.sort(function (x, y) { return (urut[x.dari] || 0) - (urut[y.dari] || 0); });
+      // rantai = urutan petak bersambung dengan satu basis km; berganti bila petak tidak menyambung
+      b.rantai = [];
+      b.ruas.forEach(function (r) {
+        var akhir = b.rantai[b.rantai.length - 1];
+        if (!akhir || akhir[akhir.length - 1].b !== r.a) { akhir = []; b.rantai.push(akhir); }
+        r.rantai = b.rantai.length - 1;
+        akhir.push(r);
+      });
+    });
+
+    blokKmStasiun(blok, st);
+
+    baris(tab.batas_kecepatan).forEach(function (v) {
+      var b = blok[v.blok_id], k0 = num(v.km_antara), k1 = num(v.km_dengan), kmj = num(v.dibatasi_kmj);
+      if (!b || k0 === null || k1 === null || !kmj) return;
+      var lo = Math.min(k0, k1), hi = Math.max(k0, k1);
+      b.ruas.forEach(function (r) {
+        if (r.km0 === null || r.km1 === null) return;
+        if (hi >= r.km0 && lo <= r.km1) r.vmax.push([lo, hi, kmj, teks(v.arah_antara)]);
+      });
+    });
+    baris(tab.profil_segmen).forEach(function (s) {
+      var b = blok[s.blok_id], k0 = num(s.km_dari), k1 = num(s.km_ke), n = num(s.nilai);
+      if (!b || k0 === null || k1 === null || n === null || !/lereng/.test(teks(s.kolom))) return;
+      b.ruas.forEach(function (r) {
+        if (r.km0 !== null && k1 > r.km0 && k0 < r.km1) r.lereng.push(n);
+      });
+    });
+    var tinggi = {};
+    baris(tab.tinggi_profil).forEach(function (h) { var t = num(h.tinggi_m_dpl); if (t !== null) tinggi[teks(h.titik_id)] = t; });
+
+    var emp = {};
+    baris(tab.emplasemen).forEach(function (e) {
+      emp[teks(e.emplasemen_id)] = { id: teks(e.emplasemen_id), kode: teks(e.kode), jalur: [], km: num(e.km),
+        lain: teks(e.teks_lain), titik: teks(e.titik_id) };
+    });
+    baris(tab.emplasemen_jalur).forEach(function (j) {
+      var e = emp[teks(j.emplasemen_id)]; if (!e) return;
+      e.jalur.push([teks(j.jalur), num(j.panjang_m)]);
+    });
+    Object.keys(emp).forEach(function (id) {
+      var e = emp[id], s = st[e.kode]; if (!s) return;
+      if (!s.emp || e.jalur.length > s.emp.jalur.length) s.emp = { id: e.id, jalur: e.jalur, km: e.km };
+      if (s.el === null && tinggi[e.titik] !== undefined) s.el = tinggi[e.titik];
+    });
+
+    return { blok: blok, stasiun: st, petak: petak };
+  }
+
+  function blokKmStasiun(blok, st) {
+    Object.keys(blok).forEach(function (k) {
+      blok[k].titik.forEach(function (t) {
+        if (t.kode && st[t.kode] && t.km !== null) st[t.kode].km.push([k, t.km]);
+      });
+    });
+  }
+
+  /** Posisi km pada blok: [lon, lat, petakId] atau null bila di luar rentang petak blok. */
+  function posisiKm(prs, blokId, km, rantai) {
+    var b = prs.blok[blokId]; if (!b || km === null) return null;
+    var daftar = rantai === undefined ? b.ruas : (b.rantai[rantai] || []);
+    for (var i = 0; i < daftar.length; i++) {
+      var r = daftar[i];
+      if (r.g && r.km0 !== null && r.km1 > r.km0 && km >= r.km0 && km <= r.km1) {
+        var p = titikPada(r.g, (km - r.km0) / (r.km1 - r.km0));
+        return [p[0], p[1], r.id];
+      }
+    }
+    return null;
+  }
+
+  /** Petak GAPEKA yang tercakup petak laporan A-B (A dan B boleh tidak bersebelahan, mis. CCR-PRK = CCR-CJE + CJE-PRK). */
+  function rentangPetak(prs, a, b) {
+    var hasil = [];
+    Object.keys(prs.blok).some(function (k) {
+      return prs.blok[k].rantai.some(function (r) {
+        var ia = -1, ib = -1;
+        for (var i = 0; i < r.length; i++) { if (r[i].a === a && ia < 0) ia = i; if (r[i].b === b) ib = i; }
+        if (ia >= 0 && ib >= ia) { hasil = r.slice(ia, ib + 1); return true; }
+        ia = -1; ib = -1;
+        for (var j = 0; j < r.length; j++) { if (r[j].a === b && ia < 0) ia = j; if (r[j].b === a) ib = j; }
+        if (ia >= 0 && ib >= ia) { hasil = r.slice(ia, ib + 1); return true; }
+        return false;
+      });
+    });
+    return hasil;
+  }
+
+  /** THI bulan terakhir per petak laporan. Semua baris (beda UPT/jalur) dipertahankan; gabungan tertimbang panjang. */
+  function thiPetak(rows, prs) {
+    var data = baris(rows).filter(function (r) { return /petak/i.test(teks(r.Tingkat)); });
+    var akhir = data.reduce(function (m, r) { var p = teks(r.Periode); return p > m ? p : m; }, '');
+    var per = {};
+    data.forEach(function (r) {
+      if (teks(r.Periode) !== akhir) return;
+      var unit = teks(r.Unit), m = unit.match(/^([A-Z0-9]+)-([A-Z0-9]+)\s*(.*)$/);
+      if (!m) return;
+      var hi = num(r['Healthy Index']);
+      if (hi === null || hi > 100) return;
+      var id = m[1] + '-' + m[2];
+      var o = per[id] || (per[id] = { id: id, a: m[1], b: m[2], periode: akhir, bulan: teks(r.Bulan), baris: [] });
+      o.baris.push({ jalur: m[3], upt: teks(r['Kode UPT JR']), panjang: num(r['Panjang Petak Jalan (mSp)']),
+        hi: hi, ci: num(r['Condition Index']), mi: num(r['Maintenance Index']),
+        drainase: num(r['Konstruksi - Drainase (30%)']), lereng: num(r['Konstruksi - Badan Jalan dan Lereng (50%)']),
+        lingkungan: num(r['Konstruksi - Lingkungan (20%)']), grade: teks(r['Grade Healthy Index']) });
+    });
+    return Object.keys(per).map(function (id) {
+      var o = per[id], tot = 0, w = 0;
+      o.baris.forEach(function (b) { if (b.panjang) { tot += b.panjang; w += b.panjang * b.hi; } });
+      o.hi = tot ? Math.round(w / tot * 10) / 10 : o.baris[0].hi;
+      o.panjang = tot;
+      o.ruas = prs ? rentangPetak(prs, o.a, o.b).map(function (r) { return r.id; }) : [];
+      return o;
+    });
+  }
+
+  var KELAS = [
+    [/alam|longsor|banjir|gempa|pohon/i, 'alam'],
+    [/lokomotif|kereta -|gerbong|pembangkit|krd|krl/i, 'sarana'],
+    [/jalan rel|jembatan|persinyalan|wesel|laa|sintelis|prasarana/i, 'prasarana']
+  ];
+  function kelas(r) {
+    var s = teks(r['Kategori gangguan']) + ' ' + teks(r.Subgangguan);
+    for (var i = 0; i < KELAS.length; i++) if (KELAS[i][0].test(s)) return KELAS[i][1];
+    return 'operasional';
+  }
+
+  /**
+   * Kejadian ditempatkan: km tertulis (±0,5 km dari rentang petak) → tengah petak → stasiun.
+   * Kejadian tanpa petak/stasiun yang dikenal tidak digambar (dihitung di stat.tanpaLokasi).
+   */
+  function kejadian(rows, prs, dari) {
+    var out = [], stat = { km: 0, petak: 0, stasiun: 0, tanpaLokasi: 0 };
+    baris(rows).forEach(function (r) {
+      var tgl = parseTanggal(r['Tanggal kejadian']);
+      if (!tgl || (dari && tgl < dari)) return;
+      var pj = teks(r['Petak jalan']).toUpperCase().replace(/\s/g, ''), stn = teks(r.Stasiun).toUpperCase();
+      var km = parseKm(r.Kilometer), pos = null, cara = '';
+      var pm = pj.match(/^([A-Z0-9]+)-([A-Z0-9]+)$/), ruas = pm ? rentangPetak(prs, pm[1], pm[2]) : [];
+      if (ruas.length && km !== null) {
+        var lo = Math.min(ruas[0].km0, ruas[ruas.length - 1].km1) - 0.5, hi = Math.max(ruas[0].km0, ruas[ruas.length - 1].km1) + 0.5;
+        if (km >= lo && km <= hi) {
+          var kk = Math.max(ruas[0].km0, Math.min(ruas[ruas.length - 1].km1, km));
+          pos = posisiKm(prs, ruas[0].blok, kk, ruas[0].rantai); if (pos) cara = 'km';
+        }
+      }
+      if (!pos && ruas.length) {
+        var tengah = ruas[Math.floor(ruas.length / 2)];
+        if (tengah.g) { var t = titikPada(tengah.g, ruas.length % 2 ? 0.5 : 0); pos = [t[0], t[1], tengah.id]; cara = 'petak'; }
+      }
+      if (!pos && prs.stasiun[stn] && prs.stasiun[stn].lat !== null) {
+        pos = [prs.stasiun[stn].lon, prs.stasiun[stn].lat, null]; cara = 'stasiun';
+      }
+      if (!pos) { stat.tanpaLokasi++; return; }
+      stat[cara]++;
+      out.push({ tgl: tgl, kelas: kelas(r), sub: teks(r.Subgangguan), judul: teks(r['Judul gangguan']),
+        ket: teks(r['Keterangan kejadian']).slice(0, 280), petak: pj, stasiun: stn, kmTeks: teks(r.Kilometer),
+        km: km, menit: num(r['Total Andil Kelka (menit)']) || 0, ka: teks(r['Nomor kereta api terkait']),
+        lon: pos[0], lat: pos[1], ruas: pos[2], cara: cara });
+    });
+    out.sort(function (a, b) { return a.tgl < b.tgl ? 1 : -1; });
+    return { daftar: out, stat: stat };
+  }
+
+  /** Paket untuk klien: GeoJSON ringkas + indeks stasiun/petak. */
+  function paket(prs, geo, op) {
+    var fJalur = geo.jalur.map(function (j, i) {
+      return { type: 'Feature', id: i, properties: { listrik: j[0], nama: j[1] },
+        geometry: { type: 'LineString', coordinates: dekode(j[2], geo.skala.jalur) } };
+    });
+    var thi = {}; (op && op.thi || []).forEach(function (t) { t.ruas.forEach(function (id) { thi[id] = t; }); });
+    var fPetak = prs.petak.filter(function (p) { return p.g; }).map(function (p, i) {
+      var t = thi[p.id];
+      return { type: 'Feature', id: i, properties: { id: p.id, a: p.a, b: p.b, blok: p.blok, km0: p.km0, km1: p.km1,
+        jarak: p.jarak, lurus: p.lurus ? 1 : 0, thi: t ? t.hi : -1, vmin: p.vmax.length ? Math.min.apply(null, p.vmax.map(function (v) { return v[2]; })) : 0 },
+        geometry: { type: 'LineString', coordinates: p.g.map(function (c) { return [r5(c[0]), r5(c[1])]; }) } };
+    });
+    var fVmax = [];
+    prs.petak.forEach(function (p) {
+      if (!p.g || p.km1 === null || p.km1 <= p.km0) return;
+      p.vmax.forEach(function (v) {
+        var f0 = (v[0] - p.km0) / (p.km1 - p.km0), f1 = (v[1] - p.km0) / (p.km1 - p.km0);
+        var g = potongGaris(p.g, Math.max(0, f0), Math.min(1, f1));
+        if (g.length > 1) fVmax.push({ type: 'Feature', properties: { kmj: v[2], km0: v[0], km1: v[1], petak: p.id },
+          geometry: { type: 'LineString', coordinates: g } });
+      });
+    });
+    var fSt = Object.keys(prs.stasiun).filter(function (k) { return prs.stasiun[k].lat !== null; }).map(function (k) {
+      var s = prs.stasiun[k];
+      return { type: 'Feature', properties: { k: k, n: s.n, w: s.w, besar: s.emp && s.emp.jalur.length >= 4 ? 1 : 0 },
+        geometry: { type: 'Point', coordinates: [s.lon, s.lat] } };
+    });
+    var fKej = (op && op.kejadian ? op.kejadian.daftar : []).map(function (e, i) {
+      return { type: 'Feature', id: i, properties: { i: i, kelas: e.kelas, menit: e.menit, tgl: e.tgl, cara: e.cara },
+        geometry: { type: 'Point', coordinates: [r5(e.lon), r5(e.lat)] } };
+    });
+    var fWil = geo.wilayah.map(function (w, i) {
+      return { type: 'Feature', id: i, properties: { nama: w[0] },
+        geometry: { type: 'MultiPolygon', coordinates: w[1].map(function (r) { return [dekode(r, geo.skala.wilayah)]; }) } };
+    });
+    var stasiun = {}, petak = {};
+    Object.keys(prs.stasiun).forEach(function (k) {
+      var s = prs.stasiun[k];
+      stasiun[k] = { k: k, n: s.n, w: s.w, upt: s.upt, resor: s.resor, el: s.el, km: s.km, emp: s.emp, petak: s.petak,
+        lat: s.lat, lon: s.lon };
+    });
+    prs.petak.forEach(function (p) {
+      petak[p.id] = { id: p.id, a: p.a, b: p.b, blok: p.blok, wilayah: p.wilayah, km0: p.km0, km1: p.km1, jarak: p.jarak,
+        vmax: p.vmax, lereng: p.lereng.length ? Math.max.apply(null, p.lereng) : null };
+    });
+    var blok = {};
+    Object.keys(prs.blok).forEach(function (k) {
+      var b = prs.blok[k];
+      blok[k] = { id: k, lembar: b.lembar, wilayah: b.wilayah, awal: b.awal, akhir: b.akhir,
+        titik: b.titik.filter(function (t) { return t.kode; }).map(function (t) { return [t.kode, t.km]; }) };
+    });
+    return {
+      geo: { jalur: fc(fJalur), petak: fc(fPetak), vmax: fc(fVmax), stasiun: fc(fSt), kejadian: fc(fKej), wilayah: fc(fWil) },
+      stasiun: stasiun, petak: petak, blok: blok,
+      thi: op && op.thi ? op.thi : [], kejadian: op && op.kejadian ? op.kejadian.daftar : [],
+      stat: op && op.kejadian ? op.kejadian.stat : null, lisensi: geo.lisensi
+    };
+  }
+  function fc(f) { return { type: 'FeatureCollection', features: f }; }
+  function r5(x) { return Math.round(x * 1e5) / 1e5; }
+
+  return { dekode: dekode, baris: baris, num: num, parseKm: parseKm, parseTanggal: parseTanggal, prasarana: prasarana,
+    posisiKm: posisiKm, rentangPetak: rentangPetak, thiPetak: thiPetak, kejadian: kejadian, paket: paket,
+    titikPada: titikPada, potongGaris: potongGaris, panjangGaris: panjangGaris };
+})();
+
+if (typeof module !== 'undefined') module.exports = Model;
