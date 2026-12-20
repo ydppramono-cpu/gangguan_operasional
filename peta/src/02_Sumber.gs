@@ -11,6 +11,44 @@ var Sumber = (function () {
 
   function idDari_(v) { var m = String(v).match(/\/d\/([A-Za-z0-9_-]{20,})/); return m ? m[1] : v; }
 
+  /**
+   * Buka spreadsheet hanya-baca. SpreadsheetApp dulu; bila izin token kurang (galat "Specified permissions are not sufficient"),
+   * baca lewat Sheets API v4 (layanan lanjutan Sheets bila aktif, selain itu REST + token skrip). Hasil: { getSheetByName }.
+   */
+  function buka_(id) {
+    try { return SpreadsheetApp.openById(id); } catch (e) {
+      if (!/permission|izin|not sufficient/i.test(e.message)) throw e;
+      console.warn('SpreadsheetApp ditolak (' + e.message.slice(0, 80) + '); membaca lewat Sheets API.');
+      return sheetsApi_(id);
+    }
+  }
+  function sheetsApi_(id) {
+    var ambil = function (nama) {
+      var a1 = "'" + nama.replace(/'/g, "''") + "'", opsi = { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' };
+      if (typeof Sheets !== 'undefined' && Sheets.Spreadsheets) {
+        try { return Sheets.Spreadsheets.Values.get(id, a1, opsi).values || []; } catch (e) { if (/Unable to parse range|not found/i.test(e.message)) return null; throw e; }
+      }
+      var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/' + encodeURIComponent(a1) +
+        '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER';
+      var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+      if (r.getResponseCode() === 400 && /Unable to parse range/.test(r.getContentText())) return null;
+      if (r.getResponseCode() !== 200) {
+        throw new Error('Sheets API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200) +
+          ' — tambahkan layanan "Google Sheets API" di editor (Services +) lalu jalankan ulang.');
+      }
+      return JSON.parse(r.getContentText()).values || [];
+    };
+    return {
+      getSheetByName: function (nama) {
+        var v = ambil(nama); if (v === null) return null;
+        var lebar = v.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+        v = v.map(function (r) { while (r.length < lebar) r.push(''); return r; });
+        return { getLastRow: function () { return v.length; }, getLastColumn: function () { return lebar; },
+          getRange: function () { return { getValues: function () { return v; } }; } };
+      }
+    };
+  }
+
   function tab_(ss, nama) {
     var sh = ss.getSheetByName(nama);
     if (!sh || sh.getLastRow() < 1) return [];
@@ -28,20 +66,20 @@ var Sumber = (function () {
   function bangun_() {
     var id = idDari_(prop_(KONFIG.PROP.PRASARANA));
     if (!id) throw new Error('Script Property ' + KONFIG.PROP.PRASARANA + ' belum diisi.');
-    var ss = SpreadsheetApp.openById(id), tab = {};
+    var ss = buka_(id), tab = {};
     KONFIG.TAB_PRASARANA.forEach(function (n) { tab[n] = tab_(ss, n); });
     var prs = Model.prasarana(tab, SEED_GEOMETRI), op = {};
     var thiId = idDari_(prop_(KONFIG.PROP.THI));
-    if (thiId) op.thi = Model.thiPetak(tab_(SpreadsheetApp.openById(thiId), KONFIG.TAB_THI), prs);
+    if (thiId) op.thi = Model.thiPetak(tab_(buka_(thiId), KONFIG.TAB_THI), prs);
     var gId = idDari_(prop_(KONFIG.PROP.GANGGUAN));
     if (gId) {
       var d = new Date(); d.setMonth(d.getMonth() - KONFIG.KEJADIAN_BULAN);
       var batas = Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd');
-      op.kejadian = Model.kejadian(gangguanTerbaru_(SpreadsheetApp.openById(gId), batas), prs, batas);
+      op.kejadian = Model.kejadian(gangguanTerbaru_(buka_(gId), batas), prs, batas);
     }
     var refId = idDari_(prop_(KONFIG.PROP.REFERENSI));
     if (refId) {
-      var rs = SpreadsheetApp.openById(refId), rt = {};
+      var rs = buka_(refId), rt = {};
       KONFIG.TAB_REFERENSI.forEach(function (n) { rt[n] = tab_(rs, n); });
       op.fasilitas = Model.fasilitas(rt.depo_ka_2025, rt.duksar_lok_depo, osm_(), prs, SEED_GEOMETRI, KURASI_FASILITAS);
       op.jpl = Model.jpl(rt.jpl, prs, SEED_GEOMETRI);
@@ -70,8 +108,10 @@ var Sumber = (function () {
    * hasil { ok:false, catatan } (tidak melempar galat, agar segarkanPeta tetap jalan).
    */
   function sinkronOsm() {
+    // Ringan: hanya objek bertag rel/lahan rel (filter nama pada semua objek Indonesia terlalu berat dan ditolak cermin).
     var q = '[out:json][timeout:120];area["ISO3166-1"="ID"][admin_level=2]->.a;(' +
-      'nwr["railway"~"^(depot|workshop)$"](area.a);nwr["name"~"^(Depo|Dipo|Balai Yasa)",i](area.a););out center tags;';
+      'nwr["railway"~"^(depot|workshop|engine_shed)$"](area.a);nwr["landuse"="railway"]["name"](area.a);' +
+      'nwr["railway"]["name"~"Depo|Dipo|Balai Yasa",i](area.a););out center tags;';
     var catatan = [], out = null, sumber = '', mulai = Date.now();
     KONFIG.OVERPASS.some(function (url) {
       var putus = false;   // host tak terjangkau → GET ke host yang sama dilewati
@@ -94,6 +134,7 @@ var Sumber = (function () {
         }
       });
     });
+    if (!out) { var g = geocoder_(catatan); if (g.length) { out = g; sumber = 'geocoder OSM (Photon/Nominatim)'; } }
     if (!out) return { ok: false, n: osm_().length, catatan: catatan };
     var js = JSON.stringify(out), P = PropertiesService.getScriptProperties(), lama = +(P.getProperty(KONFIG.PROP.OSM + '_N') || 0), isi = {};
     var n = Math.ceil(js.length / 8500);
@@ -102,6 +143,28 @@ var Sumber = (function () {
     P.setProperties(isi);
     for (var j = n; j < lama; j++) P.deleteProperty(KONFIG.PROP.OSM + '_' + j);
     return { ok: true, n: out.length, balaiYasa: out.filter(function (f) { return /balai\s*yasa/i.test(f.nama); }).length, sumber: sumber, catatan: catatan };
+  }
+
+  /** Cadangan: cari nama fasilitas di Photon lalu Nominatim (keduanya data OSM), batas Indonesia. */
+  function geocoder_(catatan) {
+    var el = [];
+    KONFIG.CARI_FASILITAS.forEach(function (kata) {
+      var dapat = false;
+      try {
+        var r = UrlFetchApp.fetch(KONFIG.PHOTON + '?q=' + encodeURIComponent(kata) + '&bbox=94,-11.5,141.5,6.5&limit=50', { muteHttpExceptions: true });
+        if (r.getResponseCode() === 200) { var a = Model.elemenGeocoder(r.getContentText()); el = el.concat(a); dapat = a.length > 0; }
+        else catatan.push('photon "' + kata + '": HTTP ' + r.getResponseCode());
+      } catch (e) { catatan.push('photon "' + kata + '": ' + e.message); }
+      if (dapat) return;
+      try {
+        Utilities.sleep(1100);   // kebijakan Nominatim: ≤ 1 permintaan per detik
+        var n = UrlFetchApp.fetch(KONFIG.NOMINATIM + '?format=jsonv2&countrycodes=id&limit=50&q=' + encodeURIComponent(kata),
+          { muteHttpExceptions: true, headers: { Referer: ScriptApp.getService().getUrl() || 'https://script.google.com' } });
+        if (n.getResponseCode() === 200) el = el.concat(Model.elemenGeocoder(n.getContentText()));
+        else catatan.push('nominatim "' + kata + '": HTTP ' + n.getResponseCode());
+      } catch (e) { catatan.push('nominatim "' + kata + '": ' + e.message); }
+    });
+    return Model.ringkasOsm(el);
   }
 
   function simpan_(obj) {

@@ -41,6 +41,8 @@ OpenRailwayMap, InaRISK BNPB, Badan Geologi, dan ESDM. Proyek ini terpisah dari 
    `emplasemen_svg.json` yang dapat dibaca akun skrip.
 4. Jalankan `cekPengaturan`, lalu `sinkronFasilitasOsm` (mengambil depo & balai yasa dari OpenStreetMap lewat Overpass,
    disimpan di Script Properties `FASILITAS_OSM_JSON_*`, lalu membangun ulang paket). Ulangi bila OSM diperbarui.
+   Urutan sumber: lima cermin Overpass → Photon → Nominatim; semua gagal = data lama dipertahankan, peta tetap dibangun.
+   Spreadsheet dibaca lewat SpreadsheetApp; bila izin token ditolak, otomatis lewat Sheets API (layanan lanjutan `Sheets`).
 5. Jalankan `ujiLapisanLuar` untuk melihat layanan luar yang menjawab dari server (nama layanan InaRISK dicari otomatis
    di folder layanan; lapisan yang menolak CORS peramban dimuat lewat proksi server `apiUbin`).
 6. Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone).

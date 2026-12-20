@@ -100,5 +100,12 @@ assert.strictEqual(JSON.stringify(ex.map(x => x.id + ':' + x.nama)), JSON.string
 assert.strictEqual(ex[1].lat, -7.8);
 assert.strictEqual(Model.ringkasOsm(Model.elemenOverpass(JSON.stringify({ elements: [{ type: 'node', id: 5, lat: -6, lon: 107, tags: { name: 'Dipo Lokomotif X' } }] })))[0].id, 'n5');
 assert.throws(() => Model.elemenOverpass('<?xml version="1.0"?><osm><remark>runtime error: timeout</remark></osm>'), /timeout/);
-assert.throws(() => Model.elemenOverpass('<html><body>Too Many Requests</body></html>'), /bukan jawaban Overpass/);
+assert.throws(() => Model.elemenOverpass('<html><body>Too Many Requests</body></html>'), /bukan jawaban Overpass: Too Many Requests/);
+assert.throws(() => Model.elemenOverpass('<?xml version="1.0"?><!DOCTYPE html><html><body><p><strong style="color:#FF0000">Error</strong>: runtime error: Query timed out in "query" at line 1</p></body></html>'), /Overpass menolak: runtime error: Query timed out/);
+// Geocoder cadangan: Photon (GeoJSON, negara lain dibuang) dan Nominatim
+const ph = Model.ringkasOsm(Model.elemenGeocoder(JSON.stringify({ features: [
+  { geometry: { coordinates: [110.37, -7.79] }, properties: { osm_type: 'W', osm_id: 7, name: 'Balai Yasa Yogyakarta', countrycode: 'ID', osm_key: 'railway', osm_value: 'workshop' } },
+  { geometry: { coordinates: [101, 3] }, properties: { osm_type: 'N', osm_id: 8, name: 'Depo Kereta Kuala', countrycode: 'MY' } }] })));
+assert.strictEqual(ph.length, 1); assert.strictEqual(ph[0].id, 'w7'); assert.strictEqual(ph[0].rw, 'workshop');
+assert.strictEqual(Model.ringkasOsm(Model.elemenGeocoder(JSON.stringify([{ osm_type: 'node', osm_id: 9, lat: '-6.2', lon: '106.8', name: 'Dipo Lokomotif Jatinegara', class: 'railway', type: 'depot' }])))[0].id, 'n9');
 console.log('LULUS — model peta: Overpass JSON/XML, km laporan, tanggal, rantai km, posisi km, THI multi-baris, penempatan kejadian, JPL, resor, depo, paket');

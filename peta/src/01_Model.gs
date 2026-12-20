@@ -493,7 +493,12 @@ var Model = (function () {
       if (!j.elements.length && j.remark) throw new Error('Overpass: ' + j.remark);
       return j.elements;
     }
-    if (!/<osm[\s>]/.test(t)) throw new Error('bukan jawaban Overpass: ' + t.slice(0, 160).replace(/\s+/g, ' '));
+    if (!/<osm[\s>]/.test(t)) {
+      // Halaman galat Overpass (XHTML): ambil kalimat "Error: …" agar penyebabnya terbaca di log.
+      var pe = /<strong[^>]*>\s*Error\s*<\/strong>\s*:?\s*([\s\S]*?)<\/p>/i.exec(t) || /<title>([\s\S]*?)<\/title>/i.exec(t);
+      throw new Error((pe ? 'Overpass menolak: ' + pe[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+        : 'bukan jawaban Overpass: ' + t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 220));
+    }
     var atr = function (s, k) { var m = new RegExp('\\b' + k + '="([^"]*)"').exec(s); return m ? m[1] : undefined; };
     var ent = function (v) { return String(v).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); };
     var out = [], re = /<(node|way|relation)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/g, m;
@@ -509,6 +514,23 @@ var Model = (function () {
     }
     if (!out.length) { var rm = /<remark>([\s\S]*?)<\/remark>/.exec(t); if (rm) throw new Error('Overpass: ' + rm[1].trim().slice(0, 200)); }
     return out;
+  }
+
+  /** GeoJSON Photon / JSON Nominatim → bentuk elemen Overpass (type, id, lat, lon, tags.name, tags.railway). */
+  function elemenGeocoder(teksJawab) {
+    var j = JSON.parse(String(teksJawab || ''));
+    var tipe = { N: 'node', W: 'way', R: 'relation', node: 'node', way: 'way', relation: 'relation' };
+    if (j && j.features) {
+      return j.features.map(function (f) {
+        var p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
+        return { type: tipe[p.osm_type] || 'node', id: p.osm_id, lat: +c[1], lon: +c[0],
+          tags: { name: p.name || '', railway: p.osm_key === 'railway' ? p.osm_value : '' }, cc: p.countrycode };
+      }).filter(function (e) { return !e.cc || e.cc === 'ID'; });
+    }
+    return (j || []).map(function (r) {
+      return { type: tipe[r.osm_type] || 'node', id: r.osm_id, lat: +r.lat, lon: +r.lon,
+        tags: { name: r.name || String(r.display_name || '').split(',')[0], railway: r.class === 'railway' ? r.type : '' } };
+    });
   }
 
   /** Elemen Overpass → titik ringkas depo/balai yasa (nama wajib memuat depo/dipo/balai yasa), tanpa kembar. */
@@ -619,7 +641,7 @@ var Model = (function () {
 
   return { dekode: dekode, baris: baris, num: num, parseKm: parseKm, parseTanggal: parseTanggal, prasarana: prasarana,
     posisiKm: posisiKm, rentangPetak: rentangPetak, thiPetak: thiPetak, kejadian: kejadian, paket: paket,
-    jpl: jpl, resor: resor, fasilitas: fasilitas, elemenOverpass: elemenOverpass, ringkasOsm: ringkasOsm, auditReferensi: auditReferensi, jarakM: jarakM,
+    jpl: jpl, resor: resor, fasilitas: fasilitas, elemenOverpass: elemenOverpass, elemenGeocoder: elemenGeocoder, ringkasOsm: ringkasOsm, auditReferensi: auditReferensi, jarakM: jarakM,
     titikPada: titikPada, potongGaris: potongGaris, panjangGaris: panjangGaris };
 })();
 
