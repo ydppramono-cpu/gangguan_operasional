@@ -46,8 +46,9 @@ function cekPengaturan() {
 /** Tarik depo & balai yasa dari OpenStreetMap (Overpass) ke Script Properties, lalu bangun ulang paket. */
 function sinkronFasilitasOsm() {
   pemilik_();
-  var d = Sumber.sinkronOsm();
-  var by = d.filter(function (f) { return /balai\s*yasa/i.test(f.nama); }).length;
-  console.log('OSM: ' + d.length + ' titik (balai yasa ' + by + ')');
+  var r = Sumber.sinkronOsm();
+  if (r.ok) console.log('OSM: ' + r.n + ' titik (balai yasa ' + r.balaiYasa + ') dari ' + r.sumber);
+  else console.warn('Semua cermin Overpass gagal; data OSM lama dipakai (' + r.n + ' titik). Rincian:\n' + r.catatan.join('\n') +
+    '\nDepo tetap tampil di kompleks stasiun induk. Coba lagi beberapa saat lagi.');
   return segarkanPeta();
 }

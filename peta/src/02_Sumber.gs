@@ -64,28 +64,44 @@ var Sumber = (function () {
     try { return JSON.parse(s); } catch (e) { console.warn('FASILITAS_OSM_JSON rusak: ' + e.message); return []; }
   }
 
-  /** Ambil depo & balai yasa Indonesia dari Overpass API (OSM, ODbL) lalu simpan ringkas. Hanya editor. */
+  /**
+   * Ambil depo & balai yasa Indonesia dari Overpass API (OSM, ODbL) lalu simpan ringkas. Hanya editor.
+   * Cermin dicoba berurutan (POST lalu GET); jawaban XML juga diterima. Semua gagal → data lama dipertahankan,
+   * hasil { ok:false, catatan } (tidak melempar galat, agar segarkanPeta tetap jalan).
+   */
   function sinkronOsm() {
-    var q = '[out:json][timeout:90];area["ISO3166-1"="ID"][admin_level=2]->.a;(' +
+    var q = '[out:json][timeout:120];area["ISO3166-1"="ID"][admin_level=2]->.a;(' +
       'nwr["railway"~"^(depot|workshop)$"](area.a);nwr["name"~"^(Depo|Dipo|Balai Yasa)",i](area.a););out center tags;';
-    var res = UrlFetchApp.fetch(KONFIG.OVERPASS, { method: 'post', payload: { data: q }, muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) throw new Error('Overpass ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
-    var el = JSON.parse(res.getContentText()).elements || [], out = [], lihat = {};
-    el.forEach(function (e) {
-      var t = e.tags || {}, nama = String(t.name || t['name:id'] || '').trim();
-      var lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
-      if (!nama || lat === undefined || !/depo|dipo|balai\s*yasa/i.test(nama)) return;
-      var k = nama.toLowerCase() + '|' + Math.round(lat * 200) + '|' + Math.round(lon * 200);
-      if (lihat[k]) return; lihat[k] = 1;
-      out.push({ id: e.type[0] + e.id, nama: nama, lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, rw: t.railway || '' });
+    var catatan = [], out = null, sumber = '', mulai = Date.now();
+    KONFIG.OVERPASS.some(function (url) {
+      var putus = false;   // host tak terjangkau → GET ke host yang sama dilewati
+      return [['post', { method: 'post', payload: { data: q }, muteHttpExceptions: true }],
+        ['get', { method: 'get', muteHttpExceptions: true }]].some(function (cara) {
+        if (putus || Date.now() - mulai > 270000) return false;   // batas eksekusi Apps Script 6 menit
+        try {
+          var res = UrlFetchApp.fetch(cara[0] === 'get' ? url + '?data=' + encodeURIComponent(q) : url, cara[1]);
+          var kode = res.getResponseCode(), teks = res.getContentText();
+          if (kode !== 200) throw new Error('HTTP ' + kode + ' ' + teks.slice(0, 120).replace(/\s+/g, ' '));
+          var r = Model.ringkasOsm(Model.elemenOverpass(teks));
+          if (!r.length) throw new Error('0 titik depo/balai yasa');
+          out = r; sumber = url + ' (' + cara[0].toUpperCase() + ')';
+          return true;
+        } catch (e) {
+          if (/Address unavailable|DNS|timed? ?out|Timeout/i.test(e.message) && !/HTTP/.test(e.message)) putus = true;
+          catatan.push(url.replace(/^https:\/\//, '').split('/')[0] + ' ' + cara[0].toUpperCase() + ': ' + e.message);
+          console.warn('Overpass gagal ' + url + ' ' + cara[0] + ': ' + e.message);
+          return false;
+        }
+      });
     });
+    if (!out) return { ok: false, n: osm_().length, catatan: catatan };
     var js = JSON.stringify(out), P = PropertiesService.getScriptProperties(), lama = +(P.getProperty(KONFIG.PROP.OSM + '_N') || 0), isi = {};
     var n = Math.ceil(js.length / 8500);
     for (var i = 0; i < n; i++) isi[KONFIG.PROP.OSM + '_' + i] = js.slice(i * 8500, (i + 1) * 8500);
     isi[KONFIG.PROP.OSM + '_N'] = String(n);
     P.setProperties(isi);
     for (var j = n; j < lama; j++) P.deleteProperty(KONFIG.PROP.OSM + '_' + j);
-    return out;
+    return { ok: true, n: out.length, balaiYasa: out.filter(function (f) { return /balai\s*yasa/i.test(f.nama); }).length, sumber: sumber, catatan: catatan };
   }
 
   function simpan_(obj) {

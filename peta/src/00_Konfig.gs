@@ -3,7 +3,7 @@
  * ID spreadsheet/berkas TIDAK ditulis di sini: isi Script Properties (lihat peta/README.md).
  */
 var KONFIG = {
-  VERSI: '1.1.0',
+  VERSI: '1.1.1',
   NAMA: 'Peta Prasarana KAI',
   CACHE_DETIK: 6 * 3600,
   KEJADIAN_BULAN: 12,
@@ -17,7 +17,9 @@ var KONFIG = {
     OSM: 'FASILITAS_OSM_JSON'       // diisi sinkronFasilitasOsm() (depo & balai yasa dari OpenStreetMap)
   },
   TAB_REFERENSI: ['depo_ka_2025', 'duksar_lok_depo', 'jpl', 'resor_meta', 'resor_stasiun', 'resor_petak', 'stasiun_koordinat'],
-  OVERPASS: 'https://overpass-api.de/api/interpreter',
+  // Cermin Overpass dicoba berurutan; instans utama sering menolak alamat server Google ("Address unavailable").
+  OVERPASS: ['https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter'],
   TAB_PRASARANA: ['lembar_blok', 'stasiun', 'titik_km', 'petak', 'profil_segmen', 'batas_kecepatan', 'tinggi_profil',
     'catatan_titik', 'emplasemen', 'emplasemen_jalur'],
   TAB_THI: 'THI',

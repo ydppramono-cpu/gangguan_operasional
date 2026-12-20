@@ -90,4 +90,15 @@ assert.strictEqual(fa.daftar.find(d => d.id === 'ka|CCR').lokasi, 'stasiun', 'de
 assert.strictEqual(fa.stat.balaiYasa, 1);
 const fb = Model.fasilitas([['depo', 'kode'], ['Cicurug', 'CCR']], [['depo']], [{ id: 'w3', nama: 'Depo Kereta Cicurug', lat: s0.lat + 0.005, lon: s0.lon }], prs, GEO, []);
 assert.strictEqual(fb.daftar[0].lokasi, 'osm');
-console.log('LULUS — model peta: km laporan, tanggal, rantai km, posisi km, THI multi-baris, penempatan kejadian, JPL, resor, depo, paket');
+// Overpass: JSON, XML (cermin yang mengabaikan [out:json]), remark galat, HTML
+const xml = '<?xml version="1.0" encoding="UTF-8"?><osm version="0.6"><note>x</note>' +
+  '<node id="1" lat="-6.5" lon="106.8"><tag k="name" v="Depo Kereta Bogor"/><tag k="railway" v="depot"/></node>' +
+  '<way id="2"><center lat="-7.8" lon="110.4"/><tag k="name" v="Balai Yasa Yogyakarta &amp; Pengok"/></way>' +
+  '<node id="3" lat="1" lon="1"/></osm>';
+const ex = Model.ringkasOsm(Model.elemenOverpass(xml));
+assert.strictEqual(JSON.stringify(ex.map(x => x.id + ':' + x.nama)), JSON.stringify(['n1:Depo Kereta Bogor', 'w2:Balai Yasa Yogyakarta & Pengok']));
+assert.strictEqual(ex[1].lat, -7.8);
+assert.strictEqual(Model.ringkasOsm(Model.elemenOverpass(JSON.stringify({ elements: [{ type: 'node', id: 5, lat: -6, lon: 107, tags: { name: 'Dipo Lokomotif X' } }] })))[0].id, 'n5');
+assert.throws(() => Model.elemenOverpass('<?xml version="1.0"?><osm><remark>runtime error: timeout</remark></osm>'), /timeout/);
+assert.throws(() => Model.elemenOverpass('<html><body>Too Many Requests</body></html>'), /bukan jawaban Overpass/);
+console.log('LULUS — model peta: Overpass JSON/XML, km laporan, tanggal, rantai km, posisi km, THI multi-baris, penempatan kejadian, JPL, resor, depo, paket');

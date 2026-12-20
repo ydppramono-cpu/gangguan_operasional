@@ -481,6 +481,50 @@ var Model = (function () {
     return { daftar: out, stat: stat };
   }
 
+  /**
+   * Jawaban Overpass (JSON atau XML) → [{type,id,lat,lon,center,tags}]. Galat Overpass (remark/HTML) → Error berisi pesannya.
+   * XML diurai dengan pola sederhana karena beberapa cermin mengabaikan [out:json].
+   */
+  function elemenOverpass(teksJawab) {
+    var t = String(teksJawab || '').replace(/^\uFEFF/, '').trim();
+    if (t.charAt(0) === '{') {
+      var j = JSON.parse(t);
+      if (!j.elements) throw new Error('JSON Overpass tanpa elements' + (j.remark ? ': ' + j.remark : ''));
+      if (!j.elements.length && j.remark) throw new Error('Overpass: ' + j.remark);
+      return j.elements;
+    }
+    if (!/<osm[\s>]/.test(t)) throw new Error('bukan jawaban Overpass: ' + t.slice(0, 160).replace(/\s+/g, ' '));
+    var atr = function (s, k) { var m = new RegExp('\\b' + k + '="([^"]*)"').exec(s); return m ? m[1] : undefined; };
+    var ent = function (v) { return String(v).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); };
+    var out = [], re = /<(node|way|relation)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/g, m;
+    while ((m = re.exec(t))) {
+      var e = { type: m[1], id: +atr(m[2], 'id'), tags: {} }, isi = m[4] || '';
+      var lat = atr(m[2], 'lat'), lon = atr(m[2], 'lon');
+      if (lat !== undefined) { e.lat = +lat; e.lon = +lon; }
+      var c = /<center\b([^>]*)\/>/.exec(isi);
+      if (c) e.center = { lat: +atr(c[1], 'lat'), lon: +atr(c[1], 'lon') };
+      var tr = /<tag\b([^>]*)\/>/g, g;
+      while ((g = tr.exec(isi))) e.tags[ent(atr(g[1], 'k'))] = ent(atr(g[1], 'v'));
+      out.push(e);
+    }
+    if (!out.length) { var rm = /<remark>([\s\S]*?)<\/remark>/.exec(t); if (rm) throw new Error('Overpass: ' + rm[1].trim().slice(0, 200)); }
+    return out;
+  }
+
+  /** Elemen Overpass → titik ringkas depo/balai yasa (nama wajib memuat depo/dipo/balai yasa), tanpa kembar. */
+  function ringkasOsm(el) {
+    var out = [], lihat = {};
+    (el || []).forEach(function (e) {
+      var t = e.tags || {}, nama = String(t.name || t['name:id'] || '').trim();
+      var lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+      if (!nama || lat === undefined || !isFinite(lat) || !/depo|dipo|balai\s*yasa/i.test(nama)) return;
+      var k = nama.toLowerCase() + '|' + Math.round(lat * 200) + '|' + Math.round(lon * 200);
+      if (lihat[k]) return; lihat[k] = 1;
+      out.push({ id: e.type.charAt(0) + e.id, nama: nama, lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, rw: t.railway || '' });
+    });
+    return out;
+  }
+
   /** Pemeriksaan silang referensi (untuk log editor, tidak tampil di peta). */
   function auditReferensi(koordRows, prs, geo) {
     var beda = [];
@@ -575,7 +619,7 @@ var Model = (function () {
 
   return { dekode: dekode, baris: baris, num: num, parseKm: parseKm, parseTanggal: parseTanggal, prasarana: prasarana,
     posisiKm: posisiKm, rentangPetak: rentangPetak, thiPetak: thiPetak, kejadian: kejadian, paket: paket,
-    jpl: jpl, resor: resor, fasilitas: fasilitas, auditReferensi: auditReferensi, jarakM: jarakM,
+    jpl: jpl, resor: resor, fasilitas: fasilitas, elemenOverpass: elemenOverpass, ringkasOsm: ringkasOsm, auditReferensi: auditReferensi, jarakM: jarakM,
     titikPada: titikPada, potongGaris: potongGaris, panjangGaris: panjangGaris };
 })();
 
