@@ -63,7 +63,7 @@ module.exports = [
   },
   {
     files: ['peta/src/**/*.gs'],
-    languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: { ...GAS, ...topLevelNames(petaGs, []), SEED_GEOMETRI: 'readonly', KURASI_FASILITAS: 'readonly', module: 'writable', console: 'readonly' } },
+    languageOptions: { ecmaVersion: 2020, sourceType: 'script', globals: { ...GAS, ...topLevelNames(petaGs, []), SEED_GEOMETRI: 'readonly', KURASI_FASILITAS: 'readonly', Sheets: 'readonly', module: 'writable', console: 'readonly' } },
     rules: { ...rules, 'no-redeclare': ['error', { builtinGlobals: false }] }
   },
   {
