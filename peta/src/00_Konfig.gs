@@ -3,7 +3,7 @@
  * ID spreadsheet/berkas TIDAK ditulis di sini: isi Script Properties (lihat peta/README.md).
  */
 var KONFIG = {
-  VERSI: '1.1.3',
+  VERSI: '1.2.0',
   NAMA: 'Peta Prasarana KAI',
   CACHE_DETIK: 6 * 3600,
   KEJADIAN_BULAN: 12,
@@ -22,6 +22,9 @@ var KONFIG = {
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter'],
   // Cadangan bila semua Overpass gagal: geocoder berbasis OSM (tanpa kunci). Photon (komoot) lalu Nominatim (OSMF, ≤ 1 permintaan/detik).
   PHOTON: 'https://photon.komoot.io/api/',
+  // Gempa historis (USGS ComCat, domain publik): M ≥ 5 di kotak Indonesia sejak 1976.
+  GEMPA: 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=5' +
+    '&minlatitude=-11.5&maxlatitude=6.5&minlongitude=94&maxlongitude=141.5&starttime=1976-01-01&orderby=time&limit=20000',
   NOMINATIM: 'https://nominatim.openstreetmap.org/search',
   CARI_FASILITAS: ['Balai Yasa', 'Depo Lokomotif', 'Dipo Lokomotif', 'Depo Kereta', 'Dipo Kereta', 'Depo Lok'],
   TAB_PRASARANA: ['lembar_blok', 'stasiun', 'titik_km', 'petak', 'profil_segmen', 'batas_kecepatan', 'tinggi_profil',
@@ -43,6 +46,16 @@ var KONFIG = {
     { id: 'orm-listrik', grup: 'jaringan', nama: 'Elektrifikasi (OSM)', jenis: 'xyz', aktif: false, opasitas: 0.9,
       url: 'https://tiles.openrailwaymap.org/electrification/{z}/{x}/{y}.png', maks: 19,
       atribusi: 'Gaya © OpenRailwayMap (CC-BY-SA 2.0), data © kontributor OpenStreetMap' },
+    // Bencana, sumber global terbuka (dimuat langsung oleh peramban; proksi server hanya cadangan).
+    { id: 'glofas-banjir', grup: 'risiko', nama: 'Genangan banjir sungai, periode ulang 100 tahun (GloFAS)', jenis: 'wms', aktif: false, opasitas: 0.7,
+      url: 'https://ows.globalfloods.eu/glofas-ows/ows.py?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=FloodHazard100y&STYLES=' +
+        '&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE',
+      warna: '#2F7FC1', legenda: [['#9ECAE1', 'Genangan dangkal'], ['#2171B5', 'Genangan dalam'], ['#08306B', 'Badan air permanen']],
+      atribusi: 'Flood hazard 100 year © Copernicus Emergency Management Service, GloFAS (JRC/ECMWF); model sungai > 500 km², bukan peta resmi nasional' },
+    { id: 'nasa-longsor', grup: 'risiko', nama: 'Kerentanan tanah longsor (NASA)', jenis: 'arcgis', aktif: false, opasitas: 0.6,
+      url: 'https://maps.nccs.nasa.gov/mapping/rest/services/landslide_viewer/Landslide_Susceptibility_Update_2023/MapServer/export',
+      warna: '#D7301F', legenda: [['#2C7BB6', 'Sangat rendah'], ['#ABD9E9', 'Rendah'], ['#FFFFBF', 'Sedang'], ['#FDAE61', 'Tinggi'], ['#D7191C', 'Sangat tinggi']],
+      atribusi: 'Global Landslide Susceptibility © NASA (Stanley & Kirschbaum 2017, pembaruan 2023), resolusi ±1 km' },
     { id: 'bnpb-banjir', grup: 'risiko', nama: 'Bahaya banjir (InaRISK BNPB)', jenis: 'arcgis', aktif: false, opasitas: 0.55,
       url: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK/INDEKS_BAHAYA_BANJIR/ImageServer/exportImage',
       cari: { folder: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK', pola: ['^layer_bahaya_banjir$', '^layer_.*banjir(?!.*bandang)', '^INDEKS_BAHAYA_BANJIR$'] },

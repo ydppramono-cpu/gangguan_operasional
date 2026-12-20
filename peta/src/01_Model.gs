@@ -533,6 +533,17 @@ var Model = (function () {
     });
   }
 
+  /** GeoJSON USGS → [[lon, lat, M, kedalaman km, waktu ms, tempat]], terbaru dulu. Titik tanpa koordinat/magnitudo dibuang. */
+  function ringkasGempa(teksJawab) {
+    var j = typeof teksJawab === 'string' ? JSON.parse(teksJawab) : teksJawab;
+    return (j.features || []).map(function (f) {
+      var c = (f.geometry || {}).coordinates || [], p = f.properties || {};
+      if (typeof p.mag !== 'number' || typeof c[0] !== 'number' || typeof c[1] !== 'number') return null;
+      return [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4, Math.round(p.mag * 10) / 10,
+        c[2] === null || c[2] === undefined ? null : Math.round(c[2]), p.time, String(p.place || '')];
+    }).filter(Boolean).sort(function (a, b) { return b[4] - a[4]; });
+  }
+
   /** Elemen Overpass → titik ringkas depo/balai yasa (nama wajib memuat depo/dipo/balai yasa), tanpa kembar. */
   function ringkasOsm(el) {
     var out = [], lihat = {};
@@ -641,7 +652,7 @@ var Model = (function () {
 
   return { dekode: dekode, baris: baris, num: num, parseKm: parseKm, parseTanggal: parseTanggal, prasarana: prasarana,
     posisiKm: posisiKm, rentangPetak: rentangPetak, thiPetak: thiPetak, kejadian: kejadian, paket: paket,
-    jpl: jpl, resor: resor, fasilitas: fasilitas, elemenOverpass: elemenOverpass, elemenGeocoder: elemenGeocoder, ringkasOsm: ringkasOsm, auditReferensi: auditReferensi, jarakM: jarakM,
+    jpl: jpl, resor: resor, fasilitas: fasilitas, elemenOverpass: elemenOverpass, elemenGeocoder: elemenGeocoder, ringkasGempa: ringkasGempa, ringkasOsm: ringkasOsm, auditReferensi: auditReferensi, jarakM: jarakM,
     titikPada: titikPada, potongGaris: potongGaris, panjangGaris: panjangGaris };
 })();
 

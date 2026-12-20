@@ -121,6 +121,16 @@ async function siapkan(page) {
     await page.evaluate(() => { KP.tutupModal(); const i = KP.op.kejadian.findIndex(e => e.cara === 'km'); if (i >= 0) { const e = KP.op.kejadian[i]; KP.terbang([e.lon, e.lat], 13); setTimeout(() => KP.kartu('kej', i, [e.lon, e.lat]), 1600); } });
     await page.waitForTimeout(2400); await shot('07_kartu_kejadian');
   }
+  if (S.includes('kejadian')) {
+    // Gempa: data uji di peramban (pratinjau tidak mengambil USGS); menguji lapisan, legenda, dan kartu.
+    await page.evaluate(() => { window.__PAKET__.gempa = [[106.85, -6.75, 5.6, 25, Date.UTC(2024, 0, 1, 3, 0), 'Data uji tampilan'], [106.9, -6.9, 6.1, 120, Date.UTC(2023, 5, 1), 'Data uji 2']];
+      KP.tutupModal(); KP.setLapisan('gempa', true); KP.peta().jumpTo({ center: [106.85, -6.8], zoom: 9.5 }); });
+    await page.waitForTimeout(2200);
+    await page.evaluate(() => { const g = KP.gempa && KP.gempa[0]; if (g) KP.kartu('gempa', 0, [g[0], g[1]]); });
+    await shot('07b_gempa');
+    if (!(await page.$('.kartu-pop'))) masalah.push('kartu gempa tidak muncul');
+    await page.evaluate(() => { KP.tutupModal(); KP.setLapisan('gempa', false); });
+  }
   if (S.includes('cari')) { await page.evaluate(() => KP.tutupModal()); await page.fill('#cari', '34+000'); await shot('08_cari_km'); await page.fill('#cari', 'jpl 1'); await shot('08b_cari_jpl'); await page.fill('#cari', ''); }
   if (S.includes('profil')) { await page.evaluate(id => { KP.tutupModal(); KP.profilPetak(id); }, petakId); await page.waitForTimeout(800); await shot('09_profil_lintas'); }
   if (S.includes('emp')) { await page.evaluate(k => KP.lembarEmp(k), kodeSt); await page.waitForTimeout(800); await shot('10_skema_emplasemen'); await page.evaluate(() => document.getElementById('lembar').close()); }
@@ -130,7 +140,7 @@ async function siapkan(page) {
     await m.evaluate(k => { KP.kartu('st', k, null); }, kodeSt); await shot('12_seluler_rinci', m);
     await m.evaluate(() => { KP.tutupSisi(); document.querySelector('.rel-btn[data-laci="lapisan"]').click(); }); await shot('13_seluler_lapisan', m);
   }
-  const cek = await page.evaluate(() => ({ petak: KP.peta().querySourceFeatures('petak').length, stasiun: Object.keys(KP.idx.stasiun).length,
+  const cek = await page.evaluate(() => ({ petak: (KP.peta().getSource('petak').serialize().data.features || []).length, stasiun: Object.keys(KP.idx.stasiun).length,
     lapisan: (document.querySelector('.rel-btn[data-laci="lapisan"]').click(), document.querySelectorAll('.lap').length) }));
   await b.close();
   console.log(JSON.stringify({ cek, galat, masalah }, null, 1));

@@ -24,6 +24,7 @@ function ujiLapisanLuar() {
   var bbox = '11878000,-760000,11903000,-735000', hasil = [];
   Sumber.lapisan().forEach(function (l) {
     var url = l.jenis === 'xyz' ? l.url.replace('{z}', '10').replace('{x}', '815').replace('{y}', '529')
+      : l.jenis === 'wms' ? l.url.replace('{bbox-epsg-3857}', bbox)
       : l.url + '?bbox=' + bbox + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
     var kode;
     try { kode = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getResponseCode(); } catch (e) {

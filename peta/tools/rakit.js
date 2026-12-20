@@ -44,12 +44,14 @@ function lokal() {
   const ubin = async (id, q) => {
     const l = lap.find(x => x.id === id); if (!l) return { ok: false, error: 'Lapisan tidak dikenal.' };
     const url = l.jenis === 'xyz' ? l.url.replace('{z}', +q.z).replace('{x}', +q.x).replace('{y}', +q.y)
+      : l.jenis === 'wms' ? l.url.replace('{bbox-epsg-3857}', q.bbox.map(Number).join(','))
       : l.url + '?bbox=' + q.bbox.map(Number).join(',') + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
     try { const r = await fetch(url); if (!r.ok) return { ok: false, error: 'HTTP ' + r.status };
       return { ok: true, png: Buffer.from(await r.arrayBuffer()).toString('base64') }; } catch (e) { return { ok: false, error: e.message }; }
   };
   const api = (nama, a, b) => {
     if (nama === 'apiUbin') return ubin(a, b);
+    if (nama === 'apiGempa') return { ok: false, error: 'Mode lokal: gempa diambil langsung oleh peramban' };
     if (nama === 'apiKonfig') return { ok: true, versi: K.VERSI, nama: K.NAMA, petaDasar: K.PETA_DASAR, lapisan: lap };
     if (nama === 'apiEmplasemen') return { ok: true, svg: (P.emp || {})[a] || '' };
     if (nama === 'apiPeta') {

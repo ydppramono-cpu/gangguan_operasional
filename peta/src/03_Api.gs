@@ -22,7 +22,7 @@ function aman_(fn) {
 /** Konfigurasi klien: versi, katalog lapisan luar, peta dasar. */
 function apiKonfig() {
   return aman_(function () {
-    return { ok: true, versi: KONFIG.VERSI, nama: KONFIG.NAMA, petaDasar: KONFIG.PETA_DASAR, lapisan: Sumber.lapisan() };
+    return { ok: true, versi: KONFIG.VERSI, nama: KONFIG.NAMA, petaDasar: KONFIG.PETA_DASAR, lapisan: Sumber.lapisan(), gempaUrl: KONFIG.GEMPA };
   });
 }
 
@@ -58,4 +58,9 @@ function apiUbin(id, q) {
     if (!/^[a-z0-9-]{2,30}$/.test(String(id || '')) || !q || typeof q !== 'object') return { ok: false, error: 'Permintaan ubin tidak sah.' };
     return { ok: true, png: Sumber.ubin(String(id), q) };
   });
+}
+
+/** Gempa historis USGS ringkas (cadangan bila peramban tidak dapat mengambil langsung). Tanpa masukan. */
+function apiGempa() {
+  return aman_(function () { return { ok: true, gempa: Sumber.gempa() }; });
 }

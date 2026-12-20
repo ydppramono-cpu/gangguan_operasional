@@ -164,6 +164,19 @@ var Sumber = (function () {
     return Model.ringkasOsm(el);
   }
 
+  /** Gempa USGS ringkas [lon, lat, M, kedalaman km, waktu ms, tempat] — cadangan bila peramban tidak dapat mengambil langsung. Cache 24 jam. */
+  function gempa() {
+    var c = CacheService.getScriptCache(), n = +(c.get('gempa_n') || 0);
+    if (n) { var s = ''; for (var i = 0; i < n; i++) s += c.get('gempa_' + i) || ''; try { return JSON.parse(s); } catch (e) { /* bangun ulang */ } }
+    var r = UrlFetchApp.fetch(KONFIG.GEMPA, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('USGS ' + r.getResponseCode());
+    var out = Model.ringkasGempa(r.getContentText()), js = JSON.stringify(out), isi = {}, k = Math.ceil(js.length / POTONG);
+    for (var j = 0; j < k; j++) isi['gempa_' + j] = js.slice(j * POTONG, (j + 1) * POTONG);
+    isi.gempa_n = String(k);
+    try { c.putAll(isi, 86400); } catch (e) { console.warn('cache gempa: ' + e.message); }
+    return out;
+  }
+
   function simpan_(obj) {
     var gz = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(obj), 'application/json')).getBytes());
     var n = Math.ceil(gz.length / POTONG), isi = {};
@@ -244,7 +257,8 @@ var Sumber = (function () {
     } else {
       var b = (q.bbox || []).map(Number);
       if (b.length !== 4 || b.some(function (v) { return !isFinite(v) || Math.abs(v) > 20037509; }) || b[2] <= b[0] || b[3] <= b[1]) throw new Error('bbox tidak sah.');
-      url = l.url + '?bbox=' + b.join(',') + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
+      url = l.jenis === 'wms' ? l.url.replace('{bbox-epsg-3857}', b.join(','))
+        : l.url + '?bbox=' + b.join(',') + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
     }
     var c = CacheService.getScriptCache(), k = 'u_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
     var ada = c.get(k); if (ada !== null) return ada;
@@ -257,5 +271,5 @@ var Sumber = (function () {
     return b64;
   }
 
-  return { paket: paket, emplasemen: emplasemen, lapisan: lapisan, ubin: ubin, sinkronOsm: sinkronOsm, prop: prop_ };
+  return { paket: paket, emplasemen: emplasemen, lapisan: lapisan, ubin: ubin, gempa: gempa, sinkronOsm: sinkronOsm, prop: prop_ };
 })();

@@ -28,6 +28,7 @@ window.KP = window.KP || {};
         : arg === 'jaringan' ? { ok: true, geo: P.geo, lisensi: P.lisensi, dibangun: P.dibangun, contoh: !!P.contoh, statRef: P.statRef }
           : arg === 'indeks' ? { ok: true, stasiun: P.stasiun, petak: P.petak, blok: P.blok, fasilitas: P.fasilitas || [], jpl: P.jpl || [], resor: P.resor }
             : nama === 'apiUbin' ? { ok: false, error: 'Pratinjau tanpa ubin luar' }
+            : nama === 'apiGempa' ? { ok: true, gempa: P.gempa || [] }
             : { ok: true, thi: P.thi, kejadian: P.kejadian, stat: P.stat };
     return Promise.resolve(o);
   }

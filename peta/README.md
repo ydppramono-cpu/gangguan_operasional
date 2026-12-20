@@ -113,3 +113,8 @@ Tangkapan layar di `/tmp/peta_qc`; periksa dengan mata sebelum rilis.
 | JPL | tab `jpl` | nama stasiun petak → kode; km harus di rentang petak ±0,5 km, atau (satu ujung dikenal) di petak yang berujung di stasiun itu; selain itu tidak digambar |
 | Resor JR | tab `resor_meta`, `resor_petak` (dua arah), `resor_stasiun` | warna petak per resor; ujung beda resor = batas, tidak diwarnai satu resor |
 | Koordinat stasiun | master (`10_SeedGeometri.gs`) | tab `stasiun_koordinat` hanya dibandingkan (selisih > 1 km dicatat di `segarkanPeta`) |
+
+## Lapisan bencana (v1.2.0)
+Banjir: GloFAS `FloodHazard100y` (WMS publik). Longsor: NASA Global Landslide Susceptibility (MapServer). Gempa: USGS ComCat M5+ sejak 1976
+(GeoJSON, dimuat saat dinyalakan). Semua dimuat langsung oleh peramban; proksi server (`apiUbin`, `apiGempa`) hanya cadangan.
+InaRISK (port 6443) tidak terjangkau dari server Google, jadi pencarian nama layanannya dilakukan di peramban.

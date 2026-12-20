@@ -108,4 +108,10 @@ const ph = Model.ringkasOsm(Model.elemenGeocoder(JSON.stringify({ features: [
   { geometry: { coordinates: [101, 3] }, properties: { osm_type: 'N', osm_id: 8, name: 'Depo Kereta Kuala', countrycode: 'MY' } }] })));
 assert.strictEqual(ph.length, 1); assert.strictEqual(ph[0].id, 'w7'); assert.strictEqual(ph[0].rw, 'workshop');
 assert.strictEqual(Model.ringkasOsm(Model.elemenGeocoder(JSON.stringify([{ osm_type: 'node', osm_id: 9, lat: '-6.2', lon: '106.8', name: 'Dipo Lokomotif Jatinegara', class: 'railway', type: 'depot' }])))[0].id, 'n9');
-console.log('LULUS — model peta: Overpass JSON/XML, km laporan, tanggal, rantai km, posisi km, THI multi-baris, penempatan kejadian, JPL, resor, depo, paket');
+// Gempa USGS: ringkas, buang tanpa magnitudo, urut terbaru
+const gm = Model.ringkasGempa(JSON.stringify({ features: [
+  { geometry: { coordinates: [106.123456, -6.9, 10.4] }, properties: { mag: 5.04, time: 1000, place: 'Jawa Barat' } },
+  { geometry: { coordinates: [110, -8, 120] }, properties: { mag: 6.2, time: 2000, place: 'Selatan Jawa' } },
+  { geometry: { coordinates: [111, -8, null] }, properties: { mag: null, time: 3000, place: 'x' } }] }));
+assert.strictEqual(JSON.stringify(gm), JSON.stringify([[110, -8, 6.2, 120, 2000, 'Selatan Jawa'], [106.1235, -6.9, 5, 10, 1000, 'Jawa Barat']]));
+console.log('LULUS — model peta: gempa USGS, Overpass JSON/XML, km laporan, tanggal, rantai km, posisi km, THI multi-baris, penempatan kejadian, JPL, resor, depo, paket');

@@ -171,7 +171,30 @@
     };
   }
 
-  var PEMBUAT = { st: isiStasiun, petak: isiPetak, kej: isiKejadian, depo: isiDepo, jpl: isiJpl };
+  function isiGempa(i) {
+    var g = (KP.gempa || [])[i]; if (!g) return null;
+    var dekat = Object.keys(KP.idx.stasiun).map(function (k) { var s = KP.idx.stasiun[k]; return s.lat === null ? null : [k, jarakKm(g, s)]; })
+      .filter(Boolean).sort(function (a, b) { return a[1] - b[1]; })[0];
+    var tgl = new Date(g[4] + 7 * 3600000);   // WIB = UTC+7 (tanggal ikut bergeser)
+    var ringkas = fakta([
+      ['Magnitudo', KP.angka(g[2], 1)],
+      ['Kedalaman', g[3] === null ? '–' : KP.angka(g[3]) + ' km'],
+      ['Waktu (WIB)', KP.tgl(tgl.toISOString().slice(0, 10)) + ' ' + ('0' + tgl.getUTCHours()).slice(-2) + ':' + ('0' + tgl.getUTCMinutes()).slice(-2)],
+      ['Stasiun terdekat', dekat ? KP.esc(nama(dekat[0])) + ', ' + KP.angka(dekat[1]) + ' km' : '–']
+    ]);
+    return {
+      lencana: 'M' + KP.angka(g[2], 1), kelas: 'kej', judul: KP.esc(g[5] || 'Gempa'), sub: 'Katalog USGS ComCat', ringkas: ringkas,
+      tabs: [['Ringkasan', ringkas + '<p class="sub">Jarak stasiun dihitung dari pusat gempa (episenter), garis lurus.</p>']], titik: [g[0], g[1]],
+      aksi: dekat ? [['st', 'Stasiun ' + KP.esc(nama(dekat[0])), false, dekat[0]]] : []
+    };
+  }
+  function jarakKm(g, s) {
+    var R = Math.PI / 180, dLat = (s.lat - g[1]) * R, dLon = (s.lon - g[0]) * R;
+    var a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(g[1] * R) * Math.cos(s.lat * R) * Math.pow(Math.sin(dLon / 2), 2);
+    return 12742 * Math.asin(Math.sqrt(a));
+  }
+
+  var PEMBUAT = { gempa: isiGempa, st: isiStasiun, petak: isiPetak, kej: isiKejadian, depo: isiDepo, jpl: isiJpl };
 
   /* ---------- Kartu ringkas berpanah ---------- */
   function sorotDari(m) {
