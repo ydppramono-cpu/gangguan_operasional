@@ -3,7 +3,7 @@
  * ID spreadsheet/berkas TIDAK ditulis di sini: isi Script Properties (lihat peta/README.md).
  */
 var KONFIG = {
-  VERSI: '1.1.2',
+  VERSI: '1.1.3',
   NAMA: 'Peta Prasarana KAI',
   CACHE_DETIK: 6 * 3600,
   KEJADIAN_BULAN: 12,
@@ -51,7 +51,7 @@ var KONFIG = {
       url: 'https://inarisk.bnpb.go.id:6443/arcgis/rest/services/inaRISK/layer_bahaya_tanah_longsor/ImageServer/exportImage',
       warna: '#7B4FA0', legenda: [['#7B4FA0', 'Bahaya tanah longsor (rendah → tinggi)']], atribusi: 'InaRISK © BNPB' },
     { id: 'pvmbg-zkgt', grup: 'risiko', nama: 'Zona kerentanan gerakan tanah (Badan Geologi)', jenis: 'arcgis', aktif: false, opasitas: 0.6,
-      url: 'https://sigi.pu.go.id/portalpupr/rest/services/Zonasi_Overlay/MapServer/export', proksi: true,
+      url: 'https://sigi.pu.go.id/portalpupr/rest/services/Zonasi_Overlay/MapServer/export',
       warna: '#B8B3FC', legenda: [['#FCF3BB', 'Tinggi'], ['#B8B3FC', 'Menengah'], ['#B6F2FC', 'Rendah'], ['#FCC5C9', 'Berpotensi banjir bandang']], atribusi: 'Zona kerentanan gerakan tanah © PVMBG Badan Geologi, layanan SIGI PUPR' },
     { id: 'esdm-wiup', grup: 'sumberdaya', nama: 'Wilayah izin usaha pertambangan (ESDM)', jenis: 'arcgis', aktif: false, opasitas: 0.6,
       url: '', warna: '#8A5A2B', atribusi: 'Minerba One Map Indonesia © Kementerian ESDM' },

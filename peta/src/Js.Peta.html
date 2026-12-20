@@ -307,11 +307,39 @@
     return b;
   }
 
+  /**
+   * Nama layanan ArcGIS dicari di peramban (server Google tidak dapat menjangkau InaRISK port 6443).
+   * Satu permintaan per folder, batas 6 detik; gagal → url bawaan katalog.
+   */
+  function cariLayananKlien(daftar) {
+    if (KP.mode === 'pratinjau' || !window.fetch) return Promise.resolve();
+    var folder = {};
+    daftar.forEach(function (l) { if (l.cari && l.cari.folder) (folder[l.cari.folder] = folder[l.cari.folder] || []).push(l); });
+    return Promise.all(Object.keys(folder).map(function (f) {
+      var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+      return fetch(f + '?f=json', ac ? { signal: ac.signal } : {}).then(function (r) { return r.json(); }).then(function (j) {
+        var sv = j.services || [], nm = f.replace(/.*\/services\//, '');
+        folder[f].forEach(function (l) {
+          l.cari.pola.some(function (p) {
+            var re = new RegExp(p, 'i');
+            return sv.some(function (x) {
+              var n = String(x.name).replace(nm + '/', '');
+              if (!re.test(n)) return false;
+              l.url = f + '/' + n + '/' + x.type + '/' + (x.type === 'ImageServer' ? 'exportImage' : 'export');
+              return true;
+            });
+          });
+        });
+      }).catch(function () { /* url bawaan */ }).then(function () { clearTimeout(t); });
+    }));
+  }
+
   KP.mulaiPeta = function (konfig, jaringan, operasi, onKlik) {
     data.geo = jaringan.geo; data.thi = operasi.thi || [];
     warnaPetak = data.thi.length ? 'thi' : 'polos'; LAP.thi.aktif = !!data.thi.length;
     lapLuar = (konfig.lapisan || []).map(function (l) { return Object.assign({}, l); });
-    return ambilGayaDasar(konfig.petaDasar).then(function (dasar) {
+    return Promise.all([ambilGayaDasar(konfig.petaDasar), cariLayananKlien(lapLuar)]).then(function (hasil) {
+      var dasar = hasil[0];
       map = new maplibregl.Map({ container: 'peta', style: dasar || gayaCadangan(), center: [110.2, -6.9], zoom: 6, attributionControl: { compact: true },
         maxBounds: [[90, -15], [146, 10]], dragRotate: false, pitchWithRotate: false, cooperativeGestures: false });
       map.touchZoomRotate.disableRotation();

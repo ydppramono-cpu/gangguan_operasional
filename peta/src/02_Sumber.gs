@@ -12,52 +12,51 @@ var Sumber = (function () {
   function idDari_(v) { var m = String(v).match(/\/d\/([A-Za-z0-9_-]{20,})/); return m ? m[1] : v; }
 
   /**
-   * Buka spreadsheet hanya-baca. SpreadsheetApp dulu; bila izin token kurang (galat "Specified permissions are not sufficient"),
-   * baca lewat Sheets API v4 (layanan lanjutan Sheets bila aktif, selain itu REST + token skrip). Hasil: { getSheetByName }.
+   * Baca beberapa tab sekaligus, hanya-baca. Urutan: layanan lanjutan Sheets (batchGet, satu permintaan; cukup dengan
+   * cakupan spreadsheets.readonly) → SpreadsheetApp (butuh cakupan spreadsheets penuh menurut dokumentasi openById) → REST.
+   * Hasil: { namaTab: getValues() | [] }. Tanggal = nomor seri (sama dengan perilaku Model.parseTanggal).
    */
-  function buka_(id) {
-    try { return SpreadsheetApp.openById(id); } catch (e) {
-      if (!/permission|izin|not sufficient/i.test(e.message)) throw e;
-      console.warn('SpreadsheetApp ditolak (' + e.message.slice(0, 80) + '); membaca lewat Sheets API.');
-      return sheetsApi_(id);
-    }
-  }
-  function sheetsApi_(id) {
-    var ambil = function (nama) {
-      var a1 = "'" + nama.replace(/'/g, "''") + "'", opsi = { valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' };
-      if (typeof Sheets !== 'undefined' && Sheets.Spreadsheets) {
-        try { return Sheets.Spreadsheets.Values.get(id, a1, opsi).values || []; } catch (e) { if (/Unable to parse range|not found/i.test(e.message)) return null; throw e; }
+  function bacaTab_(id, daftar) {
+    var hasil = {};
+    daftar.forEach(function (n) { hasil[n] = []; });
+    var a1 = function (n) { return "'" + n.replace(/'/g, "''") + "'"; };
+    var rapikan = function (rows) {   // API memotong sel kosong di ujung baris → ratakan lebar seperti getValues()
+      var lebar = (rows || []).reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+      return (rows || []).map(function (r) { r = r.slice(); while (r.length < lebar) r.push(''); return r; });
+    };
+    if (typeof Sheets !== 'undefined' && Sheets.Spreadsheets) {
+      var judul = (Sheets.Spreadsheets.get(id, { fields: 'sheets.properties.title' }).sheets || []).map(function (x) { return x.properties.title; });
+      var ada = daftar.filter(function (n) { return judul.indexOf(n) >= 0; });
+      if (ada.length) {
+        var r = Sheets.Spreadsheets.Values.batchGet(id, { ranges: ada.map(a1), valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER' });
+        (r.valueRanges || []).forEach(function (v, i) { hasil[ada[i]] = rapikan(v.values); });
       }
-      var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/' + encodeURIComponent(a1) +
+      return hasil;
+    }
+    try {
+      var ss = SpreadsheetApp.openById(id);
+      daftar.forEach(function (n) {
+        var sh = ss.getSheetByName(n);
+        if (sh && sh.getLastRow() >= 1) hasil[n] = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+      });
+      return hasil;
+    } catch (e) {
+      if (!/permission|not sufficient/i.test(e.message)) throw e;
+    }
+    daftar.forEach(function (n) {
+      var url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/' + encodeURIComponent(a1(n)) +
         '?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER';
       var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-      if (r.getResponseCode() === 400 && /Unable to parse range/.test(r.getContentText())) return null;
-      if (r.getResponseCode() !== 200) {
-        throw new Error('Sheets API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200) +
-          ' — tambahkan layanan "Google Sheets API" di editor (Services +) lalu jalankan ulang.');
-      }
-      return JSON.parse(r.getContentText()).values || [];
-    };
-    return {
-      getSheetByName: function (nama) {
-        var v = ambil(nama); if (v === null) return null;
-        var lebar = v.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
-        v = v.map(function (r) { while (r.length < lebar) r.push(''); return r; });
-        return { getLastRow: function () { return v.length; }, getLastColumn: function () { return lebar; },
-          getRange: function () { return { getValues: function () { return v; } }; } };
-      }
-    };
-  }
-
-  function tab_(ss, nama) {
-    var sh = ss.getSheetByName(nama);
-    if (!sh || sh.getLastRow() < 1) return [];
-    return sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+      if (r.getResponseCode() === 400 && /Unable to parse range/.test(r.getContentText())) return;
+      if (r.getResponseCode() !== 200) throw new Error('Sheets API ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200) + ' — aktifkan layanan "Google Sheets API" (Services +).');
+      hasil[n] = rapikan(JSON.parse(r.getContentText()).values);
+    });
+    return hasil;
   }
 
   /** Baris dengan tanggal ≥ batas saja, agar Gangguan_Induk besar tetap ringan. */
-  function gangguanTerbaru_(ss, batas) {
-    var all = tab_(ss, KONFIG.TAB_GANGGUAN);
+  function gangguanTerbaru_(id, batas) {
+    var all = bacaTab_(id, [KONFIG.TAB_GANGGUAN])[KONFIG.TAB_GANGGUAN];
     if (!all.length) return all;
     var iT = all[0].indexOf('Tanggal kejadian');
     return [all[0]].concat(all.slice(1).filter(function (r) { var t = Model.parseTanggal(r[iT]); return t && t >= batas; }));
@@ -66,21 +65,19 @@ var Sumber = (function () {
   function bangun_() {
     var id = idDari_(prop_(KONFIG.PROP.PRASARANA));
     if (!id) throw new Error('Script Property ' + KONFIG.PROP.PRASARANA + ' belum diisi.');
-    var ss = buka_(id), tab = {};
-    KONFIG.TAB_PRASARANA.forEach(function (n) { tab[n] = tab_(ss, n); });
+    var tab = bacaTab_(id, KONFIG.TAB_PRASARANA);
     var prs = Model.prasarana(tab, SEED_GEOMETRI), op = {};
     var thiId = idDari_(prop_(KONFIG.PROP.THI));
-    if (thiId) op.thi = Model.thiPetak(tab_(buka_(thiId), KONFIG.TAB_THI), prs);
+    if (thiId) op.thi = Model.thiPetak(bacaTab_(thiId, [KONFIG.TAB_THI])[KONFIG.TAB_THI], prs);
     var gId = idDari_(prop_(KONFIG.PROP.GANGGUAN));
     if (gId) {
       var d = new Date(); d.setMonth(d.getMonth() - KONFIG.KEJADIAN_BULAN);
       var batas = Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd');
-      op.kejadian = Model.kejadian(gangguanTerbaru_(buka_(gId), batas), prs, batas);
+      op.kejadian = Model.kejadian(gangguanTerbaru_(gId, batas), prs, batas);
     }
     var refId = idDari_(prop_(KONFIG.PROP.REFERENSI));
     if (refId) {
-      var rs = buka_(refId), rt = {};
-      KONFIG.TAB_REFERENSI.forEach(function (n) { rt[n] = tab_(rs, n); });
+      var rt = bacaTab_(refId, KONFIG.TAB_REFERENSI);
       op.fasilitas = Model.fasilitas(rt.depo_ka_2025, rt.duksar_lok_depo, osm_(), prs, SEED_GEOMETRI, KURASI_FASILITAS);
       op.jpl = Model.jpl(rt.jpl, prs, SEED_GEOMETRI);
       op.resor = Model.resor(rt.resor_meta, rt.resor_stasiun, rt.resor_petak, prs);
@@ -228,32 +225,8 @@ var Sumber = (function () {
         });
       } catch (e) { console.warn('LAPISAN_LUAR_JSON tidak terbaca: ' + e.message); }
     }
-    daftar.forEach(function (l) { if (l.cari) l.url = cariLayanan_(l) || l.url; delete l.cari; });
+    // Pencarian nama layanan (l.cari) dilakukan di peramban: server Google tak menjangkau sebagian layanan (mis. InaRISK :6443).
     return daftar.filter(function (l) { return /^https:\/\//.test(l.url || ''); });
-  }
-
-  /** Cari nama layanan ArcGIS yang benar di folder (pola berurutan), disimpan 24 jam. Gagal → url bawaan. */
-  function cariLayanan_(l) {
-    var c = CacheService.getScriptCache(), k = 'cari_' + l.id, ada = c.get(k);
-    if (ada !== null) return ada;
-    var hasil = '';
-    try {
-      var r = UrlFetchApp.fetch(l.cari.folder + '?f=json', { muteHttpExceptions: true });
-      if (r.getResponseCode() === 200) {
-        var sv = JSON.parse(r.getContentText()).services || [], folder = l.cari.folder.replace(/.*\/services\//, '');
-        l.cari.pola.some(function (p) {
-          var re = new RegExp(p, 'i');
-          return sv.some(function (x) {
-            var nm = String(x.name).replace(folder + '/', '');
-            if (!re.test(nm)) return false;
-            hasil = l.cari.folder + '/' + nm + '/' + x.type + '/' + (x.type === 'ImageServer' ? 'exportImage' : 'export');
-            return true;
-          });
-        });
-      }
-    } catch (e) { console.warn('cari layanan ' + l.id + ': ' + e.message); }
-    c.put(k, hasil, 86400);
-    return hasil;
   }
 
   /**

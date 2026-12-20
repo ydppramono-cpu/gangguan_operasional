@@ -22,12 +22,13 @@ function segarkanPeta() {
 function ujiLapisanLuar() {
   pemilik_();
   var bbox = '11878000,-760000,11903000,-735000', hasil = [];
-  CacheService.getScriptCache().removeAll(KONFIG.LAPISAN_LUAR.map(function (l) { return 'cari_' + l.id; }));
   Sumber.lapisan().forEach(function (l) {
     var url = l.jenis === 'xyz' ? l.url.replace('{z}', '10').replace('{x}', '815').replace('{y}', '529')
       : l.url + '?bbox=' + bbox + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image';
     var kode;
-    try { kode = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getResponseCode(); } catch (e) { kode = 'galat: ' + e.message; }
+    try { kode = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getResponseCode(); } catch (e) {
+      kode = /Address unavailable/.test(e.message) ? 'tak terjangkau dari server Google (bukan berarti mati; peta memuatnya langsung dari peramban)' : 'galat: ' + e.message;
+    }
     hasil.push(l.id + ' → ' + kode + (l.proksi ? ' (lewat proksi server)' : '') + '  ' + url.split('?')[0]);
   });
   console.log(hasil.join('\n'));
