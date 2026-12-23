@@ -20,7 +20,8 @@
     "src/16_Pendapatan.gs",
     "src/17_SeedDuksar.gs",
     "src/18_SeedPeta.gs",
-    "src/19_SeedGapeka26.gs", "src/20_SeedGapeka25.gs",
+    "src/19_SeedGapeka26.gs",
+    "src/20_SeedGapeka25.gs",
     "src/21_BqKolom.gs",
     "src/22_Bq.gs",
     "src/23_SeedPulau.gs",
@@ -29,6 +30,16 @@
     "src/26_Batubara.gs",
     "src/27_SeedBatubara.gs",
     "src/28_BatubaraSync.gs",
-    "src/29_RhiSarana.gs", "src/30_Diagnostik.gs", "src/31_SeedJplRiset.gs", "src/32_JplOsm.gs", "src/34_Registri.gs", "src/35_RapikanDrive.gs", "src/37_ImporBatubara.gs", "src/38_Okupansi.gs", "src/39_WkpOtomatis.gs", "src/36_TemaPasang.gs"
+    "src/29_RhiSarana.gs",
+    "src/30_Diagnostik.gs",
+    "src/31_SeedJplRiset.gs",
+    "src/32_JplOsm.gs",
+    "src/34_Registri.gs",
+    "src/35_RapikanDrive.gs",
+    "src/37_ImporBatubara.gs",
+    "src/38_Okupansi.gs",
+    "src/39_WkpOtomatis.gs",
+    "src/40_WkpWeb.gs",
+    "src/36_TemaPasang.gs"
   ]
 }

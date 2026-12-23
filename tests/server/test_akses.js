@@ -8,8 +8,8 @@
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { run } = require('../emulator/emu.js');
 const SRC = path.resolve(__dirname, '../../src');
-const API = ['doGet', 'include', 'apiBootstrap', 'apiNarratives', 'apiRef', 'apiGapeka26', 'apiGapeka', 'apiStatus', 'apiReportAssets', 'apiKaOps', 'apiBatubara', 'apiBatubaraPart', 'apiRhiSarana', 'apiJalanBatal', 'apiOkupansiPart'];
-const ADMIN = ['wkpPerbaruiSekarang', 'wkpOtomatisPasang', 'wkpOtomatisHenti', 'setupOtomatis', 'syncNow', 'installTrigger', 'showStatus', 'bersihkanSisaV2', 'ujiKondisiBq', 'syncBatubaraNow', 'syncRhiSaranaNow', 'diagnostikNow', 'jplOsmNow', 'cekRegistri', 'rapikanDriveUjiKering', 'rapikanDriveJalankan', 'bersihkanSnapshotV2', 'hapusTabLamaKondisi', 'cekTema', 'imporPranopkaUjiKering', 'imporPranopkaJalankan', 'rolinkIntip', 'rolinkImporJalankan', 'rolinkImporStatus', 'syncOkupansiNow'];
+const API = ['doGet', 'include', 'apiBootstrap', 'apiNarratives', 'apiRef', 'apiGapeka26', 'apiGapeka', 'apiStatus', 'apiReportAssets', 'apiKaOps', 'apiBatubara', 'apiBatubaraPart', 'apiRhiSarana', 'apiJalanBatal', 'apiOkupansiPart', 'doPost'];
+const ADMIN = ['wkpPerbaruiSekarang', 'wkpOtomatisPasang', 'wkpOtomatisHenti', 'setupOtomatis', 'syncNow', 'installTrigger', 'showStatus', 'bersihkanSisaV2', 'ujiKondisiBq', 'syncBatubaraNow', 'syncRhiSaranaNow', 'diagnostikNow', 'jplOsmNow', 'cekRegistri', 'rapikanDriveUjiKering', 'rapikanDriveJalankan', 'bersihkanSnapshotV2', 'hapusTabLamaKondisi', 'cekTema', 'imporPranopkaUjiKering', 'imporPranopkaJalankan', 'rolinkIntip', 'rolinkImporJalankan', 'rolinkImporStatus', 'syncOkupansiNow', 'wkpWebBuatToken', 'wkpWebLog'];
 const pub = [];
 fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).forEach(f => {
   for (const m of fs.readFileSync(path.join(SRC, f), 'utf8').matchAll(/^function ([A-Za-z0-9]+)\s*\(/gm)) if (!m[1].endsWith('_')) pub.push(m[1]);
@@ -26,6 +26,10 @@ process.env.EMU_USER = 'pemilik@contoh.id'; run('showStatus()'); assert.strictEq
 assert.strictEqual(run('apiGapeka("1999").ok'), false); assert.strictEqual(run('apiGapeka("2025").ok'), true);
 assert.strictEqual(run('apiNarratives("versi-lama").stale'), true);
 assert.strictEqual(run('apiBatubaraPart("../x").ok'), false, 'apiBatubaraPart menerima nama tak dikenal'); assert.strictEqual(run('apiOkupansiPart("../x").ok'), false, 'apiOkupansiPart menerima nama tak dikenal'); assert.strictEqual(run('apiBatubaraPart("core").ok'), true);
+// doPost (kiriman WKP dari PC kantor): tanpa token yang sah → ditolak, tidak menulis
+const jp = (b) => JSON.parse(run('doPost({ postData: { contents: ' + JSON.stringify(JSON.stringify(b)) + ' } }).getContent()'));
+assert.strictEqual(jp({ aksi: 'wkp', catatan: [] }).ok, false, 'doPost tanpa token diterima');
+assert.strictEqual(jp({ token: 'x'.repeat(64), aksi: 'wkp', catatan: [] }).galat, 'token ditolak');
 // include: pola tertutup
 assert.throws(() => run('include("../../etc")'), /tidak dikenal/);
 assert.throws(() => run('include("Code")'), /tidak dikenal/);

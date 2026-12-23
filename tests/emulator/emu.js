@@ -151,7 +151,7 @@ const ctx = {
       return f.replace('yyyy', j.getUTCFullYear()).replace('MM', p(j.getUTCMonth() + 1)).replace('dd', p(j.getUTCDate())).replace('HH', p(j.getUTCHours())).replace('mm', p(j.getUTCMinutes())).replace('ss', p(j.getUTCSeconds())); },
     computeDigest: (a, s) => [...crypto.createHash('sha256').update(String(s)).digest()].map(x => x > 127 ? x - 256 : x), DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, sleep() {}, getUuid: () => crypto.randomUUID()
   },
-  HtmlService: { createHtmlOutputFromFile: n => { const f = path.join(SRC, n + '.html'); if (!fs.existsSync(f)) throw new Error('no file ' + n); const t = fs.readFileSync(f, 'utf8'); return { getContent: () => t }; } }, ScriptApp: {}, Session: { getActiveUser: () => ({ getEmail: () => process.env.EMU_USER || '' }), getEffectiveUser: () => ({ getEmail: () => 'pemilik@contoh.id' }) }
+  HtmlService: { createHtmlOutputFromFile: n => { const f = path.join(SRC, n + '.html'); if (!fs.existsSync(f)) throw new Error('no file ' + n); const t = fs.readFileSync(f, 'utf8'); return { getContent: () => t }; } }, ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ getContent: () => t, setMimeType() { return this; } }) }, ScriptApp: {}, Session: { getActiveUser: () => ({ getEmail: () => process.env.EMU_USER || '' }), getEffectiveUser: () => ({ getEmail: () => 'pemilik@contoh.id' }) }
 };
 vm.createContext(ctx);
 fs.readdirSync(SRC).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(SRC, f), 'utf8'), ctx, { filename: f }));

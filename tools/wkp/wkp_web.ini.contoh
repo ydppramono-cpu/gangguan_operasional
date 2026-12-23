@@ -1,0 +1,7 @@
+; Salin menjadi wkp_web.ini (berkas ini tidak masuk repo) lalu isi.
+[wkp]
+url_sumber = http://10.6.54.81:8000/window-time/rekap
+; URL web app dashboard (Deploy > Manage deployments > Web app URL, berakhiran /exec)
+url_gas = https://script.google.com/macros/s/XXXX/exec
+; token dari fungsi editor wkpWebBuatToken (lihat log eksekusi). Jangan dibagikan.
+token = 
