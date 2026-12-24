@@ -1,0 +1,74 @@
+kode,nama,wilayah_di_daftar,kode_upt,golongan,keterangan,sumber
+BNS,Bonosare,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+BO,Bondowoso,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+BTL,Batutabal,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+GRJ,Grujugan,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+JMS,Jemursari,Daop 8,8.11,punya resor,"km 11,050 berada di rentang resor 8.11 (km 1,900–17,400)",lembar GAPEKA 2026; ref_resor_jr.csv
+KCN,Kacang,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+KKR,Kubu Kerambil,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+MKL,Muaro Kalaban,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+PBR,Prabumulih Baru,Divre 3,III.7 / III.8,punya resor,"nama umum Prabumulih Baru: X5 = III.7, X6 = III.8; dipilih menurut km kejadian",ref_resor_jr.csv
+PNR,Panarukan,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+PP,Padangpanjang,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+PRJ,Prajekan,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+SIT,Situbondo,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+SKA,Singkarak,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+SLK,Solok,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+SNI,Sungailasi,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+SWL,Sawahlunto,Divre 2,,jalur nonaktif,lintas Kayu Tanam – Padang Panjang – Solok – Sawahlunto nonaktif; reaktivasi Kayu Tanam – Padang Panjang dimulai 27 Oktober 2026,https://rm.id/baca-berita/kolom/332044/menghidupkan-lagi-perkeretaapian-di-sumbar-strategi-tantangan-keberlanjutan
+TMN,Tamanan,Daop 9,,jalur nonaktif,lintas Kalisat – Panarukan berhenti beroperasi sejak 2004,https://beritajatim.com/?p=1468921
+TPKG,Tj.priukgudang,Daop 1,1.2,punya resor,gudang di emplasemen Tanjungpriuk (perkiraan),ref_resor_jr.csv
+KH,Kasugihan,Daop 5,5.9,punya resor,daftar resor resmi: UPT Resor JR 5.9 Cilacap,ref_stasiun_resor_resmi.csv
+RJW2,Rajawali,Daop 1,1.3,punya resor,kode kembar Rajawali (RJW),ref_resor_jr.csv
+LRT1,Bandara,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT2,Asrama Haji,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT3,Telkom,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT4,Rsud,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT5,Polda,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT6,Demang Lebar Daun,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT7,Palembang Icon,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT8,Dishub Kominfo,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT9,Pasar Cinde,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT10,Jembatan Ampera,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT11,Gubernur Bestari,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT12,Jakabaring,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+LRT13,Opi,Divre 3,,LRT Sumatera Selatan,"dikelola Balai Pengelola Kereta Api Ringan Sumatera Selatan, KAI sebagai operator",https://liputan6.com/bisnis/read/5021705/4-tahun-beroperasi-lrt-palembang-angkut-77-juta-penumpang
+JICT,Jakarta International Container Terminal,Daop 1,1.2,punya resor,tertulis di wilayah UPT Resor JR 1.2 Tanjungpriuk,ref_resor_jr.csv
+TEG,Tegaluar,Daop 2,,Kereta Cepat,"stasiun Kereta Cepat Jakarta – Bandung, bukan jalur UPT Resor JR (pengetahuan umum, belum ada dokumen KAI)",
+MKS,Makassar,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+PRO,Paranglo,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+MDI,Mandai,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+MRS,Maros,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+RMG,Ramang-Ramang,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+PKJ,Pangkajene,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+LBK,Labakkang,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+MRG,Marang,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+MDL,Mandalle,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+TNR,Tanete Rilau,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+BRU,Barru,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+TSI,Takalasi,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+MSO,Mangkoso,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+PNO,Palanro,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+LUM,Lumpue,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+PAR,Parepare,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+GAR,Garongkong,Daop 8,,Sulawesi Selatan,"bukan wilayah Daop 8; prasarana dioperasikan PT Celebes Railway Indonesia, stasiun oleh BPKA Sulawesi Selatan",https://ekonomi.bisnis.com/read/20230329/98/1641839/ka-makassar-parepare-ciptakan-paradigma-baru-perkeretaapian-ri
+JTM,Jatimulya,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+BEK,Bekasi Barat,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+CK1,Cikunir1,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+CK2,Cikunir2,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+JTU,Jatibening Baru,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+HAL,Halim,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+CWG,Cawang,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+CIL,Ciliwung,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+CKK,Cikoko,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+PAN,Pancoran,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+KUA,Kuningan,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+RAS,Rasuna Said,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+SET,Setiabudi,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+DKA,Dukuh Atas,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+HAR,Harjamukti,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+CRC,Ciracas,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+KAM,Kampung Rambutan,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+TMII,Taman Mini,Daop 1,,LRT Jabodebek,dikelola Divisi LRT Jabodebek,https://p2k.stekom.ac.id/ensiklopedia/LRT_Jabodebek
+AKN,Aek Nabara,Divre 1,,belum masuk wilayah resor,lintas baru Rantau Prapat – Pondok S5; daftar resor berhenti di Rantau Prapat (I.12),https://djka.kemenhub.go.id/perawatanka/asp-baperka-operasikan-kereta-ukur-di-lintas-sumatera-utara
+PS5,Pondok S5,Divre 1,,belum masuk wilayah resor,lintas baru Rantau Prapat – Pondok S5; daftar resor berhenti di Rantau Prapat (I.12),https://djka.kemenhub.go.id/perawatanka/asp-baperka-operasikan-kereta-ukur-di-lintas-sumatera-utara

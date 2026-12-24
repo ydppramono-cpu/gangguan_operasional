@@ -14,8 +14,10 @@
     TTG: { nama: 'Tuntang', sebab: 'LIST STASIUN menulis Ttg' },
     JMB: { nama: 'Jambu', wilayah: 'Daop 4', sebab: 'LIST STASIUN menulis Daop 6; daftar resor resmi: UPT Resor JR 4.22 Ambarawa' }
   };
+  /** Ejaan lain nama stasiun di daftar JPL dan buku → kode. ATR = AT: Buku Daftar Waktu Divre II menulis ATR. */
+  var EJAAN = { KEDUNGGEDE: 'KDH', BASOETTA: 'BST', TUNTANG: 'TTG', KAWUNGATEN: 'KWG', BANDARKHALIPAH: 'BAP', KUALABINGAI: 'KBG', AEKLOBA: 'AKB', MAMBANGMUDA: 'MBM', PAMINGKE: 'PME', ATR: 'AT', X5: 'PBRX5', X6: 'PBRX6', CLK: 'CIK' };
   /** Sambungan petak yang dipakai jadwal tetapi tidak ada di LIST PETAK. */
-  var SAMBUNGAN = [['CUK', 'KRI'], ['JNG', 'KLD'], ['BKS', 'JNG'], ['KM', 'SRW'], ['BGR', 'SRD']];
+  var SAMBUNGAN = [['CUK', 'KRI'], ['JNG', 'KLD'], ['BKS', 'JNG'], ['KM', 'SRW'], ['BGR', 'SRD'], ['BLW', 'UB']];
 
   /** st: [[kode, nama, wilayah, status]] → { kode: {nama, wilayah, aktif, koreksi} } dan indeks nama → kode. */
   function stasiun(st) {
@@ -34,11 +36,12 @@
     var t = String(teks || '').toUpperCase().trim(), n = norm(t.replace(BUANG, ' '));
     if (I.S[n]) return { k: n, cara: 'kode' };
     if (I.N[n]) return { k: I.N[n], cara: 'nama' };
+    if (EJAAN[n] && I.S[EJAAN[n]]) return { k: EJAAN[n], cara: 'nama' };
     return { k: '', cara: '' };
   }
   /** Teks petak bebas ('LEMAHABANG-KEDUNGGEDE', 'SKH - PNT.', 'Tigagajah s/d Lubuk Batang') → kunci petak bila kedua ujung dikenal dan petaknya ada. */
   function kodePetak(I, P, teks) {
-    var b = String(teks || '').split(/\s*(?:-|–|S\/D|SD)\s*/i).filter(Boolean);
+    var b = String(teks || '').split(/\s*[-–]\s*|\s*\bS\/D\b\s*|\s+SD\s+/i).filter(Boolean);
     if (b.length !== 2) return { k: '', cara: '' };
     var x = kodeStasiun(I, b[0]), y = kodeStasiun(I, b[1]);
     if (!x.k || !y.k || x.k === y.k) return { k: '', cara: '' };
@@ -54,15 +57,31 @@
       return { nama: s[0], utuh: utuh, bagian: bagian };
     });
   }
-  /** Nomor KA kejadian → nomor di daftar. Urutan: utuh, bagian nomor rangkap (semua sumber), lalu nomor dasar tanpa akhiran huruf. */
+  /** KA di luar daftar: nomor 1xxxx = KLB (nomor diterbitkan per perjalanan), 7xxx dan huruf di belakang nomor KRD/KA Lokal = perjalanan luar biasa. */
+  function kaLuarDaftar(n) {
+    if (/^1\d{4}$/.test(n)) return 'KLB';
+    if (/^7\d{3}[A-Z]?$/.test(n) || /^36\dH$/.test(n)) return 'PLB';
+    if (/^[DV]\d$/.test(n)) return 'KLB tanpa nomor lengkap';
+    return '';
+  }
+  /** Nomor KA kejadian → nomor di daftar. Urutan: utuh, nomor fakultatif (3124 → 3124F), bagian nomor rangkap, nomor dasar tanpa akhiran huruf, lalu KLB/PLB. */
   function cocokKa(D, no) {
     var n = norm(no), i, b, u = String(no || '').split(/[-/]/).map(norm).filter(Boolean);
     if (!n) return { k: '', cara: '', sumber: '' };
     for (i = 0; i < D.length; i++) if (D[i].utuh[n]) return { k: D[i].utuh[n], cara: 'nomor sama', sumber: D[i].nama };
+    if (/^\d+$/.test(n)) for (i = 0; i < D.length; i++) if (D[i].utuh[n + 'F']) return { k: D[i].utuh[n + 'F'], cara: 'nomor fakultatif', sumber: D[i].nama };
     for (i = 0; i < D.length; i++) for (b = 0; b < u.length; b++) if (D[i].bagian[u[b]]) return { k: D[i].bagian[u[b]], cara: 'nomor rangkap', sumber: D[i].nama };
-    var m = /^([A-Z]?\d+)[A-Z]+$/.exec(u[0] || '');
-    if (m) for (i = 0; i < D.length; i++) if (D[i].bagian[m[1]]) return { k: D[i].bagian[m[1]], cara: 'nomor dasar', sumber: D[i].nama };
-    return { k: '', cara: '', sumber: '' };
+    if (/^\d+$/.test(n)) for (i = 0; i < D.length; i++) if (D[i].bagian[n + 'F']) return { k: D[i].bagian[n + 'F'], cara: 'nomor fakultatif', sumber: D[i].nama };
+    var m = /^([A-Z]?\d+)[A-Z]+$/.exec(u[0] || ''), l = kaLuarDaftar(n);
+    if (m) for (i = 0; i < D.length; i++) { b = D[i].bagian[m[1]] || D[i].bagian[m[1] + 'F']; if (b) return { k: b, cara: 'nomor dasar', sumber: D[i].nama }; }
+    return l ? { k: n, cara: l, sumber: 'di luar GAPEKA' } : { k: '', cara: '', sumber: '' };
+  }
+
+  /** Petak menurut km. K: {petak: [[km0, km1]…]} dari lembar GAPEKA. Satu calon = petak itu; lebih dari satu = tidak dipilih. */
+  function petakMenurutKm(K, calon, km) {
+    if (km == null || !isFinite(km)) return '';
+    var c = calon.filter(function (k) { return (K[k] || []).some(function (r) { return km >= r[0] && km <= r[1]; }); });
+    return c.length === 1 ? c[0] : '';
   }
 
   /** Resor stasiun aktif yang kosong: dari resor petak yang menyentuhnya, hanya bila semua petaknya satu resor. */
@@ -70,5 +89,5 @@
     var r = {}; Object.keys(petakResor).forEach(function (k) { if (petakResor[k] && k.split('-').indexOf(kode) >= 0) r[petakResor[k]] = 1; });
     var L = Object.keys(r); return L.length === 1 ? L[0] : '';
   }
-  akar.V5Kunci = { norm: norm, petak: petak, stasiun: stasiun, kodeStasiun: kodeStasiun, kodePetak: kodePetak, indeksKa: indeksKa, cocokKa: cocokKa, resorDariPetak: resorDariPetak, KOREKSI_STASIUN: KOREKSI_STASIUN, SAMBUNGAN: SAMBUNGAN };
+  akar.V5Kunci = { norm: norm, petak: petak, stasiun: stasiun, kodeStasiun: kodeStasiun, kodePetak: kodePetak, indeksKa: indeksKa, cocokKa: cocokKa, kaLuarDaftar: kaLuarDaftar, petakMenurutKm: petakMenurutKm, EJAAN: EJAAN, resorDariPetak: resorDariPetak, KOREKSI_STASIUN: KOREKSI_STASIUN, SAMBUNGAN: SAMBUNGAN };
 })(typeof module !== 'undefined' ? module.exports : this);
