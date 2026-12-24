@@ -1296,8 +1296,8 @@ no,petak_tertulis,no_jpl,km,wilayah,letak,keyakinan,cara,calon
 1295,TGI-RGS,63A,267+080,Divre 4,LRM-PNW,menurut km,menurut km,
 1296,RJS-BTI,58,257+862,Divre 4,DAN-LRM,menurut km,menurut km,
 1297,LRM-PNW,,5+612,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1298,DAN-LRM,,5+474,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1299,DAN-LRM,,5+418,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
+1298,DAN-LRM,,5+474,Divre 4,SKN-THN,perkiraan,kejadian tertemper di perlintasan tidak dijaga km 5+4/5 tercatat di emplasemen Tarahan; perkiraan,
+1299,DAN-LRM,,5+418,Divre 4,SKN-THN,perkiraan,kejadian tertemper di perlintasan tidak dijaga km 5+4/5 tercatat di emplasemen Tarahan; perkiraan,
 1300,NRR-TLY,,3+867,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
 1301,KTP-NRR,,3+792,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
 1302,EMPL. BBA,,3+641,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
@@ -1334,7 +1334,7 @@ no,petak_tertulis,no_jpl,km,wilayah,letak,keyakinan,cara,calon
 1333,GR-SKN,,215+688,Divre 4,GLS-SPC,menurut km,menurut km,
 1334,RGS-BKI,,271+260,Divre 4,PNW-TLB,menurut km,menurut km,
 1335,BKI-HJP,,272+9/0,Divre 4,MET-TLB,menurut km,menurut km,
-1336,KPY-BIK,,6+443,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
+1336,KPY-BIK,,6+443,Divre 4,GR-SKN,menurut sumber KAI,KAI menutup perlintasan km 6+4/5 di petak Garuntang – Sukamenanti (2024); km JPL ini 6+443,
 1337,KPY-BIK,,6+205,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
 1338,TJH-LBT,,3+506,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
 1339,EMPL TJH,,3+139,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN

@@ -1,5 +1,5 @@
 """Letak 1.404 JPL menurut km stasiun di lembar GAPEKA 2026 (tab titik_km basis data prasarana), dibantu petak tertulis, kabupaten, dan deret nomor JPL.
-Pakai: python3 -I v5/alat/urai_jpl.py <folder ref.json & core.json> <tabs.json prasarana> <keluaran.json>. Hasilnya disalin ke v5/data/jpl_petak.csv dan petak_km.csv.
+Pakai: python3 -I v5/alat/urai_jpl.py <folder ref.json & core.json> <tabs.json prasarana> <keluaran.json>. Keluaran kedua: <keluaran.json>.petak_km.csv (km di kedua ujung petak). Hasilnya disalin ke v5/data/jpl_petak.csv dan petak_km.csv.
 Divre IV: kolom petak di daftar sumber tidak sebaris dengan km, maka hanya km yang dipakai. Dua calon = belum pasti, tidak dipilih."""
 import json,re,sys,collections as C
 r=json.load(open(sys.argv[1]+'/ref.json'));c=json.load(open(sys.argv[1]+'/core.json'))
@@ -81,6 +81,9 @@ KHUSUS={
  '533':('SBL-TA','ruas tertulis Bangil – Kertosono; dipilih menurut km dan deret nomor JPL. Kabupaten di daftar tertulis Blitar'),
  '718':('GLM-SWD','petak tertulis MRW-KBR tidak memuat km itu; dipilih menurut km dan kabupaten'),
  '739':('KSL-SWD','petak tertulis MRW-KBR tidak memuat km itu; dipilih menurut km dan kabupaten'),
+ '1336':('GR-SKN','KAI menutup perlintasan km 6+4/5 di petak Garuntang – Sukamenanti (2024); km JPL ini 6+443'),
+ '1298':('SKN-THN','kejadian tertemper di perlintasan tidak dijaga km 5+4/5 tercatat di emplasemen Tarahan; perkiraan'),
+ '1299':('SKN-THN','kejadian tertemper di perlintasan tidak dijaga km 5+4/5 tercatat di emplasemen Tarahan; perkiraan'),
  '457':('GDM-KWG','km tertulis 262+197 di luar petak (354,0–363,7); kemungkinan salah tulis 362+197'),
  '1242':('KOP-LLG','km 549+703 melewati as Lubuk Linggau (549,448); masih di ujung petak'),
 }
@@ -132,3 +135,21 @@ for j in r['jpl']:
     hasil.append(dict(no=j[0],tulis=j[1],jpl=j[2],km=j[3],x=x,kab=j[6],w=w,petak=cand[0] if len(cand)==1 else '',cand=cand,cara=cara if cand else ''))
 json.dump(hasil,open(sys.argv[3],'w'),ensure_ascii=False)
 print(C.Counter(h['cara'] if h['petak'] else 'belum pasti' for h in hasil))
+
+# km di ujung petak, berarah: kolom a = kode pertama pada kunci petak. f = bagian panjang petak yang dicakup ruas itu
+import csv
+UJUNG={'CSA-PON':[(52.352,48.491,0,1)],'CSA-SI':[(52.352,57.173,0,1)],'CTA-PDRG':[(37.768,41.573,0,1)],'CBN-PDRG':[(44.5,41.573,0,1)],'BLW-UB':[(21.607,24.3,0,1)],
+ 'GR-SKN':[(6.784,3.0,0,.6486),(0,2.05,.6486,1)]}   # GR-SKN pindah dari km lintas utama ke km cabang Tarahan di KM3
+B=[]
+for k in sorted(IV):
+    if k in UJUNG: L=[u+('jarak LIST PETAK' if k!='BLW-UB' and k!='GR-SKN' else 'lembar GAPEKA 2026',) for u in UJUNG[k]]
+    else:
+        a,b=k.split('-');L=[]
+        for lo,hi,bk in IV[k]:
+            ka={round(km,3) for u,s_,km,w in bl[bk] if s_==a};kb={round(km,3) for u,s_,km,w in bl[bk] if s_==b}
+            t=(lo,hi) if round(lo,3) in ka and round(hi,3) in kb else (hi,lo) if round(hi,3) in ka and round(lo,3) in kb else None
+            if t is None: raise SystemExit('ujung petak tidak ditemukan '+k)
+            L.append((round(t[0],3),round(t[1],3),0,1,'lembar GAPEKA 2026'))
+    for r_ in dict.fromkeys(L): B.append([k,*r_])
+with open(sys.argv[3]+'.petak_km.csv','w',newline='',encoding='utf-8') as fh:
+    w=csv.writer(fh,lineterminator='\n');w.writerow(['petak','km_a','km_b','f_a','f_b','sumber']);w.writerows(B)
