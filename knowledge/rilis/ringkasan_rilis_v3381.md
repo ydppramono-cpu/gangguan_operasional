@@ -21,3 +21,6 @@ Jadwal Divre I, II, dan III–IV di GAPEKA 2026. Hasil baca lama (OCR) diganti d
   data buatan memilih KA dari daftar yang sekarang lebih panjang. Acuan tidak diubah.
 
 Tampilan dan bentuk snapshot tidak berubah. Pemilik cukup menempel `19_SeedGapeka26` dan `Code`, lalu Deploy → New version.
+
+Drive: tab `jadwal_dw_2026` di `GAPEKA_2026_Basis_Data` dan cermin CSV ikut diganti (56.520 baris, dibandingkan sel per sel, sama).
+Versi lama ada di `02_DB_Database/99_Cadangan`.
