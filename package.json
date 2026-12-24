@@ -12,6 +12,7 @@
     "csv": "echo 'Lihat docstring tools/csv/export_csv.py untuk argumen' && node tools/csv/dump_seeds.js ${KERJA:-/tmp}",
     "test:switch": "node tests/emulator/sw_test.js",
     "test:bq": "node tests/bq/test_bq.js",
+    "test:v5": "node v5/uji/uji_murni.js",
     "test:akses": "node tests/server/test_akses.js",
     "test:alur": "node tests/emulator/flow_test.js",
     "test:pulau": "node tests/server/test_pulau.js",
