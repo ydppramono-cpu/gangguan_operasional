@@ -18,7 +18,10 @@ const Dasar = {
     if (j === 'satelit') { if (!m.getSource('b-s2')) m.addSource('b-s2', { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14, attribution: '<a href="https://cloudless.eox.at">EOxCloudless</a> oleh EOX (data Copernicus Sentinel 2016 dan 2017, diubah)' }); taruh({ id: 'b-s2', type: 'raster', source: 'b-s2' }); }
     g.layers.forEach(l => {
       if (j === 'satelit' && l.type !== 'symbol') return; if (/poi|housenumber|oneway|railway/.test(l.id) || (j !== 'jalan' && /highway.*name|name.*highway|shield/.test(l.id))) return;
-      const c = { ...l, id: 'b-' + l.id }; if (l.source) c.source = 'b-' + l.source; taruh(c);
+      /* nama kota ditinggalkan bila sama dengan nama stasiun, dan seluruhnya di peta dasar selain Jalan, supaya label tidak bertumpuk */
+      if (l.type === 'symbol' && /city|town/.test(l.id) && j !== 'jalan') return;
+      const c = { ...l, id: 'b-' + l.id };
+      if (l.type === 'symbol' && l.layout?.['text-field'] && !/highway|road|shield/.test(l.id)) { const nm = ['coalesce', ['get', 'name:latin'], ['get', 'name']]; c.layout = { ...l.layout, 'text-field': nm }; if (/^(label|place)_/.test(l.id) && (!l.filter || typeof l.filter[1] !== 'string')) c.filter = ['all', ...(l.filter ? [l.filter] : []), ['!', ['in', nm, ['literal', this.nst ||= [...new Set(App.D.st.map(s => s[1]))]]]]]; } if (l.source) c.source = 'b-' + l.source; taruh(c);
       if (j === 'relief' && /^water$/.test(l.id)) this.relief(taruh, gl);
     });
     /* rel OpenStreetMap dari ubin vektor yang sama: seluruh jalur, termasuk jalur emplasemen */

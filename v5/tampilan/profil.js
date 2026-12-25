@@ -1,6 +1,8 @@
 /* profil.js: profil lintas memanjang. Kecil = elevasi + kelambatan; besar (menu Koridor) = semua lajur sejajar km. */
 const Profil = {
   data() { const D = App.D, b = D.blok[App.lintas]; this.idx ||= new Map(D.petak.map((p, i) => [[p.a, p.b].sort().join('-'), i])); return { b, R: b.t.slice(1).map((t, i) => { const j = this.idx.get([b.t[i][0], t[0]].sort().join('-')); return { a: b.t[i], z: t, i: j, p: j != null ? D.petak[j] : null }; }) }; },
+  /* lintas dengan menit terbesar di wilayah terpilih, supaya profil selalu membahas daerah yang sama dengan peta */
+  ikutWilayah() { if (!App.wil) return; const nilai = App.D.blok.map((_, i) => { App.lintas = i; return this.data().R.reduce((a, r) => r.p && r.p.w === App.wil ? a + 1 + r.p.m : a, 0); }); App.lintas = nilai.indexOf(Math.max(...nilai)); },
   gambar() {
     const el = $('#profil'), besar = App.menu === 'koridor', { b, R } = this.data(), D = App.D, P = R.filter(r => r.p);
     el.classList.toggle('besar', besar); document.body.classList.toggle('lintas', besar);
@@ -28,7 +30,7 @@ const Profil = {
       y = yb + (besar ? 14 : 6);
     }
     const ys = besar ? 58 : y + 4; let ak = -99; o += `<path d="M${X0} ${ys}H${x(K)}" stroke="var(--ink)" stroke-width="2"/>`;
-    b.t.forEach((t, i) => { const q = x(t[1]), n = nama(t[0]), jr = besar ? 15 : n.length * 6.6 + 14, uj = i === b.t.length - 1; o += `<circle cx="${q}" cy="${ys}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8"/>`; if (q - ak < jr && !(!i)) return; if (!besar && !uj && x(K) - q < jr + 60) return; ak = q; o += besar ? `<text transform="translate(${q + 3} ${ys - 8}) rotate(-36)">${esc(n)}</text>` : `<text x="${q}" y="${ys + 17}" text-anchor="${uj ? 'end' : i ? 'middle' : 'start'}">${esc(n)}</text>`; });
+    b.t.forEach((t, i) => { const q = x(t[1]), n = nama(t[0]), jr = besar ? 15 : n.length * 6.6 + 14, uj = i === b.t.length - 1; o += `<circle cx="${q}" cy="${ys}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.8"/>`; if (q - ak < jr && !(!i)) return; if (!besar && !uj && x(K) - q < jr + 60) return; ak = !besar && !i ? q + n.length * 3.3 : q; o += besar ? `<text transform="translate(${q + 3} ${ys - 8}) rotate(-36)">${esc(n)}</text>` : `<text x="${q}" y="${ys + 17}" text-anchor="${uj ? 'end' : i ? 'middle' : 'start'}">${esc(n)}</text>`; });
     P.forEach(r => { o += `<rect class="k" data-i="${r.i}" x="${x(r.a[1])}" y="${besar ? 62 : 16}" width="${x(r.z[1]) - x(r.a[1])}" height="${y - (besar ? 70 : 16)}"><title>${esc(namaPetak(r.p))}: ${F.n(r.p.m)} menit, THI ${F.n(r.p.hi, 1)}, WKP ${r.p.wn} kegiatan</title></rect>`; });
     s.innerHTML = o;
     s.onclick = e => { const i = e.target.dataset.i; if (i != null) Rincian.petak(+i); };

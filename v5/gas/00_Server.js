@@ -3,7 +3,7 @@
  * Alur: snapshot (core, narr, ref) + data dasar v5 → V5Olah → hasil gzip di folder data dasar + CacheService.
  */
 var KONFIG = {
-  VERSI: '5.1.0',
+  VERSI: '5.1.1',
   FOLDER_SNAPSHOT: 'KAI Dashboard v2 — Snapshot (jangan dibagikan)',
   FOLDER_DASAR: 'KAI | v5 Data Dasar',
   BAGIAN: { data: 'hasil', bulanan: 'hasil', sarana: 'hasil', ekonomi: 'hasil', emp: 'dasar', ka: 'dasar' }   // daftar tertutup untuk apiData

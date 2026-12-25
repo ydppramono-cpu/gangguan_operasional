@@ -20,7 +20,7 @@ const Panel = {
   keWilayah() { if (App.wil) Peta.kePetak(App.D.petak.filter(p => p.w === App.wil)); else Peta.ke(Peta.kotak.semua); },
   sisi(y) { $('#sisi').classList.toggle('buka', y); $('#tirai').hidden = !y; },
   /* saringan wilayah berlaku di semua menu yang memakainya */
-  wilayahKe(w) { App.wil = w; $('#wilayah').value = w; this.saring(); if (!document.body.classList.contains('penuh') && App.menu === 'peta') this.keWilayah(); },
+  wilayahKe(w) { App.wil = w; $('#wilayah').value = w; hitung(); Profil.ikutWilayah(); this.saring(); if (!document.body.classList.contains('penuh') && App.menu === 'peta') this.keWilayah(); },
   saring() { hitung(); Peta.urut = null; this.ringkasSisi(); if (PENUH[App.menu]) { const y = $('#lapor').scrollTop, r = PENUH[App.menu]().buka(); Promise.resolve(r).then(() => { $('#lapor').scrollTop = y; }); } else { Peta.segar(); this.isi(); Profil.gambar(); } },
   ringkasSisi() {
     const T = App.D.petak.filter(p => p.hi != null && (!App.wil || p.w === App.wil)), n = [T.filter(p => p.hi < 40).length, T.filter(p => p.hi >= 40 && p.hi < 55).length, T.filter(p => p.hi >= 55).length];
