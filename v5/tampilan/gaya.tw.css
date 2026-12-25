@@ -1,0 +1,115 @@
+/* gaya.tw.css — sumber gaya v5 (Tailwind CSS 4, lisensi MIT). Kompilasi: npm run v5:css → gaya.css. Jangan menyunting gaya.css. */
+@import "tailwindcss" source(none);
+@source "./*.js";
+@source "./index.html";
+@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
+
+:root {
+  --latar: #f8f9fa; --bg: #fff; --soft: #f2f4f7; --line: #e4e7ec; --garis2: #cfd5df; --ink: #101828; --mut: #5d6779; --utama: #1d4ed8; --usoft: #1d4ed814; --or: #d95d0a; --bayang: 0 8px 24px -8px #10182824, 0 1px 3px #1018280f;
+  --sea: #cfd3d9; --land: #f1f2f3; --rel: #a4adbb; --navy: #101828;
+  --k0: #7b4ea3; --k1: #ea6a0a; --k2: #0b72d9; --k3: #d3303c; --netral: #98a2b3; --garisg: #1d6fd1;
+  --p1: #fdebdd; --p2: #f9cda9; --p3: #f0a06a; --p4: #c4530d; --p5: #8f3a08; --pt: #fff; --tr: #15803d; --nk: #c2410c; --baik: #15803d; --awas: #b91c1c; color-scheme: light;
+}
+[data-mode=dark] {
+  --latar: #0d1017; --bg: #141821; --soft: #1b202c; --line: #242b38; --garis2: #3a455b; --ink: #f1f5f9; --mut: #9aa8bd; --utama: #6ea8ff; --usoft: #3b82f624; --or: #ff8a3d; --bayang: 0 12px 32px -8px #0009, 0 1px 4px #00000059;
+  --sea: #0a0d13; --land: #1a1f2a; --rel: #56617a; --navy: #f1f5f9;
+  --k0: #a97fd4; --k1: #f58233; --k2: #3f97ee; --k3: #e9555f; --netral: #64708a; --garisg: #5aa2f5;
+  --p1: #33283a; --p2: #543038; --p3: #7d3c2c; --p4: #b04e1b; --p5: #d9662a; --tr: #4ade80; --nk: #ff9a63; --baik: #4ade80; --awas: #f87171; color-scheme: dark;
+}
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-latar: var(--latar); --color-kartu: var(--bg); --color-lembut: var(--soft); --color-garis: var(--line); --color-garis2: var(--garis2); --color-tinta: var(--ink); --color-redup: var(--mut); --color-utama: var(--utama); --color-usoft: var(--usoft); --color-kai: #d95d0a; --color-baik: var(--baik); --color-awas: var(--awas); --color-naik: var(--nk);
+  --shadow-apung: var(--bayang); --text-xs: 0.78rem; --text-sm: 0.86rem; --text-base: 0.94rem;
+}
+@layer base {
+  html { font-size: 16px; font-feature-settings: "cv11", "ss03"; } html[data-huruf="1"] { font-size: 17.5px; } html[data-huruf="2"] { font-size: 19px; }
+  body { @apply font-sans text-sm; font-variant-numeric: tabular-nums; line-height: 1.5; }
+  button, select, summary { cursor: pointer; } button:disabled { cursor: default; opacity: .5; }
+  :focus-visible { outline: 2px solid var(--utama); outline-offset: 2px; }
+  h1 { @apply text-xl font-semibold tracking-tight lg:text-2xl; text-wrap: balance; } h2 { @apply text-lg font-semibold tracking-tight; text-wrap: balance; } h3 { @apply text-sm font-semibold; }
+  small { @apply text-xs text-redup; } b, strong { font-weight: 600; } [hidden] { display: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+}
+@layer components {
+  .ik { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .kartu { @apply rounded-lg border border-garis bg-kartu; }
+  .tombol { @apply flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-garis bg-kartu px-3 text-sm font-medium whitespace-nowrap transition-colors hover:bg-lembut; }
+  .tombol.utama { @apply border-transparent bg-[var(--navy)] text-kartu hover:opacity-90; }
+  .pilihan { @apply flex h-9 items-center gap-1.5 rounded-md border border-garis bg-kartu pl-2.5 text-sm font-medium; } .pilihan select { @apply h-full max-w-36 cursor-pointer rounded-md bg-transparent pr-2 outline-offset-0 sm:max-w-52; } .pilihan option { @apply bg-kartu; }
+  .apung { @apply flex min-h-9 items-center gap-2 rounded-lg border border-garis bg-kartu px-2.5 text-sm font-medium shadow-apung; }
+  .tz { @apply grid h-9 w-9 place-items-center text-base hover:bg-lembut aria-pressed:bg-usoft aria-pressed:text-utama; }
+  /* menu kiri */
+  .sisi { @apply fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col bg-[#111318] text-sm text-slate-200 transition-[transform,width] duration-300 lg:static lg:translate-x-0; } .sisi.buka { @apply translate-x-0; } .sisi.lipat { @apply lg:w-15; } .sisi.lipat .teks { @apply lg:hidden; }
+  .tsisi { @apply flex h-9 items-center justify-center gap-2 rounded-md border border-white/10 text-sm font-medium hover:bg-white/8; }
+  #menu button { @apply flex h-9 items-center gap-2.5 rounded-md border-l-2 border-transparent px-3 text-left font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-slate-100; } #menu button[aria-current] { @apply border-kai bg-white/9 font-semibold text-white; } #menu em { @apply ml-auto text-xs text-slate-400 not-italic; }
+  .sisi.lipat #menu button { @apply lg:justify-center lg:px-0; } .sisi.lipat .tsisi.flex-1 { @apply lg:hidden; }
+  /* ruas pilihan */
+  .ruas, .pil { @apply inline-flex gap-0.5 rounded-lg bg-lembut p-0.5; } .ruas.apung { @apply bg-kartu; } .ruas button, .pil button { @apply h-8 rounded-md px-3 text-sm font-medium whitespace-nowrap text-redup transition-colors hover:text-tinta; }
+  .pil button[aria-pressed=true] { @apply bg-kartu text-tinta shadow-sm dark:bg-garis2; } .ruas.apung button[aria-pressed=true] { @apply bg-[#1d4ed8] text-white; }
+  .pil.grid { @apply flex w-full; } .pil.grid button { @apply flex-1; }
+  .tab { @apply flex gap-1 overflow-x-auto border-b border-garis; scrollbar-width: none; } .tab button { @apply -mb-px h-11 shrink-0 border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-redup transition-colors hover:text-tinta; } .tab button[aria-selected=true] { @apply border-utama font-semibold text-utama; }
+  .lencana { @apply inline-flex items-center rounded-md bg-lembut px-2 py-0.5 text-xs font-medium text-redup; } .lencana.baik { @apply bg-baik/10 text-baik; } .lencana.awas { @apply bg-awas/10 text-awas; } .lencana.sedang { @apply bg-naik/10 text-naik; }
+  .ttk { @apply mr-2 inline-block size-2 shrink-0 rounded-full; }
+  .naik { @apply font-medium text-naik; } .turun { @apply font-medium; color: var(--tr); } .dt, .ket { @apply text-redup; } .ket { max-width: 78ch; }
+  .kosong { @apply py-8 text-center text-redup; }
+  /* tabel */
+  table { @apply w-full border-separate border-spacing-0 text-sm; } th, td { @apply border-b border-garis px-3 py-2 text-right font-normal whitespace-nowrap; } th:first-child, td:first-child, .ki { @apply text-left; } td.wrap { @apply whitespace-normal; }
+  thead th { @apply sticky top-0 z-[1] bg-kartu text-xs font-medium text-redup; } thead button { @apply inline-flex items-center gap-1 hover:text-tinta; } thead button[aria-sort] { @apply font-semibold text-tinta; }
+  tbody tr:last-child > * { @apply border-b-0; } tbody tr[data-k], tbody tr[data-i], tbody tr[data-j] { @apply cursor-pointer transition-colors hover:bg-lembut focus-visible:bg-lembut; }
+  .alatt { @apply flex flex-wrap items-center gap-2 pb-3; } .alatt select { @apply max-w-56; } .alatt input, .kd input, .kd select, .alatt select, #lapor .lk select { @apply h-9 rounded-md border border-garis bg-kartu px-3 text-sm; } .alatt input { @apply w-56; }
+  .cip { @apply h-8 rounded-md border border-garis px-2.5 text-sm font-medium transition-colors hover:bg-lembut; } .cip[aria-pressed=true] { @apply border-transparent bg-[var(--navy)] text-kartu; } .cip span { @apply ml-1 text-xs opacity-75; }
+  .kakit { @apply flex flex-wrap items-center gap-2 pt-3 text-redup; } .kakit button, .kd > button, .jt button, .dk button { @apply h-8 rounded-md border border-garis bg-kartu px-3 text-sm font-medium text-tinta hover:bg-lembut; }
+  .gulir { @apply overflow-auto; } .tum { @apply flex h-2 overflow-hidden rounded-xs; } .tum b { height: 100%; } td .tum { margin-left: auto; } td.ki .tum { margin-left: 0; }
+  .bat { @apply relative block h-2 rounded-full bg-lembut; } .bat b { @apply absolute inset-y-0 left-0 rounded-full; }
+  /* peta */
+  #laci { @apply absolute top-3 left-3 z-20 flex max-h-[calc(100%-1.5rem)] w-76 flex-col shadow-apung transition-[transform,opacity,visibility] duration-300; } #laci { @apply overflow-auto px-4 pb-4; } #laci > * { flex-shrink: 0; } #laci .kepala { @apply sticky top-0 z-1 -mx-4 flex h-12 shrink-0 items-center justify-between border-b border-garis bg-kartu px-4; } #laci .kepala button { @apply text-utama font-medium; } #laci h3 { @apply mt-4 mb-2 text-sm font-semibold; } #laci .sak i { @apply size-2.5 rounded-full; } #laci.tutup { @apply invisible -translate-x-80 opacity-0; }
+  .sak { @apply flex min-h-8 cursor-pointer items-center gap-2.5; } .sak span { @apply flex-1; } .sak input { @apply size-4; accent-color: var(--utama); } .sak:has(:disabled) { @apply cursor-default text-redup; }
+  .petak4 { @apply grid grid-cols-2 gap-2; } .petak4 button { @apply rounded-md border border-garis bg-lembut px-3 py-2 text-left text-sm font-medium hover:border-garis2; } .petak4 button[aria-pressed=true] { @apply border-utama bg-usoft text-utama; } .petak4 small { @apply block leading-snug; }
+  #atas { left: 8.5rem; right: 25.5rem; pointer-events: none; } #atas > * { pointer-events: auto; } body.tanpapanel #atas { right: .75rem; }
+  #legenda span { @apply inline-flex items-center; } #legenda i { @apply mr-1.5 inline-block h-1 w-3.5 rounded-full; } #legenda i.pt { @apply size-2.5 rounded-full; background: color-mix(in srgb, var(--k0) 45%, transparent); border: 1.5px solid var(--k0); } #legenda i.kos { background: transparent; border-style: dashed; } .isi { @apply px-4 py-3; } .isi h2 { @apply text-lg; } .isi > p { @apply text-sm text-redup; }
+  #panel { @apply absolute top-3 right-3 z-10 max-h-[calc(100%-1.5rem)] w-96 overflow-auto shadow-apung; } #panel table { @apply text-sm; } #panel th, #panel td { @apply px-2.5; } #panel th:first-child, #panel td:first-child { @apply pl-4; }
+  #profil { @apply absolute bottom-3 left-3 z-10 h-49 overflow-hidden px-4 pt-2 pb-1 shadow-apung transition-[height] duration-300; right: 25.5rem; } body.tanpapanel #profil { right: .75rem; } #profil.besar { height: min(500px, calc(100% - 70px)); }
+  #profil .atas { @apply flex h-9 items-center gap-3; } #profil .atas span { @apply flex-1 truncate text-redup; } #profil .atas select { @apply h-8 max-w-72 rounded-md border border-garis bg-kartu px-2 font-semibold; } #profil .atas button { @apply h-8 shrink-0 rounded-md border border-garis px-3 font-medium hover:bg-lembut; }
+  #profil svg { @apply block w-full; } #profil svg text { fill: var(--ink); font-size: 12px; } #profil svg text.m { fill: var(--mut); } #profil rect.k { fill: transparent; cursor: pointer; } #profil rect.k:hover { fill: var(--usoft); }
+  #tip { @apply pointer-events-none absolute z-30 max-w-72 rounded-md bg-[#101828] px-3 py-2 text-sm text-white shadow-apung; } #tip b { @apply block; }
+  /* jendela rincian dan pencarian */
+  dialog { @apply m-auto overflow-hidden rounded-xl border border-garis bg-kartu p-0 text-tinta shadow-apung; } dialog::backdrop { background: #0c1220a6; backdrop-filter: blur(3px); }
+  #rinci { width: min(1080px, 94vw); height: min(760px, 90dvh); } #rinci[open] { @apply flex flex-col; animation: buka .25s cubic-bezier(.22, 1, .36, 1); } #dcari { @apply mt-[12vh]; width: min(600px, 94vw); } #hasil button { @apply flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-usoft focus-visible:bg-usoft; }
+  .dk { @apply flex items-start gap-4 px-6 pt-5; } .dk > div { @apply flex-1; } .dk h2 { @apply text-xl; } .dk p { @apply text-redup; }
+  .fakta { @apply mx-6 my-4 grid grid-cols-2 overflow-hidden rounded-lg border border-garis md:grid-flow-col md:auto-cols-fr md:grid-cols-none; } .fakta > div { @apply border-garis px-4 py-3 md:border-l md:first:border-l-0; } .fakta dt { @apply text-xs text-redup; } .fakta dd { @apply text-lg leading-snug font-semibold; }
+  #rinci .tab { @apply shrink-0 px-6; } .ti { @apply flex-1 overflow-auto px-6 py-4; } .ti h3 { @apply mb-1; }
+  .dua { @apply grid gap-6 md:grid-cols-2; } .gr { height: 15rem; }
+  .skema { @apply overflow-auto rounded-lg border border-garis bg-white p-4; } .skema svg { @apply block h-auto w-full; min-width: 640px; max-height: 250px; } .skema .s { fill: none; stroke: #1b2a57; stroke-linecap: round; } .skema .w { fill: #fff; stroke: none; } .skema .ws { fill: #fff; stroke: #1b2a57; } .skema .fs, .skema .f { fill: #1b2a57; } .skema text { fill: #17203a; } .skema text.trk { fill: #d9480f; font-weight: 600; }
+  /* halaman penuh */
+  #lapor { @apply absolute inset-0 z-15 overflow-auto bg-latar px-4 pt-5 pb-12 lg:px-6; } #lapor > * { @apply mx-auto max-w-[1680px]; }
+  .judul { @apply flex flex-wrap items-end justify-between gap-3 pb-4; } .judul p { @apply mt-1 text-redup; }
+  .angka { @apply mb-4 grid overflow-hidden rounded-lg border border-garis bg-kartu sm:grid-cols-2 xl:grid-cols-4; } .angka > * { @apply flex flex-col gap-1 border-b border-garis p-4 text-left last:border-b-0 sm:odd:border-r xl:border-r xl:border-b-0 xl:last:border-r-0; } .angka dt, .angka .n { @apply flex items-center justify-between gap-2 text-sm font-medium text-redup; } .angka .v { @apply text-3xl leading-tight font-semibold tracking-tight; } .angka .v small { @apply ml-1 text-sm font-normal tracking-normal; } .angka .k { @apply mt-1 border-t border-garis pt-2 text-sm text-redup; } .angka button.b:hover { @apply bg-lembut; }
+  .kisi { @apply mb-4 grid gap-4 xl:grid-cols-3; } .kisi > * { min-width: 0; } .kisi > .dua3 { @apply xl:col-span-2; } .blok { @apply min-w-0 rounded-lg border border-garis bg-kartu p-4; } .blok.tinggi { @apply flex flex-col; } .blok.tinggi > .isi-gr { @apply min-h-80 flex-1; } .blok .kep { @apply mb-3 flex flex-wrap items-start justify-between gap-2; } .blok .kep p { @apply text-xs text-redup; } .blok h2, .blok h3 { @apply text-base font-semibold tracking-tight; }
+  .lk { @apply sticky -top-5 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-3 border-b border-garis bg-latar px-4 lg:-mx-6 lg:px-6; } .lk .tab { @apply flex-1 border-0; } .lk label { @apply flex items-center gap-2 whitespace-nowrap; }
+  #lisi { @apply rounded-lg border border-garis bg-kartu p-5; } .lb { @apply mt-5 grid gap-8 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]; } .jt { @apply mb-2 flex items-center justify-between gap-3; } .kd { @apply my-3 flex flex-wrap items-center gap-3; } .kd input { @apply w-72 max-w-full; }
+  .lb > *, #lisi .dua > * { min-width: 0; overflow-x: auto; } #lisi table { @apply text-sm; } #lisi th, #lisi td { @apply px-2; }
+  .lt td:first-child, .panas thead th:last-child, .panas thead th:last-child * { white-space: normal; } .jt button, .lt td:first-child { @apply shrink-0; } .jt button { white-space: nowrap; }
+  .bd thead th { @apply align-bottom; } .kt { @apply mr-2 inline-block size-2.5 rounded-xs; } .lt .jml td { @apply bg-lembut font-semibold; } .lt .rd td { @apply text-redup; } .lt thead tr:nth-child(2) th { top: 2.3rem; } .lt thead tr:first-child th[colspan] { @apply border-b-0 text-tinta; }
+  .pr { @apply my-4 grid gap-3 sm:grid-cols-3; } .pr button { @apply grid gap-0.5 rounded-lg border border-garis p-4 text-left hover:bg-lembut; } .pr b { @apply text-xl; } .pr span { @apply text-redup; } .pr button:first-child { @apply border-kai; }
+  .panas td, .panas th { @apply h-9 px-1.5 py-0; border-color: var(--bg); border-bottom-width: 2px; } .panas thead th { @apply text-center first:text-left; } .panas tbody th { @apply sticky left-0 z-[1] bg-kartu text-left font-medium; } .sl { @apply min-w-11 cursor-pointer; text-align: center !important; border-right: 2px solid var(--bg); } .sl:hover { filter: brightness(.93); } .sl b { @apply mr-1; }
+  .p0 { background: var(--soft); } .p1 { background: var(--p1); } .p2 { background: var(--p2); } .p3 { background: var(--p3); } .p4 { background: var(--p4); color: var(--pt); } .p5 { background: var(--p5); color: var(--pt); }
+  .btr { @apply list-disc pl-5; } .btr li { @apply my-1.5 max-w-[78ch]; } #lisi .dua { @apply mt-6; } .jp > div { @apply flex justify-between gap-4 border-b border-garis py-2; } .jp dd { @apply text-right font-semibold; } .jp + .ket { @apply mt-2 mb-5; }
+  .tr { @apply my-5 grid gap-6 border-b border-garis pb-5 md:grid-cols-3; } .kr > b { @apply text-3xl tracking-tight; } .jd .lw td { @apply text-redup; } .jd .gn td { @apply bg-lembut font-semibold; } .ssn { @apply flex flex-wrap gap-2; } .ssn li { @apply rounded-md bg-lembut px-3 py-1.5; }
+}
+/* di luar @layer supaya menang atas CSS pustaka MapLibre dan driver.js yang tidak berlapis */
+#peta { @apply absolute inset-0; background: var(--sea); } #label { @apply pointer-events-none absolute inset-0 overflow-hidden; } #label span { @apply absolute text-xs font-medium whitespace-nowrap; text-shadow: 0 0 3px var(--land), 0 0 3px var(--land), 0 0 3px var(--land); }
+.maplibregl-popup.pin { z-index: 6; } .pin .maplibregl-popup-content { @apply rounded-lg border border-garis bg-kartu py-2.5 pr-8 pl-3 font-sans text-sm text-tinta shadow-apung; } .pin b { @apply block; } .pin .maplibregl-popup-close-button { @apply px-2 text-lg text-redup; } .pin .maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-attrib { @apply rounded-md font-sans text-xs; background: var(--bg) !important; } .maplibregl-ctrl-attrib a, .maplibregl-ctrl-attrib-inner { color: var(--mut) !important; } .maplibregl-ctrl-bottom-right { bottom: 13rem !important; right: 25rem !important; } body.tanpapanel .maplibregl-ctrl-bottom-right { right: .25rem !important; } body.lintas .maplibregl-ctrl-bottom-right { bottom: 33rem !important; } [data-mode=dark] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.driver-popover { @apply rounded-lg font-sans; } .driver-popover-title { @apply font-sans text-base font-semibold; } .driver-popover-description { @apply font-sans text-sm; }
+@keyframes buka { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+@media (min-width: 768px) { body:has(#laci:not(.tutup)) #atas { left: 20.5rem; } }
+.gulir td.wrap { min-width: 11rem; }
+@media (max-width: 1023px) {
+  #panel { width: 20rem; } #panel th, #panel td { padding-inline: .35rem; } body:not(.tanpapanel) #atas, body:not(.tanpapanel) #profil { right: 21.5rem; } .maplibregl-ctrl-bottom-right { right: 21rem !important; }
+}
+@media (max-width: 767px) {
+  body #atas, body:not(.tanpapanel) #atas { right: .75rem; } .lk .tab { flex-basis: 100%; } #dasar { max-width: calc(100vw - 8.5rem); overflow-x: auto; } #legenda { display: none; } #alat { gap: .5rem; }
+  #panel { inset: auto 0 0 0; width: auto; max-height: 44%; border-radius: 12px 12px 0 0; } #profil { display: none; } body.lintas #profil { display: block; height: 62%; inset: auto 0 0 0; overflow: auto; } body.lintas #profil svg { min-width: 880px; }
+  .maplibregl-ctrl-bottom-right { display: none; } #rinci { width: 100vw; max-width: 100vw; height: 92dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; } .ti, .gulir { overflow-x: auto; } .dk, .ti, #rinci .tab { padding-inline: 1rem; } .fakta { margin-inline: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

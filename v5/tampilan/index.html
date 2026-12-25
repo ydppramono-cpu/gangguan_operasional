@@ -3,45 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Gangguan v5</title>
-<meta name="claude:search" content="Purwarupa dashboard gangguan perjalanan kereta api berbasis peta. Pengguna memilih lapisan, mengeklik petak jalan atau stasiun untuk membuka rincian grafik dan tabel, membaca profil lintas per km, serta membandingkan WPKA batubara. Tampilan peta penuh, biru tua dengan aksen oranye.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<title>Dashboard Gangguan Operasional v5</title>
+<meta name="claude:search" content="Dashboard gangguan perjalanan kereta api: ringkasan, peta jaringan rel, koridor, prioritas, sarana, ekonomi KA, batubara, jadwal, laporan, dan tabel data. Menu di kiri, saringan wilayah dan periode di atas, grafik dan tabel saling menyaring.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.6/dist/driver.css">
 <link rel="stylesheet" href="gaya.css">
 </head>
-<body>
-<header>
-  <strong>Gangguan Operasional</strong>
-  <nav id="menu" aria-label="Menu utama"></nav>
-  <div class="cari"><input id="cari" type="search" placeholder="Cari stasiun, petak, resor, atau KA" autocomplete="off" aria-label="Cari stasiun, petak, resor, atau KA"><ul id="hasil" hidden></ul></div>
-  <select id="periode" aria-label="Periode"><option value="12">12 bulan</option><option value="3">3 bulan terakhir</option><option value="1">Bulan terakhir</option></select>
-  <button id="btur" type="button">Panduan</button>
-  <button id="bgelap" type="button" aria-pressed="false">Gelap</button>
-</header>
-<main>
-  <div id="peta" aria-label="Peta jaringan rel"></div>
-  <div id="label" aria-hidden="true"></div>
-  <p id="muat">Memuat data jaringan <b id="persen"></b></p>
-  <aside id="laci" aria-label="Lapisan peta"></aside>
-  <button id="blaci" type="button" aria-expanded="true">Lapisan</button>
-  <aside id="panel" aria-label="Ringkasan"></aside>
-  <div id="wil" aria-label="Pindah wilayah"></div>
-  <div id="legenda"></div>
-  <section id="profil" aria-label="Profil lintas"></section>
-  <div id="tip" hidden></div>
-  <section id="lapor" aria-label="Laporan dan jadwal" hidden></section>
-</main>
+<body class="flex h-dvh overflow-hidden bg-latar text-tinta antialiased">
+<aside id="sisi" class="sisi" aria-label="Menu utama">
+  <div class="flex h-[53px] shrink-0 items-center gap-3 border-b border-white/8 px-4">
+    <span class="grid size-8 shrink-0 place-items-center rounded-md bg-kai text-white"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 6 21M16 3l2 18M7.4 8h9.2M6.9 13h10.2M6.4 18h11.2"/></svg></span>
+    <div class="teks leading-tight"><strong class="block text-sm font-semibold text-white">Gangguan Operasional</strong><span class="text-xs text-slate-400">Pusdal Operasi</span></div>
+  </div>
+  <nav id="menu" class="flex flex-col gap-0.5 overflow-y-auto px-3 pt-4 pb-3"></nav>
+  <div id="skondisi" class="teks border-t border-white/8 px-4 py-4"></div>
+  <div class="mt-auto flex flex-col gap-2 border-t border-white/8 p-3">
+    <p id="sdata" class="teks rounded-md border border-white/8 px-3 py-2 text-xs text-slate-300">Memuat data</p>
+    <div class="flex gap-2"><button id="bgelap" type="button" aria-pressed="false" class="tsisi flex-1"></button><button id="blipat" type="button" class="tsisi w-9" aria-label="Lipat menu"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM10 4v16"/></svg></button></div>
+  </div>
+</aside>
+<div id="tirai" class="fixed inset-0 z-40 bg-black/50 lg:hidden" hidden></div>
+<div class="flex min-w-0 flex-1 flex-col">
+  <header class="z-20 flex min-h-[53px] shrink-0 flex-wrap items-center gap-2 border-b border-garis bg-kartu px-3 py-2 lg:flex-nowrap lg:px-4">
+    <button id="bmenu" type="button" class="tombol w-9 justify-center px-0 lg:hidden" aria-label="Buka menu"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="bcari" type="button" class="tombol mr-auto min-w-0 flex-1 justify-start text-redup lg:max-w-md"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="truncate">Cari stasiun, petak, resor, KA, atau sarana</span><kbd class="ml-auto hidden rounded border border-garis px-1.5 text-xs lg:block">Ctrl K</kbd></button>
+    <div id="saringan" class="flex items-center gap-2"><label class="pilihan"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><select id="wilayah" aria-label="Wilayah"></select></label><label class="pilihan"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><select id="periode" aria-label="Periode"><option value="12">12 bulan</option><option value="3">3 bulan terakhir</option><option value="1">Bulan terakhir</option></select></label></div>
+    <button id="bhuruf" type="button" class="tombol hidden sm:flex" title="Ubah ukuran huruf"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h16v2M12 4v16M9 20h6"/></svg><span>Huruf</span></button>
+    <button id="btur" type="button" class="tombol utama hidden md:flex">Panduan</button>
+  </header>
+  <main class="relative min-h-0 flex-1 overflow-hidden">
+    <div id="peta" aria-label="Peta jaringan rel"></div>
+    <div id="label" aria-hidden="true"></div>
+    <p id="muat" class="kartu absolute top-[45%] left-1/2 z-20 -translate-x-1/2 px-4 py-3">Memuat data jaringan <b id="persen"></b></p>
+    <div id="alat" class="absolute top-3 left-3 z-10 flex flex-col items-start gap-2"><button id="blaci" type="button" class="apung px-3" aria-expanded="false"><svg class="ik text-utama" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>Lapisan</button><div class="apung flex-col !gap-0 !p-0"><button type="button" data-z="1" class="tz" aria-label="Perbesar">+</button><button type="button" data-z="-1" class="tz border-t border-garis" aria-label="Perkecil">−</button><button type="button" data-z="0" class="tz border-t border-garis" aria-label="Tampilkan seluruh jaringan"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" data-z="3" id="b3d" class="tz border-t border-garis text-xs font-semibold" aria-pressed="false">3D</button></div></div>
+    <div id="atas" class="absolute top-3 z-10 flex flex-col items-end gap-2"><div id="dasar" class="ruas apung !p-1" role="group" aria-label="Peta dasar"></div><div id="legenda" class="apung flex-wrap justify-end text-xs"></div></div>
+    <aside id="laci" class="kartu tutup" aria-label="Lapisan dan peta dasar"></aside>
+    <aside id="panel" class="kartu" aria-label="Ringkasan"></aside>
+    <section id="profil" class="kartu" aria-label="Profil lintas"></section>
+    <div id="tip" hidden></div>
+    <section id="lapor" aria-label="Isi halaman" hidden></section>
+  </main>
+</div>
 <dialog id="rinci" aria-labelledby="rjudul"></dialog>
+<dialog id="dcari" aria-label="Pencarian"><div class="flex items-center gap-3 border-b border-garis px-4"><svg class="ik text-utama" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="cari" type="search" class="h-13 flex-1 bg-transparent text-base outline-none" placeholder="Nama atau kode stasiun, petak, nomor KA, nomor sarana" autocomplete="off" aria-label="Cari"><button type="button" class="tombol" id="tcari">Tutup</button></div><ul id="hasil" class="max-h-[60vh] overflow-auto p-2"></ul></dialog>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.6.0/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.6/dist/driver.js.iife.js"></script>
 <script src="inti.js"></script>
+<script src="tabel.js"></script>
+<script src="dasar.js"></script>
 <script src="peta.js"></script>
 <script src="rincian.js"></script>
 <script src="profil.js"></script>
 <script src="lapor.js"></script>
 <script src="kereta.js"></script>
+<script src="ringkas.js"></script>
+<script src="sarana.js"></script>
+<script src="ekonomi.js"></script>
+<script src="data.js"></script>
 <script src="panel.js"></script>
 <script src="mulai.js"></script>
 </body>

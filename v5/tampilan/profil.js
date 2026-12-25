@@ -16,14 +16,14 @@ const Profil = {
       const yb = y + h; o += `<text x="0" y="${yb - (sat ? 14 : 3)}" font-weight="600">${n}</text>${sat ? `<text class="m" x="0" y="${yb}">${sat}</text>` : ''}<path d="M${X0} ${yb}H${W - 46}" stroke="var(--line)"/>`;
       if (j === 'e') {
         const E = b.t.map(t => [t[1], App.st[t[0]]?.s[5]]).filter(t => t[1] != null);
-        if (E.length > 1) { const a = Math.min(...E.map(t => t[1])), z = Math.max(...E.map(t => t[1]), a + 20), q = v => yb - (h - 6) * (v - a) / (z - a), L = E.map(t => `${x(t[0]).toFixed(1)} ${q(t[1]).toFixed(1)}`).join('L'); o += `<path d="M${x(E[0][0])} ${yb}L${L}L${x(E.at(-1)[0])} ${yb}Z" fill="var(--soft)"/><path d="M${L}" fill="none" stroke="var(--k1)" stroke-width="2"/>`; const t = E.find(t => t[1] === Math.max(...E.map(e => e[1]))); o += `<text x="${x(t[0])}" y="${q(t[1]) - 5}" text-anchor="${x(t[0]) > W - 120 ? 'end' : 'start'}">${F.n(t[1])} m</text>`; }
+        if (E.length > 1) { const a = Math.min(...E.map(t => t[1])), z = Math.max(...E.map(t => t[1]), a + 20), q = v => yb - (h - 6) * (v - a) / (z - a), L = E.map(t => `${x(t[0]).toFixed(1)} ${q(t[1]).toFixed(1)}`).join('L'); o += `<path d="M${x(E[0][0])} ${yb}L${L}L${x(E.at(-1)[0])} ${yb}Z" fill="var(--soft)"/><path d="M${L}" fill="none" stroke="var(--garisg)" stroke-width="2"/>`; const t = E.find(t => t[1] === Math.max(...E.map(e => e[1]))); o += `<text x="${x(t[0])}" y="${q(t[1]) - 5}" text-anchor="${x(t[0]) > W - 120 ? 'end' : 'start'}">${F.n(t[1])} m</text>`; }
       }
       P.forEach(r => {
         const p = r.p, x1 = x(r.a[1]) + 1, w = Math.max(1, x(r.z[1]) - x1 - 1), c = x1 + w / 2;
         if (j === 'g') { let q = yb; p.mk.forEach((v, i) => { const hh = (h - 15) * v / mm; if (hh > .3) { q -= hh; o += `<rect x="${x1}" y="${q}" width="${w}" height="${hh}" fill="var(--k${i})"/>`; } }); if (p.m > mm * .22 && w > 20) o += `<text x="${c}" y="${q - 4}" text-anchor="middle" font-weight="600">${F.n(p.m)}</text>`; }
         if (j === 't' && p.hi != null) { const q = yb - 5 - (h - 22) * Math.max(0, p.hi - 40) / 60; o += `<path d="M${x1} ${q}h${w}" stroke="${warnaPetak(p, 'thi')}" stroke-width="4"/>`; if (w > 24) o += `<text x="${c}" y="${q - 5}" text-anchor="middle">${F.n(p.hi)}</text>`; }
-        if (j === 'w' && p.wn) { const hh = (h - 15) * p.wn / mw; o += `<rect x="${x1}" y="${yb - hh}" width="${w}" height="${hh}" fill="var(--k3)"/>`; if (w > 24) o += `<text x="${c}" y="${yb - hh - 3}" text-anchor="middle">${p.wn}</text>`; }
-        if (j === 'k' && p.n) { const hh = (h - 15) * p.n / mk; o += `<rect x="${x1}" y="${yb - hh}" width="${w}" height="${hh}" fill="var(--k1)" opacity=".55"/>`; if (w > 24) o += `<text x="${c}" y="${yb - hh - 3}" text-anchor="middle">${p.n}</text>`; }
+        if (j === 'w' && p.wn) { const hh = (h - 15) * p.wn / mw; o += `<rect x="${x1}" y="${yb - hh}" width="${w}" height="${hh}" fill="var(--netral)"/>`; if (w > 24) o += `<text x="${c}" y="${yb - hh - 3}" text-anchor="middle">${p.wn}</text>`; }
+        if (j === 'k' && p.n) { const hh = (h - 15) * p.n / mk; o += `<rect x="${x1}" y="${yb - hh}" width="${w}" height="${hh}" fill="var(--garisg)" opacity=".6"/>`; if (w > 24) o += `<text x="${c}" y="${yb - hh - 3}" text-anchor="middle">${p.n}</text>`; }
       });
       y = yb + (besar ? 14 : 6);
     }
@@ -35,5 +35,5 @@ const Profil = {
     s.onmousemove = e => { const i = e.target.dataset?.i; if (i == null) return Peta.titik(null); const p = D.petak[i], r = e.target.getBoundingClientRect(), f = (e.clientX - r.left) / r.width, L = garis(p.g), R0 = R.find(q => q.i === +i), bal = R0.a[0] !== p.a; Peta.titik(L[Math.round((bal ? 1 - f : f) * (L.length - 1))]); };
     s.onmouseleave = () => Peta.titik(null);
   },
-  sorot() { const L = this.data().R.filter(r => r.p).map(r => r.p); if (L.length) Peta.kePetak(L, App.menu === 'koridor' ? { padding: innerWidth > 820 ? { left: 290, right: 60, top: 30, bottom: Math.min(520, innerHeight - 220) } : 30 } : {}); }
+  sorot() { const L = this.data().R.filter(r => r.p).map(r => r.p); if (L.length) Peta.kePetak(L, App.menu === 'koridor' ? { padding: innerWidth > 767 ? { left: 70, right: 60, top: 60, bottom: Math.min(520, innerHeight - 220) } : 30 } : {}); }
 };

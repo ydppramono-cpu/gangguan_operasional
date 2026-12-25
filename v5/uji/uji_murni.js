@@ -44,4 +44,9 @@ uji('petak dengan beberapa ruas acuan km', () => {
 });
 const O = require('../murni/olah.js').V5Olah;
 uji('bulan laporan = bulan penuh terakhir', () => { const c = { fields: ['ym'], rows: [['2026-10'], ['2026-11'], ['2026-12']] }; A.equal(O.akhir(c, '2026-12-25'), '2026-11'); A.equal(O.akhir(c, '2027-01-02'), '2026-12'); A.equal(O.geser('2026-01', -1), '2025-12'); });
+const AR = require('../murni/armada.js').V5Armada;
+uji('sarana: satu kejadian yang menyebut dua unit dihitung pada tiap unit, bukan digandakan', () => {
+  const f = ['ym', 'd', 'kelas', 'sarana', 'jenis', 'sub', 'menit', 'ka', 'kaNama', 'wilayah', 'lokasi', 'depo'], c = { fields: f, units: { CC2061111: ['CC 206', 'DEPO A'] }, rows: [['2026-11', 3, 'sarana', 'CC2061111|CC2062222', 'Lokomotif', 'Lokomotif - Gangguan rem', 40, '7', 'Bima', 'Daop 5', 'X', 'DEPO Z'], ['2026-10', 1, 'sarana', '', 'KRL', 'KRL - Pintu', 5, '', '', 'Daop 1', '', ''], ['2026-10', 1, 'alam', '', '', 'Banjir', 9, '', '', 'Daop 1', '', '']] };
+  const r = AR.sarana(c, { kondisi: { rhi: [['CC2061111', 'CC 206', 80.04, 0, 70, 0, 0, 'HEALTHY']] } }, { rows: [] }, ['2026-10', '2026-11']); A.equal(r.ev.length, 2); A.deepEqual(r.ev[0][2].map(i => r.unit[i][0]), ['CC2061111', 'CC2062222']); A.equal(r.unit[0][9], 1); A.equal(r.unit[0][10], 40); A.equal(r.unit[1][3], ''); A.deepEqual(r.ev[1][2], []);
+});
 console.log(`Modul murni v5: ${n} uji lulus`);

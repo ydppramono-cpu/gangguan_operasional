@@ -92,6 +92,8 @@ Folder `v5/` (lihat `v5/README.md`): peta sebagai halaman utama, modul `murni/` 
 
 Aplikasi web v5 di GAS (25 Des 2026): `v5/gas` + `v5/murni/olah.js`, dirakit `v5/alat/rakit_gas.js`; proyek GAS terpisah, membaca snapshot v3 (hanya baca) dan data dasar di Drive; uji `v5/uji/uji_gas.js`.
 
+Tampilan v5.1 (keputusan pemilik 25 Des 2026: ikuti tampilan Peta Prasarana): Tailwind CSS 4 di `v5/tampilan/gaya.tw.css` → `npm run v5:css` → `gaya.css` (jangan disunting tangan); menu Sarana dan Ekonomi KA dari `v5/murni/armada.js` (memakai `KAIOkp` v3 apa adanya). Peta dasar hanya OpenFreeMap, Mapterhorn, EOX Sentinel-2 2016 (CC BY 4.0); ubin Esri dan OpenRailwayMap tidak dipakai di v5 karena syarat lisensinya. QC: `npm run test:v5` + `v5/uji/uji_gas.js` (1440, 820, 400 px, terang dan gelap).
+
 Letak pin (25 Des 2026): `v5/murni/titik.js` (bagian petak → titik di garis rel, perbaikan km beralasan) + `v5/alat/` `titik_stasiun.py` → `rel_halus.py` → `km_tambahan.py` → `rel_halus.py` → `letak_titik.js`. Km papan di lapangan TIDAK selalu sama dengan km kumulatif lembar GAPEKA; km petak yang tidak tercatat diturunkan dari petak sebelah dan diuji dengan km JPL/laporan. Pin wajib membawa tingkat ketepatan (tepat, dikoreksi, perkiraan, petak saja, stasiun).
 
 ## Lima kunci penghubung data
