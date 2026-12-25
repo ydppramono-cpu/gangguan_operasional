@@ -38,9 +38,9 @@ const Panel = {
 <h3>Prasarana</h3>${c('stasiun', 'Stasiun', 'var(--ink)')}${c('nama', 'Nama stasiun', 'var(--mut)')}${c('kejadian', 'Titik gangguan', 'var(--k0)')}${c('jplp', 'JPL prioritas', '#a61e12')}${c('jpl', 'JPL lainnya', '#d8b23a')}${c('depo', 'Depo dan Balai Yasa', '#2f7d5b')}
 <h3>Peta luar, satu per satu</h3>${['Rel OpenRailwayMap', 'Banjar', 'Longsor', 'Gempa dan gunung api', 'Cuaca', 'Tambang'].map(luar).join('').replace('Banjar', 'Banjir')}<small>Aktif di web app. Purwarupa ini tidak dapat memuat peta dari server luar.</small>`;
     el.onclick = e => { const w = e.target.dataset.w; if (w) { App.warna = w; App.sorot = null; $$('#pwarna button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); Peta.segar(); this.legenda(); } if (e.target.id === 'tlaci') this.buka(false); };
-    el.onchange = e => { const l = e.target.dataset.l; if (l) { Peta.lapis[l] = e.target.checked; Peta.segar(); } };
+    el.onchange = e => { const l = e.target.dataset.l; if (l) { Peta.lapis[l] = e.target.checked; Peta.segar(); this.legenda(); } };
     $('#blaci').onclick = () => this.buka(true); this.buka(innerWidth > 820);
   },
   buka(y) { $('#laci').classList.toggle('tutup', !y); $('#blaci').setAttribute('aria-expanded', y); },
-  legenda() { const el = $('#legenda'), s = SKALA[App.warna]; el.innerHTML = App.menu === 'batubara' ? '<span><i style="background:var(--or)"></i>Lintas relasi terpilih</span>' : s.b ? s.b.map(b => `<span><i style="background:${b[2][0] === '#' ? b[2] : `var(${b[2]})`}"></i>${b[1]}</span>`).join('') : '<span>Satu warna satu resor JR</span>'; }
+  legenda() { const el = $('#legenda'), s = SKALA[App.warna]; el.innerHTML = App.menu === 'batubara' ? '<span><i style="background:var(--or)"></i>Lintas relasi terpilih</span>' : s.b ? s.b.map(b => `<span><i style="background:${b[2][0] === '#' ? b[2] : `var(${b[2]})`}"></i>${b[1]}</span>`).join('') : '<span>Satu warna satu resor JR</span>'; if (App.menu !== 'batubara' && Peta.lapis.kejadian) el.insertAdjacentHTML('beforeend', '<span><i class="pt"></i>Kejadian, titik menurut km</span><span><i class="pt kos"></i>Kejadian, hanya petak atau stasiun</span>'); }
 };

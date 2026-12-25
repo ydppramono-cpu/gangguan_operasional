@@ -15,7 +15,8 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const nama = k => App.D.nm[k] || k;
 const namaPetak = p => `${nama(p.a)} – ${nama(p.b)}`;
 const diPeriode = e => e[0] >= 12 - App.periode;
-/* kejadian: [bulan, tanggal, kelas, gangguan, menit, KA, petak, stasiun, wilayah, km, lon, lat, perlintasan] */
+/* kejadian: [bulan, tanggal, kelas, gangguan, menit, KA, petak, stasiun, wilayah, km, lon, lat, perlintasan, ketepatan, km pin, koreksi] */
+const TEPAT = ['Tepat menurut km', 'Tepat menurut km yang dikoreksi', 'Perkiraan, km salah tulis', 'Petak saja, km tidak tercatat atau tidak cocok', 'Di emplasemen, titik stasiun'];
 function hitung() {
   const D = App.D, L = D.ev.filter(diPeriode);
   D.petak.forEach(p => { p.nE = 0; p.m = 0; p.mk = [0, 0, 0, 0]; });
