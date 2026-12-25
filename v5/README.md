@@ -41,5 +41,5 @@ Lintas Garuntang – Sukamenanti – Tarahan ditera dengan 14 pasang JPL dan per
 - Data dasar (`v5-dasar`, `v5-letak`, `v5-emp`, `v5-ka` `.b64`) berisi data asli: hanya di Drive, folder "KAI | v5 Data Dasar" di dalam folder Snapshot (terbatas dua akun).
 - Rakit: `node v5/alat/rakit_gas.js <folder>`. Uji: `node v5/uji/uji_gas.js <paket> <core/narr/ref> <data dasar> [gambar]`.
 - Pemasangan: tempel 3 berkas, jalankan `pasangV5` sekali (izin Google oleh pemilik). Pemicu 30 menit; hitung ulang hanya bila snapshot, data dasar, atau bulan berganti.
-- Bulan laporan = bulan penuh terakhir. Akses awal `MYSELF`; dibuka untuk umum hanya atas keputusan pemilik.
+- Bulan laporan = bulan penuh terakhir. Akses `ANYONE_ANONYMOUS` (keputusan pemilik 25 Des 2026). Proyek ada di akun kedua pemilik.
 - `koreksi_km.csv` (77 kejadian, di data dasar): km yang tidak cocok, diperkirakan dari uraian satu per satu beserta dasarnya.
