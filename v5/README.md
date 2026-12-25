@@ -7,12 +7,13 @@ Rancangan disetujui pemilik 25 Desember 2026. Aplikasi produksi v3.38 (`src/`) t
 | `murni/` | Hitungan tanpa layanan Google dan tanpa tampilan: `kunci` (penghubung), `lokasi`, `wpka`, `laporan`, `gerbang` |
 | `uji/` | Uji dengan data buatan: `npm run test:v5` |
 | `alat/` | `periksa_mapping.js`: menjalankan modul pada snapshot asli di luar repo dan menulis daftar periksa |
-| `tampilan/` | Kode purwarupa. Berkas data (`data.json`, `bulanan.json`, `ka.json`, `emp.json`) tidak disimpan di repo |
+| `gas/` | Server aplikasi web v5 (`00_Server.js`, `appsscript.json`); dirakit `alat/rakit_gas.js` menjadi 3 berkas editor GAS |
+| `tampilan/` | Kode tampilan, sama untuk purwarupa dan aplikasi web. Berkas data (`data.json`, `bulanan.json`, `ka.json`, `emp.json`) tidak disimpan di repo |
 
 Aturan: yang tidak cocok masuk daftar periksa, tidak ditebak. Data asli tidak masuk repo.
 
 ## Data penghubung (25 Des 2026)
-- `data/jpl_petak.csv`: letak 1.404 JPL; 1.389 terletak, 15 belum pasti (Bandar Lampung, dua lintas memakai km yang sama). Dibangkitkan `alat/urai_jpl.py`.
+- `data/jpl_petak.csv`: letak 1.404 JPL; semua sudah punya petak. 15 JPL Bandar Lampung dipastikan dari deret nomor JPL dan jarak antarperlintasan di OpenStreetMap (8 pasti, 7 perkiraan). Awalnya dibangkitkan `alat/urai_jpl.py`.
   Kolom petak di daftar JPL Divre IV tidak sebaris dengan km dan kabupaten, maka letaknya dibaca dari km.
 - `data/petak_km.csv`: km di kedua ujung petak dari lembar GAPEKA 2026, berarah. Dipakai `lokasi.letak`: 3.034 kejadian terletak menurut km, 1.069 di tengah petak.
 - `lokasi.bacaKm` membaca `28+700/800` sebagai 28,75. `parseKm` di v3.38 membacanya 98,05 (96 kejadian); produksi belum diubah.
@@ -31,3 +32,14 @@ Urutan alat bila data rel, stasiun, atau kejadian berubah (berkas rel OSM dan da
 Ketepatan terukur: 388 stasiun yang tidak pernah dikoreksi memakai km diletakkan ulang hanya dari km, meleset median 25 m dan 90% di bawah 93 m. Lima JPL Bekasi–Tambun berkoordinat lapangan (Badan Kebijakan Transportasi) meleset 43–101 m. JPL Divre III dan IV berjarak median 46 m dari perlintasan OSM terdekat; titik acak di petak yang sama 527 m.
 
 `petak_geometri.csv` dan `stasiun_titik.csv` turunan data © kontributor OpenStreetMap, ODbL 1.0.
+
+Lintas Garuntang – Sukamenanti – Tarahan ditera dengan 14 pasang JPL dan perlintasan OpenStreetMap (`TETAP` di `km_tambahan.py`): tanpa peneraan, km bergeser 150–210 m karena titik percabangan. Km 3+000 lintas utama dan km 0 cabang jatuh di titik yang sama (selisih ±15 m), dihitung dari pasangan yang terpisah.
+
+## Aplikasi web v5 (GAS)
+`snapshot v3 (core, narr, ref; hanya dibaca) + data dasar v5 → murni/olah.js → hasil gzip di folder data dasar + cache → apiData(data | bulanan | emp | ka) → tampilan`
+
+- Data dasar (`v5-dasar`, `v5-letak`, `v5-emp`, `v5-ka` `.b64`) berisi data asli: hanya di Drive, folder "KAI | v5 Data Dasar" di dalam folder Snapshot (terbatas dua akun).
+- Rakit: `node v5/alat/rakit_gas.js <folder>`. Uji: `node v5/uji/uji_gas.js <paket> <core/narr/ref> <data dasar> [gambar]`.
+- Pemasangan: tempel 3 berkas, jalankan `pasangV5` sekali (izin Google oleh pemilik). Pemicu 30 menit; hitung ulang hanya bila snapshot, data dasar, atau bulan berganti.
+- Bulan laporan = bulan penuh terakhir. Akses awal `MYSELF`; dibuka untuk umum hanya atas keputusan pemilik.
+- `koreksi_km.csv` (77 kejadian, di data dasar): km yang tidak cocok, diperkirakan dari uraian satu per satu beserta dasarnya.

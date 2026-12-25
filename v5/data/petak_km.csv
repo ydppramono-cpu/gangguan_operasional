@@ -87,6 +87,7 @@ BKH-KRG,14.35,8.0,0,1,lembar GAPEKA 2026
 BKH-KRM,14.35,19.35,0,1,lembar GAPEKA 2026
 BKI-HJP,54.134,62.9,0,1,lembar GAPEKA 2026
 BKI-RGS,54.134,47.029,0,1,lembar GAPEKA 2026
+BKP-KAJ,0.021,4.434,0,1,"turunan: bersambung Kampungjua 4,434 - Indarung 8,438, km 0 di Bukitputus"
 BKP-PD,1.933,7.093,0,1,lembar GAPEKA 2026
 BKS-BKST,26.403,28.92,0,1,lembar GAPEKA 2026
 BKS-KRI,26.403,24.032,0,1,lembar GAPEKA 2026
@@ -135,8 +136,12 @@ BTI-TGI,33.08,39.094,0,1,lembar GAPEKA 2026
 BTL-KCN,93.873,104.609,0,1,lembar GAPEKA 2026
 BTL-KKR,93.873,84.386,0,1,lembar GAPEKA 2026
 BTT-CS,4.378,9.306,0,1,lembar GAPEKA 2026
+BUA-KLD,17.62,15.02,0,1,"turunan: bersambung Jatinegara 11,750 - Klenderbaru 19,550"
+BUA-KLDB,17.62,19.55,0,1,"turunan: bersambung Jatinegara 11,750 - Klenderbaru 19,550"
 BUU-KIS,150.747,153.739,0,1,lembar GAPEKA 2026
 BUU-SBJ,150.747,137.757,0,1,lembar GAPEKA 2026
+BWI-RGP,6.855,0,0,0.6088,"turunan: km berganti dari 76,6 ke 0 di antara Rogojampi dan Banyuwangi Kota"
+BWI-RGP,76.602,72.197,0.6088,1,"turunan: km berganti dari 76,6 ke 0 di antara Rogojampi dan Banyuwangi Kota"
 BWO-SRJ,151.425,139.228,0,1,lembar GAPEKA 2026
 BYM-GI,89.924,77.537,0,1,lembar GAPEKA 2026
 BYM-PB,89.924,101.451,0,1,lembar GAPEKA 2026
@@ -147,6 +152,7 @@ CAA-CPD,242.785,234.588,0,1,lembar GAPEKA 2026
 CAW-RJP,248.178,257.51,0,1,lembar GAPEKA 2026
 CB-KRAI,213.631,207.472,0,1,lembar GAPEKA 2026
 CB-LO,213.631,210.918,0,1,lembar GAPEKA 2026
+CB-PSJ,0,4.685,0,1,"turunan: lembar GAPEKA 2026, lintas Cibatu - Garut"
 CB-WB,213.631,219.575,0,1,lembar GAPEKA 2026
 CBB-CIK,82.41,88.167,0,1,lembar GAPEKA 2026
 CBB-CJ,82.41,95.774,0,1,lembar GAPEKA 2026
@@ -219,6 +225,8 @@ CPH-KI,57.676,54.164,0,1,lembar GAPEKA 2026
 CPH-PMN,57.676,60.592,0,1,lembar GAPEKA 2026
 CPI-MLW,339.281,330.484,0,1,lembar GAPEKA 2026
 CPI-SDR,339.281,346.645,0,1,lembar GAPEKA 2026
+CPN-JNG,13.325,11.75,0,1,"turunan: bersambung Jatinegara 11,750 - Klenderbaru 19,550"
+CPN-KLD,13.325,15.02,0,1,"turunan: bersambung Jatinegara 11,750 - Klenderbaru 19,550"
 CPT-CPY,124.077,113.269,0,1,lembar GAPEKA 2026
 CPT-RM,124.077,119.501,0,1,lembar GAPEKA 2026
 CPY-CRJ,113.269,108.078,0,1,lembar GAPEKA 2026
@@ -235,7 +243,7 @@ CS-MSG,9.306,14.096,0,1,lembar GAPEKA 2026
 CSA-PON,52.352,48.491,0,1,jarak LIST PETAK
 CSA-SI,52.352,57.173,0,1,jarak LIST PETAK
 CSK-PRP,32.987,41.474,0,1,turunan dari kedua petak sebelah; 1 dari 1 km JPL/laporan cocok
-CSK-SRP,32.987,30.126,0,1,turunan dari petak sebelah; 3 dari 3 km JPL/laporan cocok
+CSK-SRP,32.987,30.126,0,1,turunan dari kedua petak sebelah; 3 dari 3 km JPL/laporan cocok
 CT-JBU,90.647,86.354,0,1,lembar GAPEKA 2026
 CTA-DP,37.768,32.684,0,1,lembar GAPEKA 2026
 CTA-PDRG,37.768,41.573,0,1,jarak LIST PETAK
@@ -245,6 +253,7 @@ CTR-RK,69.847,79.694,0,1,lembar GAPEKA 2026
 CU-KPA,88.713,83.01,0,1,lembar GAPEKA 2026
 CU-TBO,88.713,96.629,0,1,lembar GAPEKA 2026
 CUK-KLDB,20.935,19.55,0,1,lembar GAPEKA 2026
+CUK-RWB,20.935,22.43,0,1,"turunan: bersambung Cakung 20,935 - Kranji 24,032"
 CW-DRN,13.73,15.276,0,1,lembar GAPEKA 2026
 CW-TEB,13.73,12.045,0,1,lembar GAPEKA 2026
 DAN-LRM,254.225,259.592,0,1,lembar GAPEKA 2026
@@ -267,6 +276,7 @@ DUK-LBY,26.032,20.534,0,1,lembar GAPEKA 2026
 DUK-PRU,26.032,31.821,0,1,lembar GAPEKA 2026
 DUK-TAB,26.032,16.34,0,1,lembar GAPEKA 2026
 DWN-KOS,80.745,73.774,0,1,lembar GAPEKA 2026
+GB-IJ,431.103,424.43,0,1,"turunan: bersambung Gombong 431,103 - Tambak 420,102"
 GB-KA,431.103,438.954,0,1,lembar GAPEKA 2026
 GBA-PBD,55.315,65.858,0,1,lembar GAPEKA 2026
 GBA-TPU,55.315,46.762,0,1,lembar GAPEKA 2026
@@ -304,8 +314,13 @@ GMR-JUA,5.54,4.535,0,1,lembar GAPEKA 2026
 GNM-PNG,367.039,373.91,0,1,lembar GAPEKA 2026
 GPI-NMO,48.85,51.077,0,1,lembar GAPEKA 2026
 GPK-SUM,72.13,79.878,0,1,lembar GAPEKA 2026
-GR-SKN,6.784,3.0,0,0.6486,lembar GAPEKA 2026
-GR-SKN,0,2.05,0.6486,1,lembar GAPEKA 2026
+GR-SKN,6.922,6.296,0,0.10775,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
+GR-SKN,6.296,4.105,0.10775,0.48625,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
+GR-SKN,4.105,3.0,0.48625,0.6785,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
+GR-SKN,0,0.342,0.6785,0.73925,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
+GR-SKN,0.342,0.593,0.73925,0.784,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
+GR-SKN,0.593,0.734,0.784,0.807,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
+GR-SKN,0.734,1.843,0.807,1,turunan: ditera dengan 5 JPL dan perlintasan OpenStreetMap; km 3+000 lintas utama = km 0 cabang Tarahan
 GR-TNK,6.784,12.23,0,1,lembar GAPEKA 2026
 GRG-PSG,1.85,3.68,0,1,lembar GAPEKA 2026
 GRJ-TMN,235.443,230.23,0,1,lembar GAPEKA 2026
@@ -329,6 +344,7 @@ IDO-KDA,9.72,0.0,0,1,lembar GAPEKA 2026
 IDR-POSIDR,3.935,0.0,0,1,lembar GAPEKA 2026
 IH-RJP,265.425,257.51,0,1,lembar GAPEKA 2026
 IH-TSM,265.425,270.193,0,1,lembar GAPEKA 2026
+IJ-TBK,424.43,420.102,0,1,"turunan: bersambung Gombong 431,103 - Tambak 420,102"
 IMA-KAJ,8.438,4.434,0,1,lembar GAPEKA 2026
 JAKG-KPB,0.72,1.364,0,1,lembar GAPEKA 2026
 JAKK-JAY,0.0,1.4,0,1,lembar GAPEKA 2026
@@ -345,6 +361,7 @@ JMU-PDJ,22.25,20.071,0,1,lembar GAPEKA 2026
 JMU-SDM,22.25,24.224,0,1,lembar GAPEKA 2026
 JN-KTA,492.558,478.851,0,1,lembar GAPEKA 2026
 JN-WJ,492.558,500.836,0,1,lembar GAPEKA 2026
+JNG-MTR,2.652,1.275,0,1,"turunan: lintas Manggarai - Jatinegara, km 0 di Manggarai"
 JNG-POK,11.75,10.514,0,1,lembar GAPEKA 2026
 JR-MI,197.285,190.543,0,1,lembar GAPEKA 2026
 JRK-MKG,5.902,12.756,0,1,lembar GAPEKA 2026
@@ -448,6 +465,7 @@ KRA-TOJB,121.621,126.534,0,1,lembar GAPEKA 2026
 KRAI-LL,207.472,202.96,0,1,lembar GAPEKA 2026
 KRAI-LO,207.472,210.918,0,1,lembar GAPEKA 2026
 KRG-MUS,8.0,0.0,0,1,lembar GAPEKA 2026
+KRI-RWB,24.032,22.43,0,1,"turunan: bersambung Cakung 20,935 - Kranji 24,032"
 KRO-SR,228.552,233.761,0,1,lembar GAPEKA 2026
 KRP-PLB,61.429,54.007,0,1,lembar GAPEKA 2026
 KRP-UJN,61.429,73.591,0,1,lembar GAPEKA 2026
@@ -534,6 +552,8 @@ MP-SGT,195.641,200.793,0,1,lembar GAPEKA 2026
 MP-WAP,195.641,188.5,0,1,lembar GAPEKA 2026
 MR-SBO,57.358,69.11,0,1,lembar GAPEKA 2026
 MR-TRK,57.358,47.59,0,1,lembar GAPEKA 2026
+MRI-MTR,0,1.275,0,1,"turunan: lintas Manggarai - Jatinegara, km 0 di Manggarai"
+MRI-SUD,6.026,2.84,0,1,"turunan: lintas Tanahabang - Manggarai, km 0 di Tanahabang"
 MRI-TEB,9.89,12.045,0,1,lembar GAPEKA 2026
 MRL-UJM,387.716,381.514,0,1,lembar GAPEKA 2026
 MRP-SCT,414.7,423.623,0,1,lembar GAPEKA 2026
@@ -613,7 +633,7 @@ RGS-TGI,47.029,39.094,0,1,lembar GAPEKA 2026
 RI-SI,61.17,57.173,0,1,lembar GAPEKA 2026
 RPH-TKE,61.85,54.54,0,1,lembar GAPEKA 2026
 RU-SDM,28.79,24.224,0,1,lembar GAPEKA 2026
-RU-SRP,28.79,27.454,0,1,turunan dari petak sebelah; 2 dari 3 km JPL/laporan cocok
+RU-SRP,28.79,30.126,0,1,"turunan: bersambung Sudimara - Rawabuntu 28,790 dan Serpong - Cisauk 30,126"
 RWL-STL,533.674,524.633,0,1,lembar GAPEKA 2026
 SB-SDT,2.046,0.0,0,1,lembar GAPEKA 2026
 SB-SGU,0.299,3.475,0,1,lembar GAPEKA 2026
@@ -635,7 +655,15 @@ SKA-SLK,114.196,127.956,0,1,lembar GAPEKA 2026
 SKH-STA,13.247,0.0,0,1,lembar GAPEKA 2026
 SKJ-SN,16.971,21.237,0,1,lembar GAPEKA 2026
 SKJ-WN,16.971,8.758,0,1,lembar GAPEKA 2026
-SKN-THN,2.05,6.533,0,1,lembar GAPEKA 2026
+SKN-THN,1.86,2.253,0,0.08925,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,2.253,2.958,0.08925,0.2495,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,2.958,3.243,0.2495,0.31375,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,3.243,3.641,0.31375,0.40375,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,3.641,4.06,0.40375,0.49925,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,4.06,4.34,0.49925,0.55625,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,4.34,5.083,0.55625,0.725,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,5.083,5.612,0.725,0.8415,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
+SKN-THN,5.612,6.319,0.8415,1,turunan: ditera dengan 9 JPL dan perlintasan OpenStreetMap
 SKU-TJR,302.6,309.26,0,1,lembar GAPEKA 2026
 SKW-TMN,225.172,230.23,0,1,lembar GAPEKA 2026
 SLJ-TPR,104.888,103.263,0,1,lembar GAPEKA 2026
@@ -651,6 +679,7 @@ SPJ-WO,24.09,17.361,0,1,lembar GAPEKA 2026
 SRD-WLG,141.039,132.265,0,1,lembar GAPEKA 2026
 STL-WT,524.633,514.488,0,1,lembar GAPEKA 2026
 STP-WR,15.35,13.652,0,1,lembar GAPEKA 2026
+SUD-SUDB,2.84,2.5,0,1,turunan dari kedua petak sebelah; 0 dari 0 km JPL/laporan cocok
 TAL-WG,107.389,103.669,0,1,lembar GAPEKA 2026
 TAS-TPU,32.51,46.762,0,1,lembar GAPEKA 2026
 TEJ-TGS,55.076,58.05,0,1,lembar GAPEKA 2026

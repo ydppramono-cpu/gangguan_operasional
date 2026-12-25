@@ -37,4 +37,11 @@ uji('peringkat: nilai sama, peringkat sama', () => { const p = R.peringkat(E, '2
 uji('daerah prioritas tanpa kembar', () => A.deepEqual(R.daerahPrioritas(E, '2026-10', ['A', 'B', 'C'])[0], { wilayah: 'A', sebab: ['kelambatan ke-1', 'frekuensi ke-1'] }));
 uji('petak prioritas: 4 kejadian, 2 di antaranya baru', () => { A.equal(R.petakPrioritas(E, '2026-10').length, 1); A.equal(R.petakPrioritas(E, '2026-10', { minimal: 5 }).length, 0); });
 uji('gerbang mutu', () => { const a = { ka: { cocok: 90, total: 100 } }; A(G.periksa(null, a).lolos); A(G.periksa(a, { ka: { cocok: 91, total: 101 } }).lolos); A(!G.periksa(a, { ka: { cocok: 80, total: 100 } }).lolos); A(!G.periksa(a, { ka: { cocok: 50, total: 50 } }).lolos); A(!G.periksa(a, {}).lolos); A(!G.periksa(null, { ka: { cocok: 0, total: 0 } }).lolos); });
+uji('petak dengan beberapa ruas acuan km', () => {
+  const P = { 'A-B': { ruas: [[7, 6.3, 0, .1], [6.3, 3, .1, .7], [0, 2, .7, 1]] } }, f = km => T.tempatkan({ petak: 'A-B', km }, P, {}, x => +String(x).replace('+', '.'));
+  A(Math.abs(f('6+200').f - (.1 + .1 / 3.3 * .6)) < 1e-9, 'ruas yang memuat km, bukan ujung ruas sebelumnya'); A(Math.abs(f('1+000').f - .85) < 1e-9); A(Math.abs(f('2+200').f - 1) < 1e-9, 'kelonggaran di ujung');
+  const r = f('6+500 s/d 6+100'); A(r.f1 < .1 && r.f2 > .1, 'rentang menyambung dua ruas');
+});
+const O = require('../murni/olah.js').V5Olah;
+uji('bulan laporan = bulan penuh terakhir', () => { const c = { fields: ['ym'], rows: [['2026-10'], ['2026-11'], ['2026-12']] }; A.equal(O.akhir(c, '2026-12-25'), '2026-11'); A.equal(O.akhir(c, '2027-01-02'), '2026-12'); A.equal(O.geser('2026-01', -1), '2025-12'); });
 console.log(`Modul murni v5: ${n} uji lulus`);

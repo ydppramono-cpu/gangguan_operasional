@@ -21,15 +21,15 @@ const Rincian = {
     const p = App.D.petak[i], E = App.D.ev.filter(e => e[6] === i), m = E.reduce((a, e) => a + e[4], 0); Peta.tandai(i); Peta.kePetak([p]);
     const wp = p.wk ? p.wk[1].reduce((a, b) => a + b, 0) : 0, wr = p.wk ? p.wk[2].reduce((a, b) => a + b, 0) : 0;
     this.buka(this.kerangka(namaPetak(p), `${p.w}, resor JR ${p.r || 'tidak tercatat'}${App.D.resor[p.r] ? ' ' + App.D.resor[p.r] : ''}, ${F.n(p.j, 1)} km${p.k0 != null ? `, Km ${F.km(p.k0)} sampai ${F.km(p.k1)}` : ''}`,
-      [['Andil kelambatan 12 bulan', F.n(m) + ' menit'], ['Kejadian', F.n(E.length)], ['THI terendah, November', F.n(p.hi, 1)], ['Lereng penentu', p.le != null ? F.n(p.le, p.le % 1 ? 1 : 0) + '‰' : 'tidak tercatat'], ['Perjalanan KA, GAPEKA 2025', F.n(p.n)]], ['Gangguan', 'THI dan WKP', 'KA yang lewat']));
+      [['Andil kelambatan 12 bulan', F.n(m) + ' menit'], ['Kejadian', F.n(E.length)], ['THI terendah, ' + bulan(App.D.thiYm, false), F.n(p.hi, 1)], ['Lereng penentu', p.le != null ? F.n(p.le, p.le % 1 ? 1 : 0) + '‰' : 'tidak tercatat'], ['Perjalanan KA, GAPEKA 2025', F.n(p.n)]], ['Gangguan', 'THI dan WKP', 'KA yang lewat']));
     this.tab([el => this.kejadian(el, E), el => {
-      el.innerHTML = `<div class="dua"><div><h3>THI per jalur, November 2026</h3>${p.t.length ? '<div class="gr" id="g2"></div>' : '<p class="kosong">THI petak ini tidak tercatat.</p>'}</div><div><h3>WKP, menit program dan realisasi</h3>${p.wk ? '<div class="gr" id="g3"></div>' : '<p class="kosong">Tidak ada WKP dalam 12 bulan.</p>'}</div></div>${p.vm.length ? '<h3>Taspat</h3><div id="tv"></div>' : ''}`;
+      el.innerHTML = `<div class="dua"><div><h3>THI per jalur, ${bulan(App.D.thiYm)}</h3>${p.t.length ? '<div class="gr" id="g2"></div>' : '<p class="kosong">THI petak ini tidak tercatat.</p>'}</div><div><h3>WKP, menit program dan realisasi</h3>${p.wk ? '<div class="gr" id="g3"></div>' : '<p class="kosong">Tidak ada WKP dalam 12 bulan.</p>'}</div></div>${p.vm.length ? '<h3>Taspat</h3><div id="tv"></div>' : ''}`;
       if (p.t.length) { const T = [...p.t].reverse(); this.g('g2', { legend: { show: false }, xAxis: { type: 'value', max: 100 }, yAxis: { type: 'category', data: T.map((t, i) => (t[0] === '-' ? 'Jalur' : t[0]) + (T.filter(x => x[0] === t[0]).length > 1 ? ' ' + F.n(t[2]) + ' m' : '')) }, series: [{ name: 'THI', type: 'bar', barMaxWidth: 20, label: { show: true, position: 'right', formatter: x => F.n(x.value, 1), color: css('--ink') }, data: T.map(t => ({ value: t[1], itemStyle: { color: SKALA.thi.b.find(b => t[1] < b[0])[2] } })) }], tooltip: { valueFormatter: v => F.n(v, 1) } }); }
       if (p.wk) this.g('g3', { xAxis: { type: 'category', data: BLN }, yAxis: { type: 'value'}, series: [{ name: 'Program', type: 'bar', color: css('--k3'), data: p.wk[1] }, { name: 'Realisasi', type: 'bar', color: css('--or'), data: p.wk[2] }] });
       if (p.vm.length) tabel($('#tv'), [['Dari km', v => v[0], v => F.km(v[0])], ['Sampai km', v => v[1], v => F.km(v[1])], ['Batas', v => v[2], v => v[2] + ' km/jam']], p.vm, { urut: 0, turun: false });
     }, el => {
       if (!p.ka.length) { el.innerHTML = '<p class="kosong">Tidak ada KA berpendapatan tiket yang tercatat di petak ini.</p>'; return; }
-      el.innerHTML = `<h3>${p.nr} nomor KA penumpang, tiket November ${F.rp(p.rp)}</h3><p style="color:var(--mut)">Pendapatan seluruh perjalanan KA, bukan bagian petak ini. Sepuluh terbesar.</p><div id="ta"></div>`;
+      el.innerHTML = `<h3>${p.nr} nomor KA penumpang, tiket ${bulan(App.D.tiketYm, false)} ${F.rp(p.rp)}</h3><p style="color:var(--mut)">Pendapatan seluruh perjalanan KA, bukan bagian petak ini. Sepuluh terbesar.</p><div id="ta"></div>`;
       const mx = Math.max(...p.ka.map(k => k[3]));
       tabel($('#ta'), [['KA', k => k[0], k => `${esc(k[0])} ${esc(k[1])}`], ['Relasi', k => k[2], k => esc(k[2]), 'ki'], ['Penumpang', k => k[4], k => F.n(k[4])], ['Tiket', k => k[3], k => F.rp(k[3])], ['', k => k[3], k => `<span class="tum" style="width:180px"><b style="width:${100 * k[3] / mx}%;background:var(--k1)"></b></span>`]], p.ka, { urut: 3 });
     }]);
@@ -41,7 +41,7 @@ const Rincian = {
       if (!s[8]) { el.innerHTML = '<p class="kosong">Skema emplasemen tidak tercatat.</p>'; return; }
       el.innerHTML = '<h3>Skema emplasemen, Lembar GAPEKA 2026</h3><div class="skema">Memuat skema…</div><h3 style="margin-top:16px">Panjang jalur</h3><div id="tj"></div>';
       tabel($('#tj'), [['Jalur', j => s[7].indexOf(j), j => esc(j[0])], ['Panjang', j => j[1], j => F.n(j[1], 1) + ' m'], ['', j => j[1], j => `<span class="tum" style="width:300px"><b style="width:${100 * j[1] / Math.max(...s[7].map(x => x[1]))}%;background:var(--k1)"></b></span>`]], s[7], { urut: 0, turun: false });
-      try { this.emp ||= await (await fetch('emp.json')).json(); const x = el.querySelector('.skema'); if (x) { const doc = new DOMParser().parseFromString(this.emp[s[8]] || '', 'image/svg+xml').documentElement; x.replaceChildren(doc.nodeName === 'svg' ? doc : 'Skema tidak dapat dibaca.'); } } catch { el.querySelector('.skema').textContent = 'Skema gagal dimuat. Tutup lalu buka lagi.'; }
+      try { this.emp ||= await ambil('emp'); const x = el.querySelector('.skema'); if (x) { const doc = new DOMParser().parseFromString(this.emp[s[8]] || '', 'image/svg+xml').documentElement; x.replaceChildren(doc.nodeName === 'svg' ? doc : 'Skema tidak dapat dibaca.'); } } catch { el.querySelector('.skema').textContent = 'Skema gagal dimuat. Tutup lalu buka lagi.'; }
     }]);
   }
 };

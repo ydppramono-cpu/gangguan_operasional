@@ -1295,13 +1295,13 @@ no,petak_tertulis,no_jpl,km,wilayah,letak,keyakinan,cara,calon
 1294,BTI-TGI,,231+282,Divre 4,LBT-TJH,menurut km,menurut km,
 1295,TGI-RGS,63A,267+080,Divre 4,LRM-PNW,menurut km,menurut km,
 1296,RJS-BTI,58,257+862,Divre 4,DAN-LRM,menurut km,menurut km,
-1297,LRM-PNW,,5+612,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1298,DAN-LRM,,5+474,Divre 4,SKN-THN,perkiraan,kejadian tertemper di perlintasan tidak dijaga km 5+4/5 tercatat di emplasemen Tarahan; perkiraan,
-1299,DAN-LRM,,5+418,Divre 4,SKN-THN,perkiraan,kejadian tertemper di perlintasan tidak dijaga km 5+4/5 tercatat di emplasemen Tarahan; perkiraan,
-1300,NRR-TLY,,3+867,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1301,KTP-NRR,,3+792,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1302,EMPL. BBA,,3+641,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1303,BBA-KAG,,3+049,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
+1297,LRM-PNW,,5+612,Divre 4,SKN-THN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; Gang Melati,
+1298,DAN-LRM,,5+474,Divre 4,SKN-THN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; Gang Ambon,
+1299,DAN-LRM,,5+418,Divre 4,SKN-THN,pasti,"jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama, dekat Gang Ambon",
+1300,NRR-TLY,,3+867,Divre 4,SKN-THN,perkiraan,"deret JPL cabang Tarahan; perlintasannya tidak ada di OpenStreetMap, dekat Jalan Selat Malaka VII",
+1301,KTP-NRR,,3+792,Divre 4,SKN-THN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama di sisi Jalan Trans Sumatera,
+1302,EMPL. BBA,,3+641,Divre 4,SKN-THN,pasti,"jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama, sekitar 200 m di selatan Jalan Selat Karimata III",
+1303,BBA-KAG,,3+049,Divre 4,SKN-THN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama di sisi Jalan Trans Sumatera,
 1304,GR-SKN,,2+958,Divre 4,SKN-THN,menurut km,menurut km,
 1305,BBU-GHM,,36+760,Divre 4,BTI-TGI,menurut km,menurut km,
 1306,BBU-GHM,20 A,35+989,Divre 4,BTI-TGI,menurut km,menurut km,
@@ -1318,10 +1318,10 @@ no,petak_tertulis,no_jpl,km,wilayah,letak,keyakinan,cara,calon
 1317,TGI-RGS,60,262+363,Divre 4,LRM-PNW,menurut km,menurut km,
 1318,NGN-BBU,70.A,313+018,Divre 4,PBRX5-TJR,menurut km,menurut km,
 1319,SKN-THN,,2+253,Divre 4,SKN-THN,menurut km,menurut km,
-1320,EMPLASEN SRM,,1+9/0,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,GR-SKN atau PID-PJN
-1321,EMPLASEN SRM,,0+342,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,GR-SKN atau PID-PJN
-1322,MP-SGT,,4+666,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1323,LRM-PNW,,5+191,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
+1320,EMPLASEN SRM,,1+9/0,Divre 4,SKN-THN,perkiraan,"emplasemen Sukamenanti, berurutan dengan km 2+253; perlintasannya tidak ada di OpenStreetMap",
+1321,EMPLASEN SRM,,0+342,Divre 4,GR-SKN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama di sisi Jalan Bypass Soekarno-Hatta,
+1322,MP-SGT,,4+666,Divre 4,GR-SKN,perkiraan,satu deret menaik dengan km 6+849 dan 7+288 di lintas utama; perlintasannya tidak ada di OpenStreetMap,
+1323,LRM-PNW,,5+191,Divre 4,GR-SKN,perkiraan,"satu deret menaik dengan km 6+849 dan 7+288 di lintas utama, sisi Jalan Bypass Soekarno-Hatta",
 1324,PNW-TLB,,6+849,Divre 4,GR-SKN,menurut km,menurut km,
 1325,ASM-SKU,,7+288,Divre 4,GR-TNK,menurut km,menurut km,
 1326,EMPLASEN SRM,,13+535,Divre 4,LAR-TNK,menurut km,menurut km,
@@ -1335,12 +1335,12 @@ no,petak_tertulis,no_jpl,km,wilayah,letak,keyakinan,cara,calon
 1334,RGS-BKI,,271+260,Divre 4,PNW-TLB,menurut km,menurut km,
 1335,BKI-HJP,,272+9/0,Divre 4,MET-TLB,menurut km,menurut km,
 1336,KPY-BIK,,6+443,Divre 4,GR-SKN,menurut sumber KAI,KAI menutup perlintasan km 6+4/5 di petak Garuntang – Sukamenanti (2024); km JPL ini 6+443,
-1337,KPY-BIK,,6+205,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1338,TJH-LBT,,3+506,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1339,EMPL TJH,,3+139,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1340,KMK-BTA,,3+090,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,SKN-THN atau GR-SKN
-1341,GR-SKN,3,0+734,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,GR-SKN atau PID-PJN
-1342,CEP-KTP,,0+593,Divre 4,,,dua lintas memakai km yang sama; daftar tidak menulis lintasnya,GR-SKN atau PID-PJN
+1337,KPY-BIK,,6+205,Divre 4,GR-SKN,pasti,"jarak antarperlintasan sama dengan OpenStreetMap; Gang Mangga, 91 m dari JPL 3 Jalan R. Sentot",
+1338,TJH-LBT,,3+506,Divre 4,GR-SKN,perkiraan,satu deret menurun dari km 6+443 ke percabangan km 3+000; perlintasannya tidak ada di OpenStreetMap,
+1339,EMPL TJH,,3+139,Divre 4,GR-SKN,perkiraan,"satu deret menurun dari km 6+443 ke percabangan km 3+000, sisi Jalan Bypass Soekarno-Hatta",
+1340,KMK-BTA,,3+090,Divre 4,GR-SKN,perkiraan,"satu deret menurun dari km 6+443 ke percabangan km 3+000, sisi Jalan Bypass Soekarno-Hatta",
+1341,GR-SKN,3,0+734,Divre 4,GR-SKN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama di sisi Jalan Bypass Soekarno-Hatta,
+1342,CEP-KTP,,0+593,Divre 4,GR-SKN,pasti,jarak antarperlintasan sama dengan OpenStreetMap; jalan tanpa nama di sisi Jalan Bypass Soekarno-Hatta,
 1343,KTP-NRR,,2+704,Divre 4,SKN-THN,menurut km,menurut km,
 1344,CEP-KTP,,2+633,Divre 4,SKN-THN,menurut km,menurut km,
 1345,GLS-SPC,,26+239,Divre 4,GDR-RJS,menurut km,menurut km,

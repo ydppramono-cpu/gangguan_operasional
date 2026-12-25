@@ -1,10 +1,6 @@
 /* mulai.js: muat data, pasang kendali, pencarian, panduan. */
 {
-  const muat = async () => {
-    const r = await fetch('data.json'), rd = r.body.getReader(), B = []; let n = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; B.push(value); n += value.length; $('#persen').textContent = F.n(n / 1024) + ' KB'; }
-    return JSON.parse(await new Blob(B).text());
-  };
+  const muat = () => ambil('data', n => { $('#persen').textContent = F.n(n / 1024) + ' KB'; });
   const mode = g => { document.documentElement.dataset.mode = g ? 'dark' : 'light'; $('#bgelap').setAttribute('aria-pressed', g); $('#bgelap').textContent = g ? 'Terang' : 'Gelap'; };
   const panduan = () => {
     if (App.menu !== 'peta') Panel.menu('peta'); Panel.buka(true);
@@ -29,9 +25,10 @@
   };
   (async () => {
     const t = document.documentElement.dataset.theme; mode(t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches);
-    try { App.D = await muat(); } catch { $('#muat').textContent = 'Data gagal dimuat. Muat ulang halaman.'; return; }
+    try { App.D = await muat(); } catch (e) { $('#muat').textContent = 'Data gagal dimuat. ' + (e.message || 'Muat ulang halaman.'); return; }
+    App.D.ym.forEach((y, i) => { BLN[i] = bulan(y, false).slice(0, 3); }); $('#periode').options[2].textContent = bulan(App.D.ym[11]);
     $('#muat').remove(); hitung();
-    $('#menu').innerHTML = MENU.map(m => `<button type="button" data-m="${m[0]}" ${m[0] ? '' : 'disabled title="Belum ada di purwarupa"'}>${m[1]}</button>`).join('');
+    $('#menu').innerHTML = MENU.map(m => `<button type="button" data-m="${m[0]}" ${m[0] ? '' : 'disabled title="Belum tersedia"'}>${m[1]}</button>`).join('');
     $('#menu').onclick = e => { const m = e.target.dataset.m; if (m) Panel.menu(m); };
     $('#menu button').setAttribute('aria-current', '');
     $('#wil').innerHTML = Object.keys(Peta.kotak).map(k => `<button type="button" data-k="${k}">${k === 'semua' ? 'Semua' : k}</button>`).join(''); $('#wil').onclick = e => { const k = e.target.dataset.k; if (k) Peta.ke(Peta.kotak[k]); };

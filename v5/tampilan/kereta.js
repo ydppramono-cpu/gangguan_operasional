@@ -1,7 +1,7 @@
 /* kereta.js: daftar KA GAPEKA 2026, jadwal per stasiun, dan rangkaian pokok. */
 const Kereta = {
   D: null, q: '', w: '', gol: '',
-  async muat() { if (this.D) return; const d = await (await fetch('ka.json')).json(); d.idx = {}; d.ka.forEach((k, i) => { d.idx[k[0]] = i; if (!/^[RL]/.test(k[0])) k[0].split('-').forEach(n => { d.idx[n] ??= i; }); }); this.D = d; },
+  async muat() { if (this.D) return; const d = await ambil('ka'); d.idx = {}; d.ka.forEach((k, i) => { d.idx[k[0]] = i; if (!/^[RL]/.test(k[0])) k[0].split('-').forEach(n => { d.idx[n] ??= i; }); }); this.D = d; },
   jam: x => x === 'L' ? 'langsung' : x === 'B' ? 'berhenti sebentar' : x ? x.slice(0, 2) + ':' + x.slice(2) : '–',
   async buka() {
     const el = $('#lapor'); el.hidden = false; if (!this.D) { el.innerHTML = '<p class="kosong">Memuat daftar KA…</p>'; await this.muat(); }

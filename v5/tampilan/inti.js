@@ -1,6 +1,20 @@
 /* inti.js: keadaan aplikasi, format angka KAI, dan hitungan bersama. Tidak menyentuh tampilan. */
 const App = { D: null, periode: 12, menu: 'peta', warna: 'gangguan', lintas: 0, w: null, map: null };
 const BLN = ['Des', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov'];
+const BLP = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const bulan = (ym, th = true) => ym ? BLP[+ym.slice(5, 7) - 1] + (th ? ' ' + ym.slice(0, 4) : '') : 'tidak tercatat';
+/* ambil data: dari server GAS (base64 gzip) atau dari berkas lokal saat purwarupa */
+async function ambil(bagian, maju) {
+  if (window.google?.script?.run) {
+    const t = await new Promise((ok, gagal) => google.script.run.withSuccessHandler(ok).withFailureHandler(gagal).apiData(bagian));
+    if (!t || t.galat) throw new Error(t?.galat || 'Server tidak menjawab');
+    const b = Uint8Array.from(atob(t.gz), c => c.charCodeAt(0));
+    return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  const r = await fetch(bagian + '.json'), rd = r.body.getReader(), B = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; B.push(value); n += value.length; maju?.(n); }
+  return JSON.parse(await new Blob(B).text());
+}
 const KELAS = ['Operasional', 'Sarana', 'Alam', 'Prasarana'];
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -9,8 +23,9 @@ const F = {
   jam: m => m == null ? 'tidak tercatat' : `${Math.floor(m / 60)} jam ${Math.round(m % 60)} menit`,
   rp: x => x >= 1e9 ? `Rp ${F.n(x / 1e9, 1)} miliar` : `Rp ${F.n(x / 1e6)} juta`,
   km: k => { const m = Math.round(k * 1000); return `${Math.floor(m / 1000)}+${String(m % 1000).padStart(3, '0')}`; },
-  tgl: e => `${e[1]} ${BLN[e[0]]} ${e[0] ? 2026 : 2025}`
+  tgl: e => `${e[1]} ${BLN[e[0]]} ${App.D.ym[e[0]].slice(0, 4)}`
 };
+const tglId = t => t ? `${+t.slice(8)} ${bulan(t.slice(0, 7))}` : 'tidak tercatat';
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const nama = k => App.D.nm[k] || k;
 const namaPetak = p => `${nama(p.a)} – ${nama(p.b)}`;

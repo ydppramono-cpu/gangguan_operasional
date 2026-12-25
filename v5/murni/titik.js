@@ -30,19 +30,20 @@
     }
     return o;
   }
-  /** Bagian f pada petak p untuk km, atau null. */
+  /** Bagian f pada petak p untuk km, atau null. Ruas yang memuat km didahulukan; kelonggaran hanya untuk ujung ruas terdekat. */
   function bagian(p, km, longgar) {
-    var R = (p && p.ruas) || [], i, r, lo, hi; for (i = 0; i < R.length; i++) {
-      r = R[i]; lo = Math.min(r[0], r[1]); hi = Math.max(r[0], r[1]);
-      if (hi > lo && km >= lo - longgar && km <= hi + longgar) return r[2] + Math.min(1, Math.max(0, (km - r[0]) / (r[1] - r[0]))) * (r[3] - r[2]);
-    } return null;
+    var R = (p && p.ruas) || [], i, r, d, dekat = null, jauh = Infinity; for (i = 0; i < R.length; i++) {
+      r = R[i]; if (r[0] === r[1]) continue; d = Math.max(Math.min(r[0], r[1]) - km, km - Math.max(r[0], r[1]), 0);
+      if (d <= longgar && d < jauh) { jauh = d; dekat = r; if (!d) break; }
+    } return dekat && dekat[2] + Math.min(1, Math.max(0, (km - dekat[0]) / (dekat[1] - dekat[0]))) * (dekat[3] - dekat[2]);
   }
-  /** Rentang km di dalam petak: titik tengah bagian yang benar-benar di petak itu. */
+  /** Rentang km di dalam petak: titik tengah bagian yang benar-benar di petak itu (ruas acuan yang bersambung digabung). */
   function rentang(p, a, b) {
-    var R = (p && p.ruas) || [], i, r, lo, hi, x, y; for (i = 0; i < R.length; i++) {
-      r = R[i]; lo = Math.max(Math.min(r[0], r[1]), Math.min(a, b)); hi = Math.min(Math.max(r[0], r[1]), Math.max(a, b));
-      if (hi - lo > 0.05) { x = bagian(p, lo, 0); y = bagian(p, hi, 0); return { f: (x + y) / 2, f1: Math.min(x, y), f2: Math.max(x, y) }; }
-    } return null;
+    var R = (p && p.ruas) || [], i, r, lo, hi, x, y, pj = 0, h = null; for (i = 0; i < R.length; i++) {
+      r = R[i]; lo = Math.max(Math.min(r[0], r[1]), Math.min(a, b)); hi = Math.min(Math.max(r[0], r[1]), Math.max(a, b)); if (!(hi > lo)) continue;
+      x = r[2] + (lo - r[0]) / (r[1] - r[0]) * (r[3] - r[2]); y = r[2] + (hi - r[0]) / (r[1] - r[0]) * (r[3] - r[2]);
+      if (!h) h = [Math.min(x, y), Math.max(x, y)]; else if (Math.min(x, y) <= h[1] + 1e-6 && Math.max(x, y) >= h[0] - 1e-6) h = [Math.min(h[0], x, y), Math.max(h[1], x, y)]; else continue; pj += hi - lo;
+    } return pj > 0.05 ? { f: (h[0] + h[1]) / 2, f1: h[0], f2: h[1] } : null;
   }
   /** Petak-petak yang membentuk X–Y (paling banyak 4), dari tetangga T = {kode: [kunci petak]}. */
   function deret(T, x, y) {

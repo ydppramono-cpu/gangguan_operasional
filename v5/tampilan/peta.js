@@ -1,7 +1,26 @@
 /* peta.js: MapLibre, lapisan data, sorotan, dan label stasiun. */
 const fc = f => ({ type: 'FeatureCollection', features: f });
 const garis = g => { const o = []; for (let i = 0; i < g.length; i += 2) o.push([g[i], g[i + 1]]); return o; };
+/* peta luar: hanya satu yang menyala. Di purwarupa (tanpa server GAS) tidak dapat dimuat. */
+const LUAR = [
+  { id: 'orm', n: 'Rel OpenRailwayMap', c: '#d9480f', o: .9, u: 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png', a: 'Gaya © OpenRailwayMap (CC-BY-SA 2.0)' },
+  { id: 'banjir', n: 'Banjir sungai, 100 tahunan', c: '#2171b5', o: .7, u: 'https://ows.globalfloods.eu/glofas-ows/ows.py?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=FloodHazard100y&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE', a: 'Banjir © Copernicus GloFAS (JRC), bukan peta resmi nasional' },
+  { id: 'longsor', n: 'Kerentanan longsor', c: '#d7191c', o: .55, u: 'https://maps.nccs.nasa.gov/mapping/rest/services/landslide_viewer/Landslide_Susceptibility_Update_2023/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&f=image&dpi=96', a: 'Longsor © NASA, resolusi sekitar 1 km' },
+  { id: 'gempa', n: 'Gempa 12 bulan, M 4,5 ke atas', c: '#7b4fa0', a: 'Gempa © USGS' }
+];
 const Peta = {
+  async luar(id) {
+    const m = App.map, L = LUAR.find(l => l.id === id); if (!this.siap) return;
+    LUAR.forEach(l => { if (m.getLayer('luar-' + l.id)) m.setLayoutProperty('luar-' + l.id, 'visibility', l.id === id ? 'visible' : 'none'); });
+    this.luarAktif = id; const st = $('#sluar'); if (st) st.textContent = L ? 'Sumber: ' + L.a + '.' : ''; if (!L || m.getLayer('luar-' + id)) return;
+    if (L.u) { m.addSource('luar-' + id, { type: 'raster', tiles: [L.u], tileSize: 256, maxzoom: 19, attribution: L.a }); m.addLayer({ id: 'luar-' + id, type: 'raster', source: 'luar-' + id, paint: { 'raster-opacity': L.o } }, 'rel'); return; }
+    try {
+      const d = new Date(); d.setFullYear(d.getFullYear() - 1);
+      const g = await (await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=-10&maxlatitude=6.5&minlongitude=94&maxlongitude=116&minmagnitude=4.5&starttime=${d.toISOString().slice(0, 10)}`)).json();
+      if (m.getSource('luar-gempa')) return; m.addSource('luar-gempa', { type: 'geojson', data: g, attribution: L.a });
+      m.addLayer({ id: 'luar-gempa', type: 'circle', source: 'luar-gempa', layout: { visibility: this.luarAktif === 'gempa' ? 'visible' : 'none' }, paint: { 'circle-radius': ['interpolate', ['exponential', 1.6], ['get', 'mag'], 4.5, 3, 7.5, 24], 'circle-color': L.c, 'circle-opacity': .3, 'circle-stroke-color': L.c, 'circle-stroke-width': 1 } }, 'rel');
+    } catch { if (st) st.textContent = 'Data gempa USGS tidak dapat dimuat. Coba lagi beberapa saat.'; }
+  },
   lapis: { kejadian: true, stasiun: true, nama: true, jplp: false, jpl: false, depo: false },
   buat() {
     const D = App.D, map = App.map = new maplibregl.Map({
@@ -33,6 +52,7 @@ const Peta = {
       map.addLayer({ id: 'depo', type: 'circle', source: 'depo', layout: { visibility: 'none' }, paint: { 'circle-radius': 7, 'circle-color': '#2f7d5b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
       map.addSource('titik', { type: 'geojson', data: fc([]) });
       map.addLayer({ id: 'titik', type: 'circle', source: 'titik', paint: { 'circle-radius': 8, 'circle-color': css('--or'), 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } });
+      map.on('error', e => { const id = String(e.sourceId || '').replace('luar-', ''), st = $('#sluar'); if (id && id === this.luarAktif && st) st.textContent = 'Server peta luar tidak menjawab. Sebagian gambar mungkin kosong.'; });
       this.interaksi(map); this.label(); map.on('move', () => this.label());
       this.siap = true; document.body.dataset.siap = '1';
     });
