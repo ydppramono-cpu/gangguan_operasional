@@ -63,6 +63,9 @@ function buildRef_(raw) {
     raw.jpl.slice(hj + 1).forEach(function (r, i) {
       var antara = D.txt(r[j[1]]), kmt = D.txt(r[j[3]]);
       if (!antara && !kmt) return;   // 40 baris sumber memang tanpa kolom "Antara" → tetap disimpan
+      // Divre IV: kolom Antara di daftar sumber tergeser dari km-nya → petak menurut km (41_SeedJplLetak.gs).
+      var urut = D.txt(r[j[0]]) || String(i + 1);
+      if (D.region(r[j[10]]) === 'Divre 4' && typeof SEED_JPL_LETAK !== 'undefined' && SEED_JPL_LETAK[urut] != null) antara = SEED_JPL_LETAK[urut];
       out.jpl.push([D.txt(r[j[0]]) || String(i + 1), antara.toUpperCase(), D.txt(r[j[2]]).toUpperCase(), kmt, D.parseKm(kmt.split('-')[0]),
         D.title(r[j[4]]), D.title(r[j[5]]), D.txt(r[j[6]]).toUpperCase(), D.txt(r[j[7]]), D.txt(r[j[8]]).toUpperCase().replace(/\s*-\s*/, ' - '),
         D.txt(r[j[9]]).toUpperCase(), D.region(r[j[10]]), /^(ya|y|1|true)$/i.test(D.txt(r[j[11]])) ? 1 : 0]);

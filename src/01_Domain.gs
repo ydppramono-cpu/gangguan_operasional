@@ -37,17 +37,19 @@ var Domain = (function () {
     return null;
   }
 
-  /** "397+1/2" → 397.15 · "km 86+200" → 86.2 · "10+6/7" → 10.65 · "239+700" → 239.7 · "51+733" → 51.733. */
+  /** "397+1/2" → 397.15 (antara hm 1 dan 2) · "28+700/800" → 28.75 · "129+9/0" → 129.95 · "km 86+200" → 86.2 · "51+733" → 51.733.
+      Rentang "381+1 s/d 384+4" memakai km awal. */
   function parseKm(v) {
     var s = txt(v).toLowerCase().replace(/^km\.?\s*/, '').replace(/\s/g, '');
-    var m = /^(\d{1,4})\+(\d{1,3})(?:\/(\d{1,2}))?/.exec(s);
+    var m = /^(\d{1,4})\+(\d{1,3})(?:\/(\d{1,3}))?/.exec(s);
     if (!m) {
       if (/^\d{1,4}$/.test(s)) return Number(s);
       m = /^(\d{1,4})[,.](\d{1,3})$/.exec(s); if (!m) return null; return Number(m[1]) + Number('0.' + m[2]);
     }
-    var km = Number(m[1]), a = m[2];
-    if (m[3] != null) return Math.round((km + (Number(a) + 0.5) / 10) * 1000) / 1000; // antara hm a dan hm b
-    return Math.round((km + Number(a) / Math.pow(10, a.length)) * 1000) / 1000;
+    var bul = function (x) { return Math.round(x * 1000) / 1000; }, a = Number(m[2]) / Math.pow(10, m[2].length);
+    if (m[3] == null || m[3].length > m[2].length) return bul(Number(m[1]) + a);
+    var b = Number(m[3]) / Math.pow(10, m[3].length); if (b < a && Number(m[3]) === 0) b = 1;   // hm 9/0 = antara hm 9 dan km berikutnya
+    return bul(Number(m[1]) + (a + b) / 2);
   }
 
   /** Nomor JPL yang disebut di teks: "JPL 127", "JPL no. 26C", "JPL.98" → "127" / "26C". */

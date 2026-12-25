@@ -19,3 +19,15 @@ Aturan: yang tidak cocok masuk daftar periksa, tidak ditebak. Data asli tidak ma
 - `data/stasiun_resor.csv`: 73 stasiun yang tidak ada di daftar resor; 6 punya resor, 67 di luar wilayah UPT Resor JR (dengan sumber).
 - `koreksi_ka.csv` (di folder data, bukan di repo): 12 kejadian yang nomor KA-nya salah terbaca dari uraian.
 - Nomor KA tanpa akhiran F dicocokkan ke KA fakultatif (3124 → 3124F). Nomor 1xxxx = KLB, 7xxx = PLB; keduanya tidak ada di GAPEKA.
+
+## Letak pin
+Urutan alat bila data rel, stasiun, atau kejadian berubah (berkas rel OSM dan data asli di luar repo):
+
+1. `titik_stasiun.py <rel.geojson> <ref.json> <calon_osm.json> v5/data/stasiun_titik.csv`
+2. `rel_halus.py <rel.geojson> <ref.json> v5/data/petak_geometri.csv`
+3. `km_tambahan.py <core.json>`, lalu ulangi langkah 2
+4. `letak_titik.js <folder data> <folder keluaran>` → `titik.json`
+
+Ketepatan terukur: 388 stasiun yang tidak pernah dikoreksi memakai km diletakkan ulang hanya dari km, meleset median 25 m dan 90% di bawah 93 m. Lima JPL Bekasi–Tambun berkoordinat lapangan (Badan Kebijakan Transportasi) meleset 43–101 m. JPL Divre III dan IV berjarak median 46 m dari perlintasan OSM terdekat; titik acak di petak yang sama 527 m.
+
+`petak_geometri.csv` dan `stasiun_titik.csv` turunan data © kontributor OpenStreetMap, ODbL 1.0.

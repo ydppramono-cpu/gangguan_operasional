@@ -90,6 +90,8 @@ Registri `KAI | Registri Data & Katalog Aset Web App` (00_ADMIN, Script Property
 ## v5 (rancangan disetujui pemilik 25 Des 2026)
 Folder `v5/` (lihat `v5/README.md`): peta sebagai halaman utama, modul `murni/` teruji `npm run test:v5`, purwarupa di `tampilan/`. Produksi v3.38 (`src/`) tidak diubah sampai v5 diterima. Wajib ada: perbandingan MoM/YoY/YTD + matriks prioritas, peringkat Daop/Divre + daerah prioritas, perlintasan + inventaris JPL, pendapatan terekspos. WPKA = rantai EKS KA dulu, sisanya urutan rangkaian (bertanda). JMB = Jambu, Daop 4. Jadwal GAPEKA 2026 Sumatera dibaca `tools/gapeka2026/parse_dw_sumatera.py` (lapisan teks PDF) → `ganti_dw_sumatera.py` → seed & CSV (v3.38.1; menggantikan OCR lama).
 
+Letak pin (25 Des 2026): `v5/murni/titik.js` (bagian petak → titik di garis rel, perbaikan km beralasan) + `v5/alat/` `titik_stasiun.py` → `rel_halus.py` → `km_tambahan.py` → `rel_halus.py` → `letak_titik.js`. Km papan di lapangan TIDAK selalu sama dengan km kumulatif lembar GAPEKA; km petak yang tidak tercatat diturunkan dari petak sebelah dan diuji dengan km JPL/laporan. Pin wajib membawa tingkat ketepatan (tepat, dikoreksi, perkiraan, petak saja, stasiun).
+
 ## Lima kunci penghubung data
 kode stasiun · petak `A-B` · nomor KA · nomor sarana (dinormalkan tanpa spasi) · kode UPT Resor JR (`4.22`). Master stasiun gabungan: `db/csv/master_stasiun.csv`.
 

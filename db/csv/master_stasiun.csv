@@ -5,7 +5,7 @@ AC,Ancol,Daop 1,aktif,1.2,Tanjungpriuk,transkripsi PETA_WILAYAH,-6.12811,106.844
 ADT,Adiantorop,Divre 1,tidak aktif,I.11,Mambangmuda,transkripsi PETA_WILAYAH,,,,,0,0
 AGO,Argopuro,Daop 9,aktif,9.8,Rogojampi,transkripsi PETA_WILAYAH,-8.18359,114.3694,peta (ekadanis/stasiun_map_app),,1,1
 AI,Alai,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.92526,100.36566,peta (interpolasi km petak di geometri OSM),,1,1
-AJ,Arjasa,Daop 9,aktif,9.5,Jember,transkripsi PETA_WILAYAH,-8.12787,113.7484,peta (ekadanis/stasiun_map_app),,1,1
+AJ,Arjasa,Daop 9,aktif,9.5,Jember,transkripsi PETA_WILAYAH,-8.12943,113.74281,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 AJU,Ajung,Daop 9,tidak aktif,,,,,,,,0,0
 AK,Angke,Daop 1,aktif,1.6,Duri,transkripsi PETA_WILAYAH,-6.145,106.801,peta (sandihex86/masterdataprasarana),3,1,1
 AKB,Aekloba,Divre 1,aktif,I.10,Telukdalam,transkripsi PETA_WILAYAH,2.65161,99.61578,peta (ekadanis/stasiun_map_app),,1,1
@@ -14,7 +14,7 @@ ALD,Alur Dua,Divre 1,tidak aktif,,,,,,,,0,0
 ALU,Aerlimau,Divre 3,tidak aktif,,,,-3.45522,104.10442,peta (interpolasi km petak di geometri OSM),,0,0
 AND,Andir,Daop 2,aktif,2.7,Ciroyom,transkripsi PETA_WILAYAH,-6.90817,107.57925,peta (sandihex86/masterdataprasarana),730,1,1
 ANK,Anyerkidul,Daop 1,tidak aktif,,,,,,,,0,0
-ARB,Araskabu,Divre 1,aktif,I.3,Araskabu,transkripsi PETA_WILAYAH,3.61279,98.84784,peta (ekadanis/stasiun_map_app),,1,1
+ARB,Araskabu,Divre 1,aktif,I.3,Araskabu,transkripsi PETA_WILAYAH,3.61454,98.8469,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 ARJ,Air Joman,Divre 1,tidak aktif,I.9,Kisaran,transkripsi PETA_WILAYAH,,,,,0,0
 ART,Air Tuba,Divre 4,tidak aktif,,,,-4.22036,104.24447,peta (interpolasi km petak di geometri OSM),,0,0
 ASM,Air Asam,Divre 4,aktif,IV.17,Pagergunung,transkripsi PETA_WILAYAH,-3.64728,104.30058,peta (interpolasi km petak di geometri OSM),,1,1
@@ -24,12 +24,12 @@ AW,Awipari,Daop 2,aktif,2.12,Tasikmalaya,transkripsi PETA_WILAYAH,-7.3537,108.27
 AWN,Arjawinangun,Daop 3,aktif,3.7,Arjawinangun,transkripsi PETA_WILAYAH,-6.64459,108.4146,peta (ekadanis/stasiun_map_app),,1,1
 BAL,Bangsal,Daop 8,tidak aktif,8.13,Mojokerto,transkripsi PETA_WILAYAH,,,,,0,0
 BAN,Babalan,Divre 1,tidak aktif,,,,,,,,0,0
-BAP,Bandar Kalipah,Divre 1,aktif,I.1,Medan,transkripsi PETA_WILAYAH,,,,,1,1
+BAP,Bandar Kalipah,Divre 1,aktif,I.1,Medan,transkripsi PETA_WILAYAH,3.59394,98.75709,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BAT,Barat,Daop 7,tidak aktif,,,,,,,,0,0
 BB,Brebes,Daop 3,aktif,3.13,Brebes,transkripsi PETA_WILAYAH,-6.87427,109.0434,peta (ekadanis/stasiun_map_app),,1,1
 BBA,Blambangan Pagar,Divre 4,aktif,IV.4,Blambangan Pagar,transkripsi PETA_WILAYAH,-4.89517,105.03941,peta (ekadanis/stasiun_map_app),,1,1
 BBD,Babadan,Daop 7,aktif,7.7,Madiun,transkripsi PETA_WILAYAH,-7.5871,111.5886,peta (ekadanis/stasiun_map_app),,1,1
-BBG,Brumbung,Daop 4,aktif,4.11,Brumbung,resmi data_station,-7.025622489,110.5220655,resmi data_station,,1,1
+BBG,Brumbung,Daop 4,aktif,4.11,Brumbung,resmi data_station,-7.02038,110.51605,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BBK,Babakan,Daop 3,aktif,3.10,Babakan,transkripsi PETA_WILAYAH,-6.8606,108.72,peta (ekadanis/stasiun_map_app),,1,1
 BBN,Brambanan,Daop 6,aktif,6.5,Brambanan,resmi data_station,-7.756207033,110.5003731,resmi data_station,,1,1
 BBS,Babussalam,Divre 1,tidak aktif,I.12,Rantauprapat,transkripsi PETA_WILAYAH,,,,,0,0
@@ -50,14 +50,14 @@ BGM,Bunga Mas,Divre 3,aktif,III.19,Sukarame,transkripsi PETA_WILAYAH,-3.70389,10
 BGR,Bagor,Daop 7,aktif,7.5,Bagor,transkripsi PETA_WILAYAH,-7.57159,111.8528,peta (ekadanis/stasiun_map_app),,1,1
 BH,Boharan,Daop 8,aktif,8.12,Sepanjang,transkripsi PETA_WILAYAH,-7.38788,112.6196,peta (ekadanis/stasiun_map_app),,1,1
 BI,BOYOLALI,Daop 6,tidak aktif,,,,,,,,0,0
-BIB,Blimbing Pendopo,Divre 3,aktif,III.11,Blimbing Pendopo,transkripsi PETA_WILAYAH,,,,,1,1
-BIJ,Binjai,Divre 1,aktif,I.13,Binjai,transkripsi PETA_WILAYAH,3.60541,98.49762,peta (ekadanis/stasiun_map_app),,1,1
+BIB,Blimbing Pendopo,Divre 3,aktif,III.11,Blimbing Pendopo,transkripsi PETA_WILAYAH,-3.44331,103.97588,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
+BIJ,Binjai,Divre 1,aktif,I.13,Binjai,transkripsi PETA_WILAYAH,3.60979,98.49793,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BIK,Blimbing Air Kaka,Divre 4,aktif,IV.15,Blimbing Air Kaka,transkripsi PETA_WILAYAH,-3.99053,104.29325,peta (interpolasi km petak di geometri OSM),,1,1
-BIM,Bandara Internasional Minangkabau,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,,,,,1,1
+BIM,Bandara Internasional Minangkabau,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.78332,100.28658,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BJ,Bojonegoro,Daop 8,aktif,8.2,Bojonegoro,transkripsi PETA_WILAYAH,-7.16439,111.88658,peta (DenShubi/Indonesian-Railway-),,1,1
 BJD,Bojonggede,Daop 1,aktif,1.16,Citayam,transkripsi PETA_WILAYAH,-6.493,106.795,peta (sandihex86/masterdataprasarana),440,1,1
 BJG,Bojong,Daop 2,aktif,2.13,Banjar,transkripsi PETA_WILAYAH,-7.34734,108.43033,peta (sandihex86/masterdataprasarana),124,1,1
-BJI,Banjarsari,Divre 3,aktif,III.16,Banjarsari,transkripsi PETA_WILAYAH,-3.67886,103.6974,peta (interpolasi km petak di geometri OSM),,1,1
+BJI,Banjarsari,Divre 3,aktif,III.16,Banjarsari,transkripsi PETA_WILAYAH,-3.67661,103.69843,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BJK,Banjarkemantren,Daop 8,aktif,8.14,Sidoarjo,transkripsi PETA_WILAYAH,-7.41187,112.7262,peta (ekadanis/stasiun_map_app),,1,1
 BJL,Baja Linggei,Divre 1,aktif,I.6,Siantar,transkripsi PETA_WILAYAH,3.16741,99.11093,peta (ekadanis/stasiun_map_app),,1,1
 BJN,Banjaran,Daop 5,tidak aktif,,,,,,,,0,0
@@ -99,13 +99,13 @@ BTA,Baturaja,Divre 4,aktif,IV.14,Baturaja,transkripsi PETA_WILAYAH,-4.1275,104.1
 BTG,Batang,Daop 4,aktif,4.5,Batang,resmi data_station,-6.909936873,109.7475779,resmi data_station,,1,1
 BTH,Butuh,Daop 5,aktif,5.14,Kutoarjo,resmi data_station,-7.723985848,109.8585475,resmi data_station,,1,1
 BTI,Branti,Divre 4,aktif,IV.2,Rejosari,transkripsi PETA_WILAYAH,-5.25462,105.17883,peta (interpolasi km petak di geometri OSM),,1,1
-BTK,Batang Kuis,Divre 1,aktif,I.3,Araskabu,transkripsi PETA_WILAYAH,3.59424,98.75623,peta (ekadanis/stasiun_map_app),,1,1
+BTK,Batang Kuis,Divre 1,aktif,I.3,Araskabu,transkripsi PETA_WILAYAH,3.61065,98.80077,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BTL,Batutabal,Divre 2,aktif,,,,,,,,0,0
 BTT,Batutulis,Daop 1,aktif,1.17,Bogor,transkripsi PETA_WILAYAH,-6.62579,106.8096,peta (ekadanis/stasiun_map_app),,1,1
 BUA,Buaran,Daop 1,aktif,1.8,Jatinegara,transkripsi PETA_WILAYAH,-6.21557,106.92266,peta (jeffersonsetiawan/TMConfiguration),4,1,1
 BUG,BALUNG,Daop 9,tidak aktif,,,,,,,,0,0
 BUL,Bulu,Divre 1,tidak aktif,I.4,Perbaungan,transkripsi PETA_WILAYAH,,,,,0,0
-BUU,Bunut,Divre 1,aktif,I.8,Seibejangkar,transkripsi PETA_WILAYAH,2.99999,99.60124,peta (interpolasi km petak di geometri OSM),,1,1
+BUU,Bunut,Divre 1,aktif,I.8,Seibejangkar,transkripsi PETA_WILAYAH,3.00186,99.59985,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 BW,Banyuwangi Baru,Daop 9,tidak aktif,,,,,,,,0,0
 BWI,Banyuwangi Kota,Daop 9,aktif,9.8,Rogojampi,transkripsi PETA_WILAYAH,-8.22205,114.34092,peta (interpolasi km petak di geometri OSM),,1,1
 BWO,Bowerno,Daop 8,aktif,8.4,Babat,transkripsi PETA_WILAYAH,-7.13118,112.0999,peta (DenShubi/Indonesian-Railway-),,1,1
@@ -133,7 +133,7 @@ CI,Ciamis,Daop 2,aktif,2.13,Banjar,transkripsi PETA_WILAYAH,-7.32941,108.3558,pe
 CIK,Cilaku,Daop 2,aktif,2.5,Cibeber,transkripsi PETA_WILAYAH,-6.888,107.1266,peta (ekadanis/stasiun_map_app),,1,1
 CIL,Ciliwung,Daop 1,aktif,,,,,,,,0,0
 CIR,Ciroyom,Daop 2,aktif,2.7,Ciroyom,transkripsi PETA_WILAYAH,-6.91408,107.59022,peta (sandihex86/masterdataprasarana),709,1,1
-CIT,Cibitung,Daop 1,aktif,1.10,Cikarang,transkripsi PETA_WILAYAH,-6.26178,107.0836,peta (ekadanis/stasiun_map_app),49,1,1
+CIT,Cibitung,Daop 1,aktif,1.10,Cikarang,transkripsi PETA_WILAYAH,-6.26137,107.08638,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",49,1,1
 CJ,Cianjur,Daop 2,aktif,2.6,Cianjur,transkripsi PETA_WILAYAH,-6.82473,107.14266,peta (sandihex86/masterdataprasarana),439,1,1
 CJE,Cijambe,Daop 1,aktif,1.18,Cigombong,transkripsi PETA_WILAYAH,-6.81769,106.76,peta (ekadanis/stasiun_map_app),438,1,1
 CJT,Cilejit,Daop 1,aktif,1.22,Tigaraksa,transkripsi PETA_WILAYAH,-6.35431,106.5096,peta (ekadanis/stasiun_map_app),,1,1
@@ -156,7 +156,7 @@ CLT,Cilebut,Daop 1,aktif,1.16,Citayam,transkripsi PETA_WILAYAH,-6.53052,106.8006
 CMD,Cimindi,Daop 2,aktif,2.7,Ciroyom,transkripsi PETA_WILAYAH,-6.896,107.5612,peta (ekadanis/stasiun_map_app),736,1,1
 CME,Cerme,Daop 8,aktif,8.7,Cerme,transkripsi PETA_WILAYAH,-7.22437,112.571,peta (ekadanis/stasiun_map_app),,1,1
 CMI,Cimahi,Daop 2,aktif,2.7,Ciroyom,transkripsi PETA_WILAYAH,-6.88563,107.5359,peta (sandihex86/masterdataprasarana),732,1,1
-CMK,Cimekar,Daop 2,aktif,2.8,Kiaracondong,transkripsi PETA_WILAYAH,-6.94971,107.7144,peta (sandihex86/masterdataprasarana),670,1,1
+CMK,Cimekar,Daop 2,aktif,2.8,Kiaracondong,transkripsi PETA_WILAYAH,-6.94896,107.71219,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",670,1,1
 CMS,Candimas,Divre 4,aktif,IV.4,Blambangan Pagar,transkripsi PETA_WILAYAH,-4.8499,104.92569,peta (ekadanis/stasiun_map_app),,1,1
 CN,Cirebon,Daop 3,aktif,3.8,Cirebon,transkripsi PETA_WILAYAH,-6.70551,108.5554,peta (ekadanis/stasiun_map_app),,1,1
 CNK,Cangkring,Daop 3,aktif,3.8,Cirebon,transkripsi PETA_WILAYAH,-6.6795,108.5008,peta (ekadanis/stasiun_map_app),,1,1
@@ -175,7 +175,7 @@ CRC,Ciracas,Daop 1,aktif,,,,,,,,0,0
 CRG,Cireungas,Daop 2,aktif,2.5,Cibeber,transkripsi PETA_WILAYAH,-6.95854,107.03714,peta (sandihex86/masterdataprasarana),587,1,1
 CRJ,Ciranjang,Daop 2,aktif,2.6,Cianjur,transkripsi PETA_WILAYAH,-6.81409,107.2512,peta (ekadanis/stasiun_map_app),262,1,1
 CRM,Curahmalang,Daop 7,aktif,7.1,Sumobito,transkripsi PETA_WILAYAH,-7.5069,112.3704,peta (ekadanis/stasiun_map_app),,1,1
-CS,Ciomas,Daop 1,aktif,1.17,Bogor,transkripsi PETA_WILAYAH,-6.65179,106.8094,peta (ekadanis/stasiun_map_app),,1,1
+CS,Ciomas,Daop 1,aktif,1.17,Bogor,transkripsi PETA_WILAYAH,-6.6636,106.81702,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 CSA,Cisaat,Daop 1,aktif,1.19,Sukabumi,transkripsi PETA_WILAYAH,-6.91388,106.8876,peta (ekadanis/stasiun_map_app),584,1,1
 CSK,Cisauk,Daop 1,aktif,1.21,Parungpanjang,transkripsi PETA_WILAYAH,-6.32484,106.64041,peta (jeffersonsetiawan/TMConfiguration),33,1,1
 CT,Catang,Daop 1,aktif,1.24,Catang,transkripsi PETA_WILAYAH,-6.266,106.268,peta (sandihex86/masterdataprasarana),7,1,1
@@ -211,7 +211,7 @@ DWN,Dawuan,Daop 1,aktif,1.13,Cikampek,transkripsi PETA_WILAYAH,-6.39295,107.4327
 EB,Embang,Daop 4,tidak aktif,,,,,,,,0,0
 GAR,Garongkong,Daop 8,aktif,,,,,,,,0,0
 GB,Gombong,Daop 5,aktif,5.12,Gombong,resmi data_station,-7.610469208843255,109.5078650984377,resmi data_station,,1,1
-GBA,Gebang,Divre 1,aktif,I.15,Pangkalan Brandan,transkripsi PETA_WILAYAH,3.95691,98.37035,peta (interpolasi km petak di geometri OSM),,1,1
+GBA,Gebang,Divre 1,aktif,I.15,Pangkalan Brandan,transkripsi PETA_WILAYAH,3.96508,98.36344,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 GBG,Gebang,Daop 8,tidak aktif,,,,,,,,0,0
 GBN,Gambringan,Daop 4,aktif,4.14,Gambringan,resmi data_station,-7.1439138,110.9150854,resmi data_station,,1,1
 GD,Gundih,Daop 4,aktif,4.21,Gundih,resmi data_station,-7.218736628,110.8999626,resmi data_station,,1,1
@@ -244,7 +244,7 @@ GPR,Gapuro,Daop 8,tidak aktif,,,,,,,,0,0
 GR,Garuntang,Divre 4,aktif,IV.1,Tanjungkarang,transkripsi PETA_WILAYAH,-5.43578,105.29058,peta (interpolasi km petak di geometri OSM),,1,1
 GRG,Grogol,Daop 1,aktif,1.6,Duri,transkripsi PETA_WILAYAH,-6.16211,106.7894,peta (ekadanis/stasiun_map_app),,1,1
 GRJ,Grujugan,Daop 9,aktif,,,,,,,,0,0
-GRK,Geurogok,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,,,,,1,1
+GRK,Geurogok,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.22857,96.87913,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 GRM,Garum,Daop 7,aktif,7.11,Blitar,transkripsi PETA_WILAYAH,-8.07349,112.217,peta (ekadanis/stasiun_map_app),,1,1
 GRN,Garahan,Daop 9,aktif,9.6,Kalisat,transkripsi PETA_WILAYAH,-8.22491,113.8958,peta (ekadanis/stasiun_map_app),,1,1
 GRT,Garut,Daop 2,aktif,2.10,Cibatu,transkripsi PETA_WILAYAH,-7.21337,107.90355,peta (DenShubi/Indonesian-Railway-),,1,1
@@ -256,8 +256,8 @@ GW,Gawok,Daop 6,aktif,6.7,Delanggu,resmi data_station,-7.58907893,110.744464,res
 HAL,Halim,Daop 1,aktif,,,,,,,,0,0
 HAR,Harjamukti,Daop 1,aktif,,,,,,,,0,0
 HGL,Haurgeulis,Daop 3,aktif,3.4,Haurgeulis,transkripsi PETA_WILAYAH,-6.45862,107.941,peta (ekadanis/stasiun_map_app),,1,1
-HJP,Haji Pemanggilan,Divre 4,aktif,IV.3,Bekri,transkripsi PETA_WILAYAH,-5.00042,105.10636,peta (interpolasi km petak di geometri OSM),,1,1
-HL,Hengelo,Divre 1,aktif,I.10,Telukdalam,transkripsi PETA_WILAYAH,2.85835,99.63896,peta (interpolasi km petak di geometri OSM),,1,1
+HJP,Haji Pemanggilan,Divre 4,aktif,IV.3,Bekri,transkripsi PETA_WILAYAH,-5.00209,105.10691,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
+HL,Hengelo,Divre 1,aktif,I.10,Telukdalam,transkripsi PETA_WILAYAH,2.85994,99.63942,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 HRP,Haurpugur,Daop 2,aktif,2.9,Cicalengka,transkripsi PETA_WILAYAH,-6.98084,107.79986,peta (sandihex86/masterdataprasarana),689,1,1
 IDA,Indarung,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.94994,100.4674,peta (ekadanis/stasiun_map_app),,1,1
 IDO,Indro,Daop 8,aktif,8.8,Kandangan,transkripsi PETA_WILAYAH,-7.17698,112.66443,peta (ekadanis/stasiun_map_app),,1,1
@@ -267,7 +267,7 @@ IJ,Ijo,Daop 5,aktif,5.11,Tambak,resmi data_station,-7.615193217,109.4469166,resm
 IMA,Pauhlima,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.93785,100.435,peta (ekadanis/stasiun_map_app),,1,1
 Idm,Indramayu,Daop 2,tidak aktif,,,,,,,,0,0
 JAKG,Jakarta Gudang,Daop 1,aktif,1.1,,transkripsi PETA_WILAYAH,-6.1333,106.8194,peta (ekadanis/stasiun_map_app),,0,0
-JAKK,Jakarta Kota,Daop 1,aktif,1.1,,transkripsi PETA_WILAYAH,-6.1366,106.8166,peta (ekadanis/stasiun_map_app),4,1,1
+JAKK,Jakarta Kota,Daop 1,aktif,1.1,,transkripsi PETA_WILAYAH,-6.13758,106.81462,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",4,1,1
 JAY,Jayakarta,Daop 1,aktif,1.4,Manggarai,transkripsi PETA_WILAYAH,-6.1413,106.823,peta (ekadanis/stasiun_map_app),,1,1
 JBE,Jambean,Daop 4,tidak aktif,,,,,,,,0,0
 JBN,Jambon,Daop 4,aktif,4.15,Panunggalan,resmi data_station,-7.150189384,111.0101818,resmi data_station,,1,1
@@ -280,7 +280,7 @@ JMB,Jambu,Daop 4,tidak aktif,4.22,Ambarawa,resmi data_station,,,,,0,0
 JMS,Jemursari,Daop 8,aktif,,,,-7.32928,112.7314,peta (ekadanis/stasiun_map_app),,1,1
 JMU,Jurangmangu,Daop 1,aktif,1.20,Kebayoran,transkripsi PETA_WILAYAH,-6.28851,106.7292,peta (ekadanis/stasiun_map_app),,1,1
 JN,Jenar,Daop 6,aktif,6.1,Jenar,resmi data_station,-7.802004674,110.0006714,resmi data_station,,1,1
-JNG,Jatinegara,Daop 1,aktif,1.8,Jatinegara,transkripsi PETA_WILAYAH,-6.21509,106.86807,peta (jeffersonsetiawan/TMConfiguration),16,1,1
+JNG,Jatinegara,Daop 1,aktif,1.8,Jatinegara,transkripsi PETA_WILAYAH,-6.21493,106.87034,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",16,1,1
 JOR,Jorongan,Daop 9,tidak aktif,9.2,Probolinggo,transkripsi PETA_WILAYAH,,,,,0,0
 JR,Jember,Daop 9,aktif,9.5,Jember,transkripsi PETA_WILAYAH,-8.1651,113.7034,peta (ekadanis/stasiun_map_app),,1,1
 JRK,Jerakah,Daop 4,aktif,4.10,Semarang Poncol,resmi data_station,-6.980550424,110.3626446,resmi data_station,,1,1
@@ -305,10 +305,10 @@ KAS,Kramasan,Divre 3,aktif,III.1,Kertapati,transkripsi PETA_WILAYAH,-3.04793,104
 KAT,Karet,Daop 1,aktif,1.5,Tanahabang,transkripsi PETA_WILAYAH,-6.20081,106.816,peta (ekadanis/stasiun_map_app),11,1,1
 KB,Kotabumi,Divre 4,aktif,IV.5,Kotabumi,transkripsi PETA_WILAYAH,-4.82172,104.88124,peta (ekadanis/stasiun_map_app),,1,1
 KBD,Kalibodri,Daop 4,aktif,4.8,Kalibodri,resmi data_station,-6.97355061,110.1482241,resmi data_station,,1,1
-KBG,Kuala Bingei,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.66359,98.46048,peta (ekadanis/stasiun_map_app),,1,1
-KBL,Kutablang,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,,,,,1,1
+KBG,Kuala Bingei,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.70792,98.42889,"koreksi: titik OpenStreetMap, bergeser berantai, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
+KBL,Kutablang,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.21111,96.84357,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KBR,Kalibaru,Daop 9,aktif,9.7,Kalibaru,transkripsi PETA_WILAYAH,-8.28888,113.9844,peta (ekadanis/stasiun_map_app),,1,1
-KBS,Kebasen,Daop 5,aktif,5.6,Kebasen,resmi data_station,-7.530056714,109.2030218,resmi data_station,,1,1
+KBS,Kebasen,Daop 5,aktif,5.6,Kebasen,resmi data_station,-7.53219,109.20405,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KBT,Kabat,Daop 9,tidak aktif,9.8,Rogojampi,transkripsi PETA_WILAYAH,,,,,0,0
 KBU,Kotabaru,Divre 4,aktif,,,,-3.731,104.332,peta (interpolasi km petak di geometri OSM),,1,1
 KBY,Kebayoran,Daop 1,aktif,1.20,Kebayoran,transkripsi PETA_WILAYAH,-6.237,106.783,peta (sandihex86/masterdataprasarana),4.2,1,1
@@ -374,13 +374,13 @@ KNE,Karangasem,Daop 9,tidak aktif,,,,,,,,0,0
 KNI,Kalitangi,Daop 8,tidak aktif,,,,,,,,0,0
 KNL,Kronelan,Daop 6,tidak aktif,,,,,,,,0,0
 KNM,Kualanamu,Divre 1,aktif,I.3,Araskabu,transkripsi PETA_WILAYAH,,,,,1,1
-KNN,Kradenan,Daop 4,aktif,4.16,Kradenan,resmi data_station,-7.149991239,111.1469524,resmi data_station,,1,1
+KNN,Kradenan,Daop 4,aktif,4.16,Kradenan,resmi data_station,-7.15036,111.14684,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KNP,Karangpucung,Daop 2,aktif,2.13,Banjar,transkripsi PETA_WILAYAH,-7.35352,108.494,peta (ekadanis/stasiun_map_app),45,1,1
 KNS,Krengseng,Daop 4,aktif,4.7,Weleri,resmi data_station,-6.9523593,110.0279898,resmi data_station,,1,1
 KO,Kalioso,Daop 6,aktif,6.10,Sumberlawang,resmi data_station,-7.465970611,110.8052076,resmi data_station,,1,1
 KOA,Kebon Pisang,Divre 1,tidak aktif,I.1,Medan,transkripsi PETA_WILAYAH,,,,,0,0
 KOP,Kota Padang,Divre 3,aktif,III.22,Lubuk Linggau,transkripsi PETA_WILAYAH,-3.42609,102.967,peta (ekadanis/stasiun_map_app),,1,1
-KOS,Kosambi,Daop 1,aktif,1.13,Cikampek,transkripsi PETA_WILAYAH,-6.36823,107.37305,"koreksi: km 47,371 lembar GAPEKA 2025 Daop 1 lintas Bekasi–Cikampek di antara Klari (KLI) dan Cikampek (CKP), menyusuri rel OSM",28,1,1
+KOS,Kosambi,Daop 1,aktif,1.13,Cikampek,transkripsi PETA_WILAYAH,-6.36908,107.37479,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",28,1,1
 KPA,Kapuan,Daop 4,aktif,4.19,Cepu,resmi data_station,-7.18903533,111.5543397,resmi data_station,,1,1
 KPB,Kampungbandan,Daop 1,aktif,1.1,,transkripsi PETA_WILAYAH,-6.13255,106.82636,peta (jeffersonsetiawan/TMConfiguration),3,1,1
 KPBS,Kampung Besar,Divre 1,tidak aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,,,,,0,0
@@ -392,10 +392,10 @@ KPT,Kertapati,Divre 3,aktif,III.1,Kertapati,transkripsi PETA_WILAYAH,-3.01678,10
 KPY,Kepayang,Divre 4,aktif,IV.15,Blimbing Air Kaka,transkripsi PETA_WILAYAH,-4.01121,104.26523,peta (interpolasi km petak di geometri OSM),,1,1
 KRA,Karangantu,Daop 1,aktif,1.25,Cilegon,transkripsi PETA_WILAYAH,-6.039,106.162,peta (sandihex86/masterdataprasarana),361,1,1
 KRAI,Karangsari,Daop 2,aktif,2.10,Cibatu,transkripsi PETA_WILAYAH,-7.0983,107.9311,peta (DenShubi/Indonesian-Railway-),,1,1
-KRG,Kruenggeukueh,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.24714,97.00967,peta (ekadanis/stasiun_map_app),,1,1
+KRG,Kruenggeukueh,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.24369,97.02068,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KRI,Kranji,Daop 1,aktif,1.9,Bekasi,transkripsi PETA_WILAYAH,-6.2243,106.9792,peta (ekadanis/stasiun_map_app),18,1,1
 KRL,Karangtalun,Daop 5,aktif,5.9,Cilacap,transkripsi PETA_WILAYAH,,,,,1,1
-KRM,Kruengmane,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.25343,96.93132,peta (ekadanis/stasiun_map_app),,1,1
+KRM,Kruengmane,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.25124,96.92261,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KRN,Krian,Daop 8,aktif,8.12,Sepanjang,transkripsi PETA_WILAYAH,-7.40974,112.58666,peta (DenShubi/Indonesian-Railway-),,1,1
 KRO,Kebonromo,Daop 6,aktif,6.13,Kebonromo,resmi data_station,-7.418930888,111.0639432,resmi data_station,,1,1
 KRP,Kuripan,Daop 4,aktif,4.6,Kuripan,resmi data_station,-6.923760884,109.8939925,resmi data_station,,1,1
@@ -412,8 +412,8 @@ KSY,Kebonsayur,Divre 1,tidak aktif,I.9,Kisaran,transkripsi PETA_WILAYAH,,,,,0,0
 KT,Klaten,Daop 6,aktif,6.6,Klaten,resmi data_station,-7.712207815,110.6030185,resmi data_station,,1,1
 KTA,Kutoarjo,Daop 5,aktif,5.14,Kutoarjo,resmi data_station,-7.72596485,109.9071906,resmi data_station,,1,1
 KTB,Kotabaru,Divre 4,tidak aktif,IV.17,Pagergunung,transkripsi PETA_WILAYAH,,,,,0,0
-KTG,Ketapang,Daop 9,aktif,9.8,Rogojampi,transkripsi PETA_WILAYAH,-8.1455,114.3974,koreksi: ujung timur geometri OSM 'Jalur Kereta Api Kalisat–Ketapang' (db/csv/peta_jalur_osm.csv),,1,1
-KTJ,Kuala Tanjung,Divre 1,aktif,I.16,Tanjunggading,transkripsi PETA_WILAYAH,,,,,1,1
+KTG,Ketapang,Daop 9,aktif,9.8,Rogojampi,transkripsi PETA_WILAYAH,-8.14117,114.39713,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
+KTJ,Kuala Tanjung,Divre 1,aktif,I.16,Tanjunggading,transkripsi PETA_WILAYAH,3.3596,99.44993,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KTK,Kotok,Daop 9,aktif,9.5,Jember,transkripsi PETA_WILAYAH,-8.1261,113.779,peta (ekadanis/stasiun_map_app),,1,1
 KTL,Kertomenanggal,Daop 8,aktif,,,,-7.34058,112.7294,peta (ekadanis/stasiun_map_app),,1,1
 KTM,Kertasemaya,Daop 3,aktif,3.6,Jatibarang,transkripsi PETA_WILAYAH,-6.5282,108.3534,peta (ekadanis/stasiun_map_app),,1,1
@@ -425,11 +425,11 @@ KUG,Kuala Begumit,Divre 1,tidak aktif,I.13,Binjai,transkripsi PETA_WILAYAH,,,,,0
 KUL,Kuala,Divre 1,tidak aktif,,,,,,,,0,0
 KW,Karawang,Daop 1,aktif,1.12,Karawang,transkripsi PETA_WILAYAH,-6.30518,107.3002,peta (ekadanis/stasiun_map_app),16,1,1
 KWG,Kawunganten,Daop 5,aktif,5.8,Jeruklegi,resmi data_station,-7.590485392,108.9194515,resmi data_station,,1,1
-KWN,Kutowinangun,Daop 5,aktif,5.13,Kebumen,resmi data_station,-7.715927209852035,109.73250589658889,resmi data_station,,1,1
+KWN,Kutowinangun,Daop 5,aktif,5.13,Kebumen,resmi data_station,-7.71608,109.73263,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 KYA,Kroya,Daop 5,aktif,5.10,Kroya,resmi data_station,-7.62983688,109.2535364,resmi data_station,,1,1
 Kdt,Kadipaten,Daop 3,tidak aktif,,,,,,,,0,0
 LA,Lubuk Alung,Divre 2,aktif,II.2,Lubuk Alung,transkripsi PETA_WILAYAH,-0.6781,100.2892,peta (ekadanis/stasiun_map_app),,1,1
-LAG,Lalang,Divre 1,aktif,I.16,Tanjunggading,transkripsi PETA_WILAYAH,,,,,1,1
+LAG,Lalang,Divre 1,aktif,I.16,Tanjunggading,transkripsi PETA_WILAYAH,3.36969,99.42436,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 LAR,Labuan Ratu,Divre 4,aktif,IV.2,Rejosari,transkripsi PETA_WILAYAH,-5.3725,105.2524,peta (ekadanis/stasiun_map_app),,1,1
 LBB,Lubuk Blimbing,Divre 3,tidak aktif,III.22,Lubuk Linggau,transkripsi PETA_WILAYAH,,,,,0,0
 LBG,Lebeng,Daop 5,aktif,5.8,Jeruklegi,resmi data_station,-7.621338011,109.0763831,resmi data_station,,1,1
@@ -438,7 +438,7 @@ LBK,Labakkang,Daop 8,aktif,,,,,,,,0,0
 LBP,Lubuk Pakam,Divre 1,aktif,I.4,Perbaungan,transkripsi PETA_WILAYAH,3.5636,98.8786,peta (ekadanis/stasiun_map_app),,1,1
 LBR,Lb Binginbaru,Divre 3,tidak aktif,,,,,,,,0,0
 LBT,Lubuk Batang,Divre 4,aktif,IV.14,Baturaja,transkripsi PETA_WILAYAH,-4.05768,104.2176,peta (ekadanis/stasiun_map_app),,1,1
-LBU,Labuan,Divre 1,aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,,,,,1,1
+LBU,Labuan,Divre 1,aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,3.73535,98.67721,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 LBY,Lubuk Buaya,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.83379,100.3277,peta (ekadanis/stasiun_map_app),,1,1
 LDO,Ledokombo,Daop 9,aktif,9.6,Kalisat,transkripsi PETA_WILAYAH,-8.14056,113.8756,peta (ekadanis/stasiun_map_app),,1,1
 LDT,Lidah Tanah,Divre 1,aktif,I.4,Perbaungan,transkripsi PETA_WILAYAH,3.56299,99.0145,peta (ekadanis/stasiun_map_app),,1,1
@@ -455,7 +455,7 @@ LMP,Lima Puluh,Divre 1,aktif,I.8,Seibejangkar,transkripsi PETA_WILAYAH,3.17322,9
 LN,Langen,Daop 5,aktif,5.7,Langen,resmi data_station,-7.359994465,108.6368055,resmi data_station,,1,1
 LNA,Lentengagung,Daop 1,aktif,1.14,Pasarminggu,transkripsi PETA_WILAYAH,-6.3299,106.8346,peta (ekadanis/stasiun_map_app),57,1,1
 LO,Leuwigoong,Daop 2,aktif,2.10,Cibatu,transkripsi PETA_WILAYAH,-7.10333,107.95819,peta (DenShubi/Indonesian-Railway-),,1,1
-LOS,Losari,Daop 3,aktif,3.11,Tanjung,transkripsi PETA_WILAYAH,-6.84607,108.8018,peta (ekadanis/stasiun_map_app),,1,1
+LOS,Losari,Daop 3,aktif,3.11,Tanjung,transkripsi PETA_WILAYAH,-6.84657,108.79827,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 LP,Lampegan,Daop 2,aktif,2.5,Cibeber,transkripsi PETA_WILAYAH,-6.94989,107.0616,peta (ekadanis/stasiun_map_app),439,1,1
 LPN,Lempuyangan,Daop 6,aktif,6.4,Yogyakarta,resmi data_station,-7.790090052,110.3754439,resmi data_station,,1,1
 LR,Larangan,Daop 4,aktif,4.1,Tegal,resmi data_station,-6.868031406,109.1858042,resmi data_station,,1,1
@@ -475,13 +475,13 @@ LRT7,Palembang Icon,Divre 3,aktif,,,,,,,,0,0
 LRT8,Dishub Kominfo,Divre 3,aktif,,,,,,,,0,0
 LRT9,Pasar Cinde,Divre 3,aktif,,,,,,,,0,0
 LT,Lahat,Divre 3,aktif,III.18,Lahat,transkripsi PETA_WILAYAH,-3.78967,103.5376,peta (ekadanis/stasiun_map_app),,1,1
-LTD,Laut Tador,Divre 1,aktif,I.7,Perlanaan,transkripsi PETA_WILAYAH,3.28254,99.26026,"koreksi: km 114,433 lembar GAPEKA 2025 Divre I di antara Bamban (BMB) dan Bandar Tinggi (BDT), menyusuri rel OSM",,1,1
+LTD,Laut Tador,Divre 1,aktif,I.7,Perlanaan,transkripsi PETA_WILAYAH,3.28178,99.25539,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 LUM,Lumpue,Daop 8,aktif,,,,,,,,0,0
 LW,Lawang,Daop 8,aktif,8.16,Lawang,transkripsi PETA_WILAYAH,-7.83664,112.69783,peta (DenShubi/Indonesian-Railway-),,1,1
 LWG,Luwung,Daop 3,aktif,3.14,Sindanglaut,transkripsi PETA_WILAYAH,-6.77759,108.5932,peta (ekadanis/stasiun_map_app),,1,1
 MA,Maos,Daop 5,aktif,5.9,Cilacap,resmi data_station,-7.619099212,109.1395351,resmi data_station,,1,1
 MAG,Magetan,Daop 7,aktif,7.8,Magetan,transkripsi PETA_WILAYAH,-7.56209,111.45117,peta (ekadanis/stasiun_map_app),,1,1
-MBM,Membang Muda,Divre 1,aktif,I.11,Mambangmuda,transkripsi PETA_WILAYAH,2.56706,99.65037,peta (interpolasi km petak di geometri OSM),,1,1
+MBM,Membang Muda,Divre 1,aktif,I.11,Mambangmuda,transkripsi PETA_WILAYAH,2.56525,99.65101,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 MBU,Marbau,Divre 1,aktif,I.12,Rantauprapat,transkripsi PETA_WILAYAH,2.26197,99.82087,peta (interpolasi km petak di geometri OSM),,1,1
 MDI,Mandai,Daop 8,aktif,,,,,,,,0,0
 MDL,Mandalle,Daop 8,aktif,,,,,,,,0,0
@@ -498,7 +498,7 @@ MGR,Margorejo,Daop 8,aktif,,,,-7.3147,112.7344,peta (ekadanis/stasiun_map_app),,
 MGS,Margasari,Daop 5,aktif,5.1,Slawi,transkripsi PETA_WILAYAH,-7.09185,109.02488,peta (interpolasi km petak di geometri OSM),,1,1
 MGT,Monggot,Daop 6,tidak aktif,,,,,,,,0,0
 MGW,Maguwo,Daop 6,aktif,6.5,Brambanan,resmi data_station,-7.784733962,110.4367146,resmi data_station,,1,1
-MI,Mangli,Daop 9,aktif,9.5,Jember,transkripsi PETA_WILAYAH,-8.1886,113.6552,peta (ekadanis/stasiun_map_app),,1,1
+MI,Mangli,Daop 9,aktif,9.5,Jember,transkripsi PETA_WILAYAH,-8.19086,113.64836,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 MJ,Maja,Daop 1,aktif,1.22,Tigaraksa,transkripsi PETA_WILAYAH,-6.33231,106.39437,peta (jeffersonsetiawan/TMConfiguration),40,1,1
 MJS,MOJOSARI,Daop 8,tidak aktif,,,,,,,,0,0
 MKG,Mangkang,Daop 4,aktif,4.9,Kaliwungu,resmi data_station,-6.970975229,110.3022433,resmi data_station,,1,1
@@ -510,7 +510,7 @@ MLB,Maleber,Daop 2,aktif,2.6,Cianjur,transkripsi PETA_WILAYAH,-6.81787,107.1756,
 MLI,Muaralawai,Divre 3,aktif,III.14,Muaraenim,transkripsi PETA_WILAYAH,-3.65648,103.72422,peta (interpolasi km petak di geometri OSM),,1,1
 MLJ,MALANG JAGALAN,Daop 8,tidak aktif,,,,,,,,0,0
 MLK,Malangkotalama,Daop 8,aktif,8.17,Malang,transkripsi PETA_WILAYAH,-7.99484,112.63251,peta (DenShubi/Indonesian-Railway-),,1,1
-MLS,Malasan,Daop 9,aktif,9.3,Klakah,transkripsi PETA_WILAYAH,-7.8844,113.2596,peta (ekadanis/stasiun_map_app),,1,1
+MLS,Malasan,Daop 9,aktif,9.3,Klakah,transkripsi PETA_WILAYAH,-7.88607,113.26045,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 MLW,Meluwung,Daop 5,aktif,5.7,Langen,resmi data_station,-7.394078259,108.6995431,resmi data_station,,1,1
 MN,Madiun,Daop 7,aktif,7.7,Madiun,transkripsi PETA_WILAYAH,-7.61841,111.525,peta (ekadanis/stasiun_map_app),,1,1
 MNI,Mendaris,Divre 1,tidak aktif,,,,,,,,0,0
@@ -522,7 +522,7 @@ MR,Mojokerto,Daop 8,aktif,8.13,Mojokerto,transkripsi PETA_WILAYAH,-7.47255,112.4
 MRG,Marang,Daop 8,aktif,,,,,,,,0,0
 MRI,Manggarai,Daop 1,aktif,1.4,Manggarai,transkripsi PETA_WILAYAH,-6.20988,106.84912,peta (jeffersonsetiawan/TMConfiguration),43,1,1
 MRL,Muara Gula,Divre 3,aktif,III.13,Ujan Mas,transkripsi PETA_WILAYAH,-3.58588,103.7758,peta (ekadanis/stasiun_map_app),,1,1
-MRP,Merapi,Divre 3,aktif,III.16,Banjarsari,transkripsi PETA_WILAYAH,-3.74694,103.66581,peta (interpolasi km petak di geometri OSM),,1,1
+MRP,Merapi,Divre 3,aktif,III.16,Banjarsari,transkripsi PETA_WILAYAH,-3.7395,103.67605,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 MRS,Maros,Daop 8,aktif,,,,,,,,0,0
 MRW,Mrawan,Daop 9,aktif,9.7,Kalibaru,transkripsi PETA_WILAYAH,-8.2724,113.9268,peta (ekadanis/stasiun_map_app),,1,1
 MSG,Maseng,Daop 1,aktif,1.17,Bogor,transkripsi PETA_WILAYAH,-6.70239,106.8146,peta (ekadanis/stasiun_map_app),,1,1
@@ -535,7 +535,7 @@ MST,Mesigit,Daop 8,aktif,8.9,Surabaya Pasarturi,transkripsi PETA_WILAYAH,-7.2414
 MSU,,Divre 1,,,,,,,,,0,0
 MTL,Montelan,Daop 6,tidak aktif,,,,,,,,0,0
 MTR,Matraman,Daop 1,aktif,1.4,Manggarai,transkripsi PETA_WILAYAH,-6.21249,106.8589,peta (jeffersonsetiawan/TMConfiguration),,1,1
-MUS,Muara Satu,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,,,,,1,1
+MUS,Muara Satu,Divre 1,aktif,I.17,Kruengmane,transkripsi PETA_WILAYAH,5.21022,97.0766,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 NB,Ngebruk,Daop 8,aktif,8.18,Wlingi,transkripsi PETA_WILAYAH,-8.15192,112.518,peta (ekadanis/stasiun_map_app),,1,1
 NBO,Ngrombo,Daop 4,aktif,4.14,Gambringan,resmi data_station,-7.145134746,110.900653,resmi data_station,,1,1
 NDL,Ngadiluwih,Daop 7,aktif,7.13,Kediri,transkripsi PETA_WILAYAH,-7.89838,111.988,peta (ekadanis/stasiun_map_app),,1,1
@@ -572,7 +572,7 @@ PBR,Prabumulih Baru,Divre 3,aktif,,,,,,,,0,0
 PBR X5,Prabumulih Baru X5,Divre 3,,,,,,,,,1,1
 PBR X6,Prabumulih Baru X6,Divre 3,,,,,,,,,1,1
 PBRX5,Prabumulih Baru X5,Divre 3,aktif,III.7,Prabumulih,transkripsi PETA_WILAYAH,-3.46375,104.23563,peta (interpolasi km petak di geometri OSM),,0,0
-PBRX6,Prabumulih Baru X6,Divre 3,aktif,III.8,Prabumulih Baru X6,transkripsi PETA_WILAYAH,,,,,0,0
+PBRX6,Prabumulih Baru X6,Divre 3,aktif,III.8,Prabumulih Baru X6,transkripsi PETA_WILAYAH,-3.44246,104.22451,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,0,0
 PC,Pucuk,Daop 8,aktif,8.5,Sumlaran,transkripsi PETA_WILAYAH,-7.09763,112.2698,peta (DenShubi/Indonesian-Railway-),,1,1
 PD,Padang,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.94177,100.3738,peta (ekadanis/stasiun_map_app),,1,1
 PDJ,Pondokranji,Daop 1,aktif,1.20,Kebayoran,transkripsi PETA_WILAYAH,-6.276,106.745,peta (sandihex86/masterdataprasarana),25,1,1
@@ -584,7 +584,7 @@ PE,PARE,Daop 7,tidak aktif,,,,,,,,0,0
 PEB,Partembalan,Divre 1,tidak aktif,,,,,,,,0,0
 PEM,P.Mandala,Divre 1,tidak aktif,,,,,,,,0,0
 PET,Petung,Daop 9,tidak aktif,9.5,Jember,transkripsi PETA_WILAYAH,,,,,0,0
-PGB,Pegadenbaru,Daop 3,aktif,3.3,Pegadenbaru,transkripsi PETA_WILAYAH,-6.45377,107.81964,peta (interpolasi km petak di geometri OSM),,1,1
+PGB,Pegadenbaru,Daop 3,aktif,3.3,Pegadenbaru,transkripsi PETA_WILAYAH,-6.4536,107.8171,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 PGG,Pagergunung,Divre 4,aktif,IV.17,Pagergunung,transkripsi PETA_WILAYAH,-3.68727,104.31714,peta (interpolasi km petak di geometri OSM),,1,1
 PGJ,Pogajih,Daop 8,aktif,8.18,Wlingi,transkripsi PETA_WILAYAH,-8.1571,112.42023,peta (DenShubi/Indonesian-Railway-),,1,1
 PHA,Padang Halaban,Divre 1,aktif,I.12,Rantauprapat,transkripsi PETA_WILAYAH,2.315,99.82019,peta (ekadanis/stasiun_map_app),,1,1
@@ -618,9 +618,9 @@ POK,Pondokjati,Daop 1,aktif,1.3,Pasarsenen,transkripsi PETA_WILAYAH,-6.20898,106
 PON,Pondok Leungsir,Daop 1,aktif,1.19,Sukabumi,transkripsi PETA_WILAYAH,-6.90497,106.8532,peta (ekadanis/stasiun_map_app),537,1,1
 POO,Pasoso,Daop 1,aktif,1.2,Tanjungpriuk,transkripsi PETA_WILAYAH,,,,,0,0
 POS IDR,Pos Indralaya,Divre 3,,,,,,,,,1,1
-POSIDR,Pos Indralaya,Divre 3,aktif,III.2,Simpang,transkripsi PETA_WILAYAH,,,,,0,0
+POSIDR,Pos Indralaya,Divre 3,aktif,III.2,Simpang,transkripsi PETA_WILAYAH,-3.17425,104.64168,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,0,0
 PP,Padangpanjang,Divre 2,aktif,,,,,,,,0,0
-PPK,Prupuk,Daop 5,aktif,5.2,Prupuk,resmi data_station,-7.12284312,108.9826699,resmi data_station,,1,1
+PPK,Prupuk,Daop 5,aktif,5.2,Prupuk,resmi data_station,-7.12292,108.98274,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 PPR,Papar,Daop 7,aktif,7.13,Kediri,transkripsi PETA_WILAYAH,-7.69757,112.0796,peta (ekadanis/stasiun_map_app),,1,1
 PR,Porong,Daop 8,aktif,8.15,Bangil,transkripsi PETA_WILAYAH,-7.53839,112.70176,peta (DenShubi/Indonesian-Railway-),,1,1
 PRA,Perlanaan,Divre 1,aktif,I.7,Perlanaan,transkripsi PETA_WILAYAH,3.1756,99.36499,peta (ekadanis/stasiun_map_app),,1,1
@@ -646,7 +646,7 @@ PTG,Patih Galung,Divre 3,tidak aktif,,,,,,,,0,0
 PTN,Patukan,Daop 6,aktif,6.4,Yogyakarta,resmi data_station,-7.790700845,110.3254634,resmi data_station,,1,1
 PTR,Peterongan,Daop 7,aktif,7.1,Sumobito,transkripsi PETA_WILAYAH,-7.54187,112.2792,peta (ekadanis/stasiun_map_app),,1,1
 PUA,Pungai,Divre 1,tidak aktif,I.13,Binjai,transkripsi PETA_WILAYAH,,,,,0,0
-PUB,Pulu Brayan,Divre 1,aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,,,,,1,1
+PUB,Pulu Brayan,Divre 1,aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,3.63181,98.67064,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 PUR,Puluraja,Divre 1,aktif,I.10,Telukdalam,transkripsi PETA_WILAYAH,2.69721,99.617,peta (ekadanis/stasiun_map_app),,1,1
 PW,Purwodadi,Daop 4,tidak aktif,,,,,,,,0,0
 PWA,Purwoasri,Daop 7,aktif,7.3,Kertosono,transkripsi PETA_WILAYAH,-7.6474,112.10023,peta (DenShubi/Indonesian-Railway-),,1,1
@@ -685,12 +685,12 @@ RMG,Ramang-Ramang,Daop 8,aktif,,,,,,,,0,0
 RMH,Rumah,Daop 8,tidak aktif,,,,,,,,0,0
 RMT,Rambutan,Divre 1,tidak aktif,I.5,Tebingtinggi,transkripsi PETA_WILAYAH,,,,,0,0
 RN,Ranuyoso,Daop 9,aktif,9.3,Klakah,transkripsi PETA_WILAYAH,-7.95447,113.237,peta (ekadanis/stasiun_map_app),,1,1
-RO,Rejoso,Daop 9,aktif,9.1,Pasuruan,transkripsi PETA_WILAYAH,-7.68951,112.9658,peta (ekadanis/stasiun_map_app),,1,1
-RPH,Rampah,Divre 1,aktif,I.5,Tebingtinggi,transkripsi PETA_WILAYAH,3.48467,99.13951,peta (interpolasi km petak di geometri OSM),,1,1
+RO,Rejoso,Daop 9,aktif,9.1,Pasuruan,transkripsi PETA_WILAYAH,-7.69133,112.96793,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
+RPH,Rampah,Divre 1,aktif,I.5,Tebingtinggi,transkripsi PETA_WILAYAH,3.48564,99.13846,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 RU,Rawabuntu,Daop 1,aktif,1.20,Kebayoran,transkripsi PETA_WILAYAH,-6.31488,106.6762,peta (ekadanis/stasiun_map_app),48,1,1
 RW,Rawabuaya,Daop 1,aktif,1.6,Duri,transkripsi PETA_WILAYAH,-6.16276,106.72306,peta (jeffersonsetiawan/TMConfiguration),6,1,1
 RWB,Rawabebek,Daop 1,tidak aktif,1.9,Bekasi,transkripsi PETA_WILAYAH,-6.22065,106.96542,peta (interpolasi km petak di geometri OSM),,0,0
-RWL,Rewulu,Daop 6,aktif,6.4,Yogyakarta,resmi data_station,-7.795791369,110.2841764,resmi data_station,,1,1
+RWL,Rewulu,Daop 6,aktif,6.4,Yogyakarta,resmi data_station,-7.79614,110.28427,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 Rds,Rengasdengklok,Daop 1,tidak aktif,,,,,,,,0,0
 SAD,Sadang,Daop 2,aktif,2.1,Cibungur,transkripsi PETA_WILAYAH,-6.5107,107.45625,peta (sandihex86/masterdataprasarana),94,1,1
 SB,Surabayakota,Daop 8,aktif,8.9,Surabaya Pasarturi,transkripsi PETA_WILAYAH,-7.24302,112.74216,peta (DenShubi/Indonesian-Railway-),,1,1
@@ -699,16 +699,16 @@ SBE,Benteng,Daop 8,aktif,8.10,Sidotopo,transkripsi PETA_WILAYAH,-7.22119,112.744
 SBI,Surabaya Pasarturi,Daop 8,aktif,8.9,Surabaya Pasarturi,transkripsi PETA_WILAYAH,-7.2481,112.73096,peta (DenShubi/Indonesian-Railway-),,1,1
 SBJ,Seibejangkar,Divre 1,aktif,I.8,Seibejangkar,transkripsi PETA_WILAYAH,3.10663,99.5564,peta (ekadanis/stasiun_map_app),,1,1
 SBL,Sumbergempol,Daop 7,aktif,7.12,Tulungagung,transkripsi PETA_WILAYAH,-8.0824,111.9446,peta (ekadanis/stasiun_map_app),,1,1
-SBN,Surabayan,Daop 8,aktif,8.6,Lamongan,transkripsi PETA_WILAYAH,-7.10035,112.35826,peta (interpolasi km petak di geometri OSM),,1,1
+SBN,Surabayan,Daop 8,aktif,8.6,Lamongan,transkripsi PETA_WILAYAH,-7.09979,112.35546,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 SBN.,Serbangan,Divre 1,tidak aktif,I.9,Kisaran,transkripsi PETA_WILAYAH,,,,,0,0
 SBO,Sumobito,Daop 7,aktif,7.1,Sumobito,transkripsi PETA_WILAYAH,-7.5194,112.33936,peta (DenShubi/Indonesian-Railway-),,1,1
 SBP,Sumberpucung,Daop 8,aktif,8.18,Wlingi,transkripsi PETA_WILAYAH,-8.15837,112.47839,peta (DenShubi/Indonesian-Railway-),,1,1
 SBS,Sumbersalak,Daop 9,tidak aktif,9.6,Kalisat,transkripsi PETA_WILAYAH,,,,,0,0
-SBT,Stabat,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.734,98.41146,peta (interpolasi km petak di geometri OSM),,1,1
+SBT,Stabat,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.76579,98.38103,"koreksi: titik OpenStreetMap, bergeser berantai, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 SC,Secang,Daop 4,tidak aktif,4.22,Ambarawa,transkripsi PETA_WILAYAH,,,,,0,0
 SCN,Sicincin,Divre 2,aktif,II.2,Lubuk Alung,transkripsi PETA_WILAYAH,-0.5661,100.278,peta (ekadanis/stasiun_map_app),,1,1
 SCT,Sukacinta,Divre 3,aktif,III.17,Sukacinta,transkripsi PETA_WILAYAH,-3.77838,103.6252,peta (ekadanis/stasiun_map_app),,1,1
-SD,Surodadi,Daop 4,aktif,4.2,Pemalang,resmi data_station,-6.88025222,109.2764229,resmi data_station,,1,1
+SD,Surodadi,Daop 4,aktif,4.2,Pemalang,resmi data_station,-6.88057,109.27596,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 SDA,Sidoarjo,Daop 8,aktif,8.14,Sidoarjo,transkripsi PETA_WILAYAH,-7.45677,112.71268,peta (DenShubi/Indonesian-Railway-),,1,1
 SDI,Sedadi,Daop 4,aktif,4.13,Karangjati,resmi data_station,-7.140479017,110.8488629,resmi data_station,,1,1
 SDM,Sudimara,Daop 1,aktif,1.20,Kebayoran,transkripsi PETA_WILAYAH,-6.29696,106.71228,peta (jeffersonsetiawan/TMConfiguration),26,1,1
@@ -728,11 +728,11 @@ SGT,Sungai Tuha,Divre 4,aktif,IV.12,Martapura,transkripsi PETA_WILAYAH,-4.28146,
 SGU,Surabayagubeng,Daop 8,aktif,8.11,Surabaya Gubeng,transkripsi PETA_WILAYAH,-7.26532,112.75221,peta (DenShubi/Indonesian-Railway-),,1,1
 SI,Sukabumi,Daop 1,aktif,1.19,Sukabumi,transkripsi PETA_WILAYAH,-6.92508,106.92951,peta (sandihex86/masterdataprasarana),584,1,1
 SIA,Sei Alim,Divre 1,tidak aktif,,,,,,,,0,0
-SIG,Simpang,Divre 3,aktif,III.2,Simpang,transkripsi PETA_WILAYAH,-3.10297,104.6994,peta (ekadanis/stasiun_map_app),,1,1
+SIG,Simpang,Divre 3,aktif,III.2,Simpang,transkripsi PETA_WILAYAH,-3.10471,104.69927,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 SIL,Sitinggil,Daop 5,tidak aktif,5.8,Jeruklegi,transkripsi PETA_WILAYAH,,,,,0,0
 SIR,Siantar,Divre 1,aktif,I.6,Siantar,transkripsi PETA_WILAYAH,2.95923,99.06299,peta (ekadanis/stasiun_map_app),,1,1
 SIT,Situbondo,Daop 9,aktif,,,,,,,,0,0
-SIU,Situngir,Divre 1,aktif,,,,2.49481,99.67401,peta (ekadanis/stasiun_map_app),,1,1
+SIU,Situngir,Divre 1,aktif,,,,2.49268,99.67857,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 SJB,Sijabut,Divre 1,tidak aktif,,,,,,,,0,0
 SK,Solojebres,Daop 6,aktif,6.11,Palur,resmi data_station,-7.56208425,110.8394766,resmi data_station,,1,1
 SKA,Singkarak,Divre 2,aktif,,,,,,,,0,0
@@ -743,7 +743,7 @@ SKN,Sukamenanti,Divre 4,aktif,IV.1,Tanjungkarang,transkripsi PETA_WILAYAH,-5.467
 SKO,Sukoanyar,Daop 8,tidak aktif,,,,,,,,0,0
 SKP,Sikampuh,Daop 5,aktif,5.10,Kroya,resmi data_station,-7.625517911,109.1974775,resmi data_station,,1,1
 SKT,Sasaksaat,Daop 2,aktif,2.3,Rendeh,transkripsi PETA_WILAYAH,-6.77917,107.4316,peta (ekadanis/stasiun_map_app),595,1,1
-SKU,Sukamerindu,Divre 4,aktif,IV.18,Tanjungrambang,transkripsi PETA_WILAYAH,-3.59434,104.27435,peta (interpolasi km petak di geometri OSM),,1,1
+SKU,Sukamerindu,Divre 4,aktif,IV.18,Tanjungrambang,transkripsi PETA_WILAYAH,-3.59652,104.27631,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 SKW,Sukowono,Daop 9,aktif,,,,,,,,0,0
 SL,Sulur,Daop 4,aktif,4.16,Kradenan,resmi data_station,-7.173942275,111.2228127,resmi data_station,,1,1
 SLH,SLAHUNG,Daop 7,tidak aktif,,,,,,,,0,0
@@ -828,7 +828,7 @@ SUM,Sumberlawang,Daop 6,aktif,6.10,Sumberlawang,resmi data_station,-7.327583251,
 SUN,Sunggal,Divre 1,tidak aktif,I.13,Binjai,transkripsi PETA_WILAYAH,,,,,0,0
 SUP,Sungai Empayang,Divre 3,tidak aktif,III.20,Saungnaga,transkripsi PETA_WILAYAH,,,,,0,0
 SUT,Sukatani,Daop 2,aktif,2.2,Purwakarta,transkripsi PETA_WILAYAH,-6.61108,107.40839,peta (sandihex86/masterdataprasarana),226,1,1
-SW,Sawahbesar,Daop 1,aktif,1.4,Manggarai,transkripsi PETA_WILAYAH,-6.16058,106.8276,peta (ekadanis/stasiun_map_app),15,1,1
+SW,Sawahbesar,Daop 1,aktif,1.4,Manggarai,transkripsi PETA_WILAYAH,-6.15764,106.82742,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",15,1,1
 SWD,Sumberwadung,Daop 9,aktif,9.7,Kalibaru,transkripsi PETA_WILAYAH,-8.30188,114.1054,peta (ekadanis/stasiun_map_app),,1,1
 SWL,Sawahlunto,Divre 2,aktif,,,,,,,,0,0
 SWT,Srowot,Daop 6,aktif,6.6,Klaten,resmi data_station,-7.741084916,110.5490856,resmi data_station,,1,1
@@ -838,12 +838,12 @@ TA,Tulungagung,Daop 7,aktif,7.12,Tulungagung,transkripsi PETA_WILAYAH,-8.06297,1
 TAB,Tabing,Divre 2,aktif,II.1,Padang,transkripsi PETA_WILAYAH,-0.8667,100.3426,peta (ekadanis/stasiun_map_app),,1,1
 TAL,Talun,Daop 7,aktif,7.11,Blitar,transkripsi PETA_WILAYAH,-8.09149,112.2886,peta (ekadanis/stasiun_map_app),,1,1
 TAP,Tapen,Daop 9,tidak aktif,,,,,,,,0,0
-TAS,Tanjung Selamat,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.81117,98.34741,peta (interpolasi km petak di geometri OSM),,1,1
+TAS,Tanjung Selamat,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.83359,98.33382,"koreksi: titik OpenStreetMap, bergeser berantai, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TAU,Tagogapu,Daop 2,aktif,2.4,Padalarang,transkripsi PETA_WILAYAH,-6.81099,107.46498,peta (sandihex86/masterdataprasarana),595,0,0
 TAY,Tayu,Daop 4,tidak aktif,,,,,,,,0,0
 TB,Tambun,Daop 1,aktif,1.10,Cikarang,transkripsi PETA_WILAYAH,-6.259,107.056,peta (sandihex86/masterdataprasarana),49,1,1
 TBG,Tribungan,Daop 9,tidak aktif,,,,,,,,0,0
-TBI,Tebing Tinggi,Divre 1,aktif,I.5,Tebingtinggi,transkripsi PETA_WILAYAH,3.32178,99.16666,"koreksi: km 102,149 lembar GAPEKA 2025 Divre I di antara Bamban (BMB) dan Bandar Tinggi (BDT), menyusuri rel OSM",,1,1
+TBI,Tebing Tinggi,Divre 1,aktif,I.5,Tebingtinggi,transkripsi PETA_WILAYAH,3.32704,99.16865,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TBK,Tambak,Daop 5,aktif,5.11,Tambak,resmi data_station,-7.612884159,109.4085812,resmi data_station,,1,1
 TBKN,Tabakebon,Divre 3,tidak aktif,,,,,,,,0,0
 TBO,Tobo,Daop 8,aktif,8.1,Tobo,transkripsi PETA_WILAYAH,-7.17236,111.6552,peta (ekadanis/stasiun_map_app),,1,1
@@ -858,7 +858,7 @@ TER,Tekaran,Daop 6,tidak aktif,,,,,,,,0,0
 TES,Tandes,Daop 8,aktif,8.8,Kandangan,transkripsi PETA_WILAYAH,-7.2589,112.68702,peta (DenShubi/Indonesian-Railway-),,1,1
 TG,Tegal,Daop 4,aktif,4.1,Tegal,resmi data_station,-6.867104804,109.14267,resmi data_station,,1,1
 TGA,Tanggulangin,Daop 8,aktif,8.15,Bangil,transkripsi PETA_WILAYAH,-7.5069,112.70808,peta (DenShubi/Indonesian-Railway-),,1,1
-TGD,Tanjung Gading,Divre 1,aktif,I.16,Tanjunggading,transkripsi PETA_WILAYAH,,,,,1,1
+TGD,Tanjung Gading,Divre 1,aktif,I.16,Tanjunggading,transkripsi PETA_WILAYAH,3.3113,99.34882,"koreksi: titik OpenStreetMap, stasiun belum punya titik, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TGG,Tanggung,Daop 4,aktif,4.20,Kedungjati,resmi data_station,-7.091184545,110.6031686,resmi data_station,,1,1
 TGI,Tegineneng,Divre 4,aktif,IV.2,Rejosari,transkripsi PETA_WILAYAH,-5.20213,105.17204,peta (ekadanis/stasiun_map_app),,1,1
 TGL,Tanggul,Daop 9,aktif,9.4,Tanggul,transkripsi PETA_WILAYAH,-8.16278,113.4482,peta (ekadanis/stasiun_map_app),,1,1
@@ -868,7 +868,7 @@ TGS,Tigaraksa,Daop 1,aktif,1.22,Tigaraksa,transkripsi PETA_WILAYAH,-6.32831,106.
 TGU,Tigaraksa Baru,Daop 1,tidak aktif,,,,,,,,0,0
 TGW,Tegowanu,Daop 4,aktif,4.12,Gubug,resmi data_station,-7.052948812,110.6025063,resmi data_station,,1,1
 THB,Tanahabang,Daop 1,aktif,1.5,Tanahabang,transkripsi PETA_WILAYAH,-6.18555,106.81109,peta (jeffersonsetiawan/TMConfiguration),9,1,1
-THI,Tanah Tinggi,Daop 1,aktif,1.7,Tangerang,transkripsi PETA_WILAYAH,-6.17331,106.64657,peta (jeffersonsetiawan/TMConfiguration),,1,1
+THI,Tanah Tinggi,Daop 1,aktif,1.7,Tangerang,transkripsi PETA_WILAYAH,-6.17522,106.6468,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 THN,Tarahan,Divre 4,aktif,IV.1,Tanjungkarang,transkripsi PETA_WILAYAH,-5.50322,105.33587,peta (ekadanis/stasiun_map_app),,1,1
 TI,Tebingtinggi,Divre 3,aktif,III.21,Tebingtinggi,transkripsi PETA_WILAYAH,-3.58333,103.08151,peta (interpolasi km petak di geometri OSM),,1,1
 TIL,Tangsil,Daop 9,tidak aktif,,,,,,,,0,0
@@ -879,12 +879,12 @@ TJP,,Divre 1,,,,,,,,,0,0
 TJR,Tanjungrambang,Divre 4,aktif,IV.18,Tanjungrambang,transkripsi PETA_WILAYAH,-3.54401,104.262,peta (ekadanis/stasiun_map_app),,1,1
 TJS,Tanjungrasa,Daop 3,aktif,3.1,Pabuaran,transkripsi PETA_WILAYAH,-6.40839,107.5406,peta (ekadanis/stasiun_map_app),,1,1
 TJU,Tanjung Putus,Divre 1,tidak aktif,I.14,Stabat,transkripsi PETA_WILAYAH,,,,,0,0
-TKE,Teluk Mengkudu,Divre 1,aktif,I.4,Perbaungan,transkripsi PETA_WILAYAH,3.52883,99.09242,peta (interpolasi km petak di geometri OSM),,1,1
+TKE,Teluk Mengkudu,Divre 1,aktif,I.4,Perbaungan,transkripsi PETA_WILAYAH,3.53059,99.09069,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TKO,Taman Kota,Daop 1,aktif,1.6,Duri,transkripsi PETA_WILAYAH,-6.15857,106.7566,peta (ekadanis/stasiun_map_app),12,1,1
 TKS,Tanjung Kasau,Divre 1,tidak aktif,,,,,,,,0,0
 TLA,TELANG,Daop 8,tidak aktif,,,,,,,,0,0
-TLB,Talang Baru,Divre 4,aktif,IV.16,Peninjawan,transkripsi PETA_WILAYAH,-3.8387,104.3632,peta (interpolasi km petak di geometri OSM),,1,1
-TLM,Telaga Murni,Daop 1,aktif,1.10,Cikarang,transkripsi PETA_WILAYAH,-6.26294,107.09331,peta (jeffersonsetiawan/TMConfiguration),,1,1
+TLB,Talang Baru,Divre 4,aktif,IV.16,Peninjawan,transkripsi PETA_WILAYAH,-3.84386,104.3633,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
+TLM,Telaga Murni,Daop 1,aktif,1.10,Cikarang,transkripsi PETA_WILAYAH,-6.25747,107.11123,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TLN,Tulangan,Daop 8,aktif,8.14,Sidoarjo,transkripsi PETA_WILAYAH,-7.46556,112.65102,peta (DenShubi/Indonesian-Railway-),,1,1
 TLP,Talang Padang,Divre 3,tidak aktif,,,,-3.44989,104.0174,peta (ekadanis/stasiun_map_app),,0,0
 TLS,Telagasari,Daop 3,aktif,3.5,Terisi,transkripsi PETA_WILAYAH,-6.4646,108.235,peta (ekadanis/stasiun_map_app),,1,1
@@ -904,10 +904,10 @@ TOJB,Tonjongbaru,Daop 1,aktif,1.25,Cilegon,transkripsi PETA_WILAYAH,-6.03131,106
 TPH,T. Purahalte,Divre 1,tidak aktif,I.14,Stabat,transkripsi PETA_WILAYAH,,,,,0,0
 TPK,Tanjungpriuk,Daop 1,aktif,1.2,Tanjungpriuk,transkripsi PETA_WILAYAH,-6.111,106.881,peta (sandihex86/masterdataprasarana),4,1,1
 TPKG,Tj.Priukgudang,Daop 1,aktif,,,,,,,,0,0
-TPP,Titi Papan,Divre 1,aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,,,,,1,1
+TPP,Titi Papan,Divre 1,aktif,I.2,Ujungbaru,transkripsi PETA_WILAYAH,3.68742,98.6687,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TPR,Tipar,Daop 2,aktif,2.6,Cianjur,transkripsi PETA_WILAYAH,-6.81496,107.20816,peta (interpolasi km petak di geometri OSM),,1,1
 TPS,Titipasan,Divre 4,tidak aktif,,,,,,,,0,0
-TPU,Tanjung Pura,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.89961,98.41589,peta (interpolasi km petak di geometri OSM),,1,1
+TPU,Tanjung Pura,Divre 1,aktif,I.14,Stabat,transkripsi PETA_WILAYAH,3.91387,98.41841,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 TRH,Toroh,Daop 4,tidak aktif,,,,,,,,0,0
 TRK,Tarik,Daop 8,aktif,8.13,Mojokerto,transkripsi PETA_WILAYAH,-7.45951,112.51969,peta (DenShubi/Indonesian-Railway-),,1,1
 TSI,Takalasi,Daop 8,aktif,,,,,,,,0,0
@@ -924,13 +924,13 @@ UJM,Ujan Mas,Divre 3,aktif,III.13,Ujan Mas,transkripsi PETA_WILAYAH,-3.53217,103
 UJN,Ujungnegoro,Daop 4,aktif,4.5,Batang,resmi data_station,-6.908527323,109.7891466,resmi data_station,,1,1
 UP,Univ. Pancasila,Daop 1,aktif,1.14,Pasarminggu,transkripsi PETA_WILAYAH,-6.33929,106.83418,peta (jeffersonsetiawan/TMConfiguration),57,1,1
 WAP,Way Pisang,Divre 4,aktif,IV.11,Waytuba,transkripsi PETA_WILAYAH,-4.34979,104.3868,peta (ekadanis/stasiun_map_app),,1,1
-WAY,Waytuba,Divre 4,aktif,IV.11,Waytuba,transkripsi PETA_WILAYAH,-4.37952,104.4118,peta (ekadanis/stasiun_map_app),,1,1
+WAY,Waytuba,Divre 4,aktif,IV.11,Waytuba,transkripsi PETA_WILAYAH,-4.37778,104.40897,"koreksi: perkiraan menurut km, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 WB,Warungbandrek,Daop 2,aktif,2.11,Ciawi,transkripsi PETA_WILAYAH,-7.06475,108.00692,peta (sandihex86/masterdataprasarana),612,1,1
 WDO,WARUNGDOWO,Daop 9,tidak aktif,,,,,,,,0,0
 WDR,Widuri,Daop 9,tidak aktif,,,,,,,,0,0
 WDS,Wadas,Daop 1,tidak aktif,,,,,,,,0,0
 WDU,Wadu,Daop 4,aktif,4.18,Randublatung,resmi data_station,-7.196107973,111.500398,resmi data_station,,1,1
-WDW,Waruduwur,Daop 3,aktif,3.9,Cirebon Prujakan,transkripsi PETA_WILAYAH,-6.78369,108.6224,peta (ekadanis/stasiun_map_app),,1,1
+WDW,Waruduwur,Daop 3,aktif,3.9,Cirebon Prujakan,transkripsi PETA_WILAYAH,-6.78559,108.62534,"koreksi: titik OpenStreetMap, diuji dengan garis rel OpenStreetMap (v5/alat/titik_stasiun.py)",,1,1
 WG,Wlingi,Daop 8,aktif,8.18,Wlingi,transkripsi PETA_WILAYAH,-8.08835,112.31997,peta (DenShubi/Indonesian-Railway-),,1,1
 WJ,Wojo,Daop 6,aktif,6.2,Wojo,resmi data_station,-7.861797872,110.0405868,resmi data_station,,1,1
 WK,Walikukun,Daop 7,aktif,7.10,Walikukun,transkripsi PETA_WILAYAH,-7.39868,111.2246,peta (ekadanis/stasiun_map_app),,1,1

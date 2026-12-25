@@ -94,7 +94,7 @@ function runSync_(force, trigger) {
   var started = Date.now();
   try {
     var prev = Store.pointer();
-    var stale = !prev || !prev.meta || prev.meta.schema !== CONFIG.SCHEMA; // versi app baru → bangun ulang
+    var stale = !prev || !prev.meta || prev.meta.schema !== CONFIG.SCHEMA || prev.meta.app !== CONFIG.APP_VERSION; // versi app baru → bangun ulang (snapshot lama tetap tampil sampai selesai)
     var updated = sourceUpdatedAt_();
     var last = Number(props.getProperty('SOURCE_UPDATED_AT') || 0);
     if (!force && !stale && updated <= last) {
