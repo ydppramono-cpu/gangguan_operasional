@@ -3,7 +3,7 @@
  * Alur: snapshot (core, narr, ref) + data dasar v5 → V5Olah → hasil gzip di folder data dasar + CacheService.
  */
 var KONFIG = {
-  VERSI: '5.0.0',
+  VERSI: '5.0.1',
   FOLDER_SNAPSHOT: 'KAI Dashboard v2 — Snapshot (jangan dibagikan)',
   FOLDER_DASAR: 'KAI | v5 Data Dasar',
   BAGIAN: { data: 'hasil', bulanan: 'hasil', emp: 'dasar', ka: 'dasar' }   // daftar tertutup untuk apiData
@@ -31,7 +31,7 @@ function apiData(bagian) {
 /** Jalankan sekali: cari folder, bangun data, pasang pemicu tiap 30 menit. */
 function pasangV5() {
   pemilik_(); var P = PropertiesService.getScriptProperties();
-  P.setProperty('FOLDER_SNAPSHOT_ID', cariFolder_(KONFIG.FOLDER_SNAPSHOT, /^core-/)); P.setProperty('FOLDER_DASAR_ID', cariFolder_(KONFIG.FOLDER_DASAR, /^v5-dasar/));
+  P.setProperty('FOLDER_SNAPSHOT_ID', cariFolder_(KONFIG.FOLDER_SNAPSHOT, /^core-/)); P.setProperty('FOLDER_DASAR_ID', cariFolder_(KONFIG.FOLDER_DASAR, /^v5-dasar/, prop_('FOLDER_SNAPSHOT_ID')));
   bacaDasar_(); segarkan_(true);
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'terjadwal_') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('terjadwal_').timeBased().everyMinutes(30).create();
@@ -70,7 +70,7 @@ function bacaDasar_() {
   ['dasar', 'letak', 'emp', 'ka'].forEach(function (k) { var it = F.getFilesByName('v5-' + k + '.b64'), f = null, x; while (it.hasNext()) { x = it.next(); if (!f || x.getLastUpdated() > f.getLastUpdated()) f = x; } if (!f) throw new Error('Berkas v5-' + k + '.b64 tidak ada di folder data dasar'); P.setProperty('BERKAS_' + k.toUpperCase(), f.getId()); v.push(f.getLastUpdated().getTime()); });
   P.setProperty('DASAR_VERSI', String(Math.max.apply(null, v)));
 }
-function cariFolder_(nama, isi) { var it = DriveApp.getFoldersByName(nama), f, b; while (it.hasNext()) { f = it.next(); b = f.getFiles(); while (b.hasNext()) if (isi.test(b.next().getName())) return f.getId(); } throw new Error('Folder tidak ditemukan: ' + nama); }
+function cariFolder_(nama, isi, induk) { var it = induk && DriveApp.getFolderById(induk).getFoldersByName(nama), f, b; if (!it || !it.hasNext()) it = DriveApp.getFoldersByName(nama); while (it.hasNext()) { f = it.next(); b = f.getFiles(); while (b.hasNext()) if (isi.test(b.next().getName())) return f.getId(); } throw new Error('Folder tidak ditemukan: ' + nama); }
 
 /* ---------- pembantu ---------- */
 

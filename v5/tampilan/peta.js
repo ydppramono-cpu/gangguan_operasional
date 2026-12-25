@@ -13,7 +13,7 @@ const Peta = {
     const m = App.map, L = LUAR.find(l => l.id === id); if (!this.siap) return;
     LUAR.forEach(l => { if (m.getLayer('luar-' + l.id)) m.setLayoutProperty('luar-' + l.id, 'visibility', l.id === id ? 'visible' : 'none'); });
     this.luarAktif = id; const st = $('#sluar'); if (st) st.textContent = L ? 'Sumber: ' + L.a + '.' : ''; if (!L || m.getLayer('luar-' + id)) return;
-    if (L.u) { m.addSource('luar-' + id, { type: 'raster', tiles: [L.u], tileSize: 256, maxzoom: 19, attribution: L.a }); m.addLayer({ id: 'luar-' + id, type: 'raster', source: 'luar-' + id, paint: { 'raster-opacity': L.o } }, 'rel'); return; }
+    if (L.u) { m.addSource('luar-' + id, { type: 'raster', tiles: [L.u], tileSize: 256, maxzoom: 19, attribution: L.a }); m.addLayer({ id: 'luar-' + id, type: 'raster', source: 'luar-' + id, paint: { 'raster-opacity': L.o } }, 'rel'); setTimeout(() => { const t = $('#sluar'); if (t && this.luarAktif === id && !m.isSourceLoaded('luar-' + id)) t.textContent = 'Server peta luar belum menjawab. Gambar muncul sendiri bila servernya siap.'; }, 12000); return; }
     try {
       const d = new Date(); d.setFullYear(d.getFullYear() - 1);
       const g = await (await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=-10&maxlatitude=6.5&minlongitude=94&maxlongitude=116&minmagnitude=4.5&starttime=${d.toISOString().slice(0, 10)}`)).json();
